@@ -23,6 +23,32 @@ const ANDROID_APK_URL =
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "1.2.0",
+    date: "30 November 2026",
+    highlights: [
+      "New account tools in Profile: change your password, reset a forgotten one with one-time recovery codes, and delete your account and its data.",
+      "You can block and report travelers from the chat screen.",
+      "Travel documents and receipt photos are encrypted on the phone and excluded from backups and phone-to-phone transfer.",
+      "Your Nearby Travelers location is rounded to about 1 km.",
+      "The app's font is now built in, so nothing is downloaded from Google, and italics look right.",
+      "Smaller downloads: there's now one APK per phone type, and packurbag.apk fits most phones.",
+      "Editing an expense or a trip budget keeps its decimals, and amounts with a decimal comma are accepted.",
+      "Trips, itinerary items and expenses show on the day you picked, whatever your timezone.",
+      "Fewer surprise sign-outs on a bad connection.",
+      "Email addresses with a + or a long ending are accepted.",
+      "Weather icons are built in, so your phone never contacts the weather service.",
+      "Photos are stored smaller and thumbnails load faster.",
+      "A \"Try again\" button appears when your trips fail to load.",
+      "Profile now lists the Phone permission that SOS uses.",
+      "AI assistant chats are kept separately for each account and deleted with it.",
+      "Budget totals say when an exchange rate is missing instead of mixing currencies.",
+      "The app opens faster and tells you when the free server is waking up, instead of saying you have no internet.",
+      "Your trips open instantly and stay readable offline, with a note saying when they were last updated. Edits need a connection and say so when they can't be saved.",
+      "Ticking a packing item or editing an activity no longer re-downloads all your trips.",
+      "Chat uses much less data and battery: it only downloads new messages, slows down when the chat is quiet, stops in the background, keeps your messages on screen if a check fails, and scrolls to the newest message.",
+    ],
+  },
+  {
     version: "1.1.0",
     date: "30 July 2026",
     highlights: [

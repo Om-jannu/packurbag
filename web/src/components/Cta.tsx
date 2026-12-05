@@ -38,6 +38,19 @@ export default function Cta() {
             </a>
           </div>
           <p className="mt-5 text-xs text-white/70">
+            The APK fits almost every Android phone from the last ~8 years.
+            Older 32-bit phones need packurbag-armeabi-v7a.apk from the{" "}
+            <a
+              href="https://github.com/Om-jannu/packurbag/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold underline"
+            >
+              releases page
+            </a>
+            .
+          </p>
+          <p className="mt-5 text-xs text-white/70">
             iOS needs a paid Apple developer account to ship — sponsoring the
             project helps make that happen. You&apos;ll need to allow
             &quot;install unknown apps&quot; on your phone the first time,
