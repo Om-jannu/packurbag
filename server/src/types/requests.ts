@@ -68,6 +68,25 @@ export interface AiChatBody {
   tripContext?: string;
 }
 
+export interface ResetPasswordBody {
+  userEmail: string;
+  recoveryCode: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordBody {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface DeleteAccountBody {
+  password: string;
+}
+
+export interface GenerateRecoveryCodesBody {
+  password: string;
+}
+
 export interface TranslateBody {
   text: string;
   from: string;

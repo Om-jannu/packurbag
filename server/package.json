@@ -4,32 +4,43 @@
   "description": "",
   "main": "dist/index.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "migrate:coarsen-locations": "tsx src/scripts/coarsen-locations.ts",
+    "migrate:normalize-emails": "tsx src/scripts/normalize-emails.ts",
+    "migrate:move-trips": "tsx src/scripts/move-trips.ts",
+    "reports": "tsx src/scripts/reports.ts",
+    "pretest": "node -e \"process.env.TEST_MONGO_URL || require('mongodb-memory-server').MongoBinary.getPath()\"",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "disablePostinstall": "1"
+    }
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@hono/node-server": "^2.0.11",
+    "@hono/node-server": "^2.1.11",
     "bcrypt": "^6.0.0",
     "dotenv": "^17.4.2",
-    "hono": "^4.12.32",
+    "hono": "^4.13.23",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.8.0",
+    "mongoose": "^9.13.1",
     "openai": "^6.49.0"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^26.1.1",
-    "tsx": "^4.23.1",
+    "@types/node": "^26.6.11",
+    "mongodb-memory-server": "^11.4.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
 }

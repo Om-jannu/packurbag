@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { env } from "../config/env";
 import { requireAuth } from "../middleware/auth";
 import type { AppEnv } from "../types/hono";
@@ -8,30 +7,57 @@ import type { OpenWeatherResponse } from "../types/requests";
 export const weatherRoutes = new Hono<AppEnv>();
 weatherRoutes.use("*", requireAuth);
 
+const UPSTREAM_TIMEOUT_MS = 10_000;
+const MAX_CITY_LENGTH = 100;
+
+function parseCoordinate(raw: string | undefined, limit: number): number | null {
+  if (raw === undefined || raw.trim() === "") return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && Math.abs(value) <= limit ? value : null;
+}
+
 // Proxies OpenWeatherMap so the API key never ships in the client app.
 weatherRoutes.get("/", async (c) => {
   if (!env.weatherApiKey) {
     return c.json({ success: false, message: "Weather is not configured on this server" }, 503);
   }
-  const lat = c.req.query("lat");
-  const lng = c.req.query("lng");
-  const city = c.req.query("city");
-  if ((!lat || !lng) && !city) {
-    return c.json({ success: false, message: "lat/lng or city is required" }, 400);
+  const city = c.req.query("city")?.trim();
+  const lat = parseCoordinate(c.req.query("lat"), 90);
+  const lng = parseCoordinate(c.req.query("lng"), 180);
+
+  const params = new URLSearchParams({ units: "metric", appid: env.weatherApiKey });
+  if (city) {
+    if (city.length > MAX_CITY_LENGTH) {
+      return c.json({ success: false, message: "city name is too long" }, 400);
+    }
+    params.set("q", city);
+  } else if (lat !== null && lng !== null) {
+    params.set("lat", String(lat));
+    params.set("lon", String(lng));
+  } else {
+    return c.json({ success: false, message: "Valid lat/lng or a city is required" }, 400);
   }
-  const locationQuery = city ? `q=${encodeURIComponent(city)}` : `lat=${lat}&lon=${lng}`;
+
   try {
-    const response = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?${locationQuery}&units=metric&appid=${env.weatherApiKey}`
-    );
+    const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?${params}`, {
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
     const data = (await response.json()) as OpenWeatherResponse;
     if (!response.ok) {
-      // OpenWeatherMap's documented error codes: 401 invalid API key,
-      // 404 city not found, 429 rate limit exceeded.
-      return c.json(
-        { success: false, message: data.message || "Weather request failed" },
-        response.status as ContentfulStatusCode
-      );
+      console.error("OpenWeatherMap returned an error:", response.status, data.message);
+      // Never pass OpenWeatherMap's status through: its 401 means "our API
+      // key is bad", but the app reads any 401 as "your login expired" and
+      // would try to refresh tokens on every weather request.
+      if (response.status === 404) {
+        return c.json({ success: false, message: "Couldn't find weather for that place" }, 404);
+      }
+      if (response.status === 429) {
+        return c.json(
+          { success: false, message: "Weather is busy right now — try again in a minute." },
+          503
+        );
+      }
+      return c.json({ success: false, message: "Weather request failed" }, 502);
     }
     return c.json({
       success: true,
@@ -46,6 +72,6 @@ weatherRoutes.get("/", async (c) => {
     });
   } catch (error) {
     console.error("Error fetching weather:", error);
-    return c.json({ success: false, message: "Failed to fetch weather" }, 500);
+    return c.json({ success: false, message: "Failed to fetch weather" }, 502);
   }
 });

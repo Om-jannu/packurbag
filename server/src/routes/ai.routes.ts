@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { readJson } from "../lib/validation";
 import { APIError, RateLimitError } from "openai";
 import { groq, GROQ_MODEL } from "../lib/groq";
 import { requireAuth } from "../middleware/auth";
@@ -48,11 +49,11 @@ aiRoutes.post("/chat", async (c) => {
     return c.json({ success: false, message: "AI chat is not configured on this server" }, 503);
   }
 
-  // c.req.json<AiChatBody>() is a compile-time-only type assertion — it does
+  // readJson<AiChatBody>() is a compile-time-only type assertion — it does
   // nothing at runtime, so a wrong-typed field (e.g. a number instead of a
   // string) would otherwise sail past the `.length` checks below: comparing
   // `undefined > N` is always false in JS, not a validation error.
-  const body = await c.req.json<AiChatBody>();
+  const body = await readJson<AiChatBody>(c);
   const { message, history, destination, tripContext } = body;
   if (typeof message !== "string" || !message) {
     return c.json({ success: false, message: "message is required" }, 400);

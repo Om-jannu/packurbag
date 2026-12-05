@@ -10,7 +10,8 @@ function required(name: string): string {
 
 export const env = {
   nodeEnv: process.env.NODE_ENV,
-  port: Number(process.env.PORT),
+  // Hosts like Render inject PORT; fall back to 5000 for local runs.
+  port: Number(process.env.PORT) || 5000,
   mongoUrl: required("MONGO_URL"),
   jwtSecret: required("JWT_SECRET"),
   openExchangeRatesAppId: process.env.OPEN_EXCHANGE_RATES_APP_ID,

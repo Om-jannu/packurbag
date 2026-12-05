@@ -4,6 +4,12 @@ import { connectDB, disconnectDB } from "./config/db";
 import { env } from "./config/env";
 
 async function main() {
+  // The database connects before the port opens, on purpose. Opening the
+  // port first wouldn't make a cold start faster: every request the app
+  // sends at launch apart from /ping needs MongoDB, and Render's proxy
+  // already holds the waking request until the port is open. It would also
+  // add a failure mode: Mongoose gives up on queued queries after 10 s, so a
+  // slow Atlas connection would turn a slow first request into a 500.
   await connectDB();
 
   const app = createApp();
