@@ -9,6 +9,10 @@ on:
       - "v*.*.*"
   workflow_dispatch:
 
+# Read-only by default; only the release job below gets write access.
+permissions:
+  contents: read
+
 env:
   FLUTTER_VERSION: "3.44.8"
   # Not a secret — just the public backend URL. Baked in at build time so
@@ -27,6 +31,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # A release built from the wrong version would ship an APK whose
+      # version doesn't match its tag; stop before the slow build steps.
+      - name: Check tag matches pubspec.yaml version
+        if: github.event_name == 'push'
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml)"
+          if [ "$tag" != "$version" ]; then
+            echo "::error file=mobile/pubspec.yaml::Tag $GITHUB_REF_NAME does not match version $version in mobile/pubspec.yaml. Update 'version:' there or tag v$version."
+            exit 1
+          fi
+          echo "Tag $GITHUB_REF_NAME matches pubspec.yaml version $version."
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -37,19 +54,42 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
 
+      # Fail early with a clear message instead of an obscure keystore error
+      # later on (or, worse, an APK signed with the wrong key).
+      - name: Check signing secrets are set
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          missing=""
+          [ -n "$KEYSTORE" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$STORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+      # The next two steps read secrets from env: instead of ${{ }}. ${{ }}
+      # pastes the secret into the script text, so a `$` or backtick in a
+      # password would be run by the shell; a variable is never re-expanded.
       - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           mkdir -p android/keystore
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/keystore/upload-keystore.jks
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/keystore/upload-keystore.jks
 
       - name: Write key.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          cat > android/key.properties <<EOF
-          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          storeFile=keystore/upload-keystore.jks
-          EOF
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=keystore/upload-keystore.jks\n' "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
 
       # Add more keys here as needed — everything downstream (both build
       # commands, and the app's own String.fromEnvironment(...) calls)
@@ -63,7 +103,20 @@ jobs:
           EOF
 
       - run: flutter pub get
-      - run: flutter build apk --release --dart-define-from-file=config.json
+      # A tag build must never ship code that fails the checks CI runs.
+      - run: flutter analyze
+      - run: flutter test
+
+      # One APK per CPU type instead of a universal one holding all three, so
+      # each download carries only the native code its phone runs.
+      # Flutter gives the split APKs versionCode 1000+N (armeabi-v7a),
+      # 2000+N (arm64-v8a) and 4000+N (x86_64), where N is the `+build` in
+      # pubspec.yaml; the AAB keeps N. All are above the N of the universal
+      # APKs earlier releases shipped, so existing installs update normally.
+      # Never publish a universal APK again: its lower versionCode can't
+      # install over a split one, and uninstalling first deletes the
+      # documents kept on the phone.
+      - run: flutter build apk --release --split-per-abi --dart-define-from-file=config.json
       - run: flutter build appbundle --release --dart-define-from-file=config.json
 
       # Stage both outputs into one flat directory before uploading —
@@ -74,7 +127,11 @@ jobs:
       - name: Stage release artifacts
         run: |
           mkdir -p release-artifacts
-          cp build/app/outputs/flutter-apk/app-release.apk release-artifacts/packurbag.apk
+          # arm64 keeps the packurbag.apk name because the website's
+          # download links point at it.
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-artifacts/packurbag.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk release-artifacts/packurbag-armeabi-v7a.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk release-artifacts/packurbag-x86_64.apk
           cp build/app/outputs/bundle/release/app-release.aab release-artifacts/packurbag.aab
 
       - uses: actions/upload-artifact@v7
@@ -83,96 +140,10 @@ jobs:
           path: mobile/release-artifacts
           if-no-files-found: error
 
-  ios:
-    name: Build iOS
-    runs-on: macos-latest
-    # Flip the IOS_SIGNING_READY repo variable to "true" once the secrets
-    # below are set — see the setup notes underneath this job.
-    if: vars.IOS_SIGNING_READY == 'true'
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-
-      # Standard Apple-recommended dance: import the distribution cert into
-      # a throwaway keychain and drop the provisioning profile where Xcode
-      # expects to find it, all from base64-encoded secrets.
-      - name: Import signing certificate & provisioning profile
-        env:
-          BUILD_CERTIFICATE_BASE64: ${{ secrets.IOS_DIST_CERTIFICATE_BASE64 }}
-          P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
-        run: |
-          CERT_PATH=$RUNNER_TEMP/cert.p12
-          PROFILE_PATH=$RUNNER_TEMP/profile.mobileprovision
-          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
-
-          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERT_PATH"
-          echo -n "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PROFILE_PATH"
-
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security import "$CERT_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security list-keychain -d user -s "$KEYCHAIN_PATH"
-
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
-
-      - name: Write ExportOptions.plist
-        env:
-          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
-          PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
-        run: |
-          cat > ios/ExportOptions.plist <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key>
-            <string>app-store-connect</string>
-            <key>teamID</key>
-            <string>${TEAM_ID}</string>
-            <key>signingStyle</key>
-            <string>manual</string>
-            <key>provisioningProfiles</key>
-            <dict>
-              <key>com.packurbag.app</key>
-              <string>${PROFILE_NAME}</string>
-            </dict>
-          </dict>
-          </plist>
-          EOF
-
-      - name: Write build-time config
-        run: |
-          cat > config.json <<EOF
-          {
-            "API_BASE_URL": "${{ env.PRODUCTION_API_URL }}"
-          }
-          EOF
-
-      - run: flutter pub get
-      - run: pod install --project-directory=ios
-      - run: flutter build ipa --release --dart-define-from-file=config.json --export-options-plist=ios/ExportOptions.plist
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ios-release
-          path: mobile/build/ios/ipa/*.ipa
-          if-no-files-found: error
-
   release:
     name: Create GitHub Release
-    needs: [android, ios]
-    if: always() && github.event_name == 'push' && needs.android.result == 'success'
+    needs: android
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -180,14 +151,23 @@ jobs:
       - uses: actions/download-artifact@v8
 
       # download-artifact's layout depends on how many artifacts exist —
-      # with just one (today, since iOS is disabled) it extracts flat into
-      # the workspace root; with two or more it nests each under a
-      # directory named after the artifact. `**/` matches either case.
+      # with just one it extracts flat into the workspace root; with two or
+      # more it nests each under a directory named after the artifact.
+      # `**/` matches either case.
       - uses: softprops/action-gh-release@v3
         with:
           files: |
             **/packurbag.apk
+            **/packurbag-armeabi-v7a.apk
+            **/packurbag-x86_64.apk
             **/packurbag.aab
-            **/*.ipa
           fail_on_unmatched_files: false
           generate_release_notes: true
+          # Shown above the generated notes.
+          body: |
+            ### Which file do I download?
+
+            - **packurbag.apk**: almost every Android phone from the last ~8 years (64-bit ARM). Start with this one.
+            - **packurbag-armeabi-v7a.apk**: older 32-bit phones where packurbag.apk won't install.
+            - **packurbag-x86_64.apk**: Chromebooks and x86_64 emulators.
+            - **packurbag.aab**: for app stores; phones can't install it directly.
