@@ -7,6 +7,7 @@ import '../components/global_snackbar.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_text_field.dart';
+import '../widgets/server_waking_banner.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -95,7 +96,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     validator: (value) =>
                         Validators.required(value, field: 'Password'),
                   ),
-                  const SizedBox(height: 20),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => context.push(
+                        '/reset-password',
+                        extra: _userEmailController.text.trim().isEmpty
+                            ? null
+                            : _userEmailController.text.trim(),
+                      ),
+                      child: Text(
+                        'Forgot password?',
+                        style: AppTextStyles.caption(color: AppTheme.accent(context))
+                            .copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: AppTheme.accentStrong(context),
@@ -114,6 +131,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         : Text('Sign In',
                             style: AppTextStyles.bodyBold(color: AppTheme.onAccentStrong(context))),
                   ),
+                  // A first sign-in often meets a sleeping server, so explain
+                  // the wait right under the button.
+                  const ServerWakingBanner(),
                   const SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,

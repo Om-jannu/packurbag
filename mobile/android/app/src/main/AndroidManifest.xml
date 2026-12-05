@@ -1,16 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.BLUETOOTH" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- No SEND_SMS: the SOS screen opens the SMS app through an `sms:` link
+         (see the <queries> entry below) instead of sending texts itself. -->
     <!-- Needed for flutter_phone_direct_caller's direct ACTION_CALL on the
          SOS screen — without this the plugin can never get the permission
          granted, and the auto-dial-emergency-contact call silently fails. -->
@@ -28,11 +23,27 @@
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
         </intent>
+        <!-- Lets url_launcher's canLaunchUrl see an SMS app on Android 11+.
+             Without it canLaunchUrl returns false and the SOS screen never
+             opens the location-sharing text. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="sms" />
+        </intent>
     </queries>
+    <!-- allowBackup=false keeps travel document photos and notes out of
+         Android's Google Drive backup, and avoids restoring
+         flutter_secure_storage data whose Keystore keys don't survive a
+         restore. Trips live on the server, so nothing important is lost.
+         allowBackup only covers Android 11 and lower. On Android 12+ the
+         dataExtractionRules file does the same for cloud backup and also
+         blocks device-to-device transfer, which allowBackup doesn't stop. -->
     <application
         android:label="Packurbag"
         android:name="${applicationName}"
-        android:icon="@mipmap/launcher_icon">
+        android:icon="@mipmap/launcher_icon"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

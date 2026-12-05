@@ -28,6 +28,42 @@ class BtScreen extends ConsumerStatefulWidget {
 class _BtScreenState extends ConsumerState<BtScreen> {
   bool _isToggling = false;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshLocationQuietly());
+  }
+
+  /// The server hides travelers whose location hasn't been updated for a
+  /// week, so refresh it whenever this screen opens. Silent and best-effort:
+  /// it never prompts for permission, it only uses one already granted.
+  Future<void> _refreshLocationQuietly() async {
+    final user = ref.read(authProvider).value;
+    if (user == null || !user.isDiscoverable) return;
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return;
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+      await ref.read(discoveryRepositoryProvider).updateLocation(
+            userId: user.id,
+            lat: position.latitude,
+            lng: position.longitude,
+          );
+      if (mounted) ref.invalidate(nearbyTravelersProvider(user.id));
+    } catch (_) {
+      // Keep showing results for the last shared location.
+    }
+  }
+
   Future<void> _setDiscoverable(bool value) async {
     final userId = ref.read(authProvider).value?.id;
     if (userId == null) return;
@@ -216,7 +252,11 @@ class _TravelerTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${traveler.distanceKm.toStringAsFixed(1)} km away',
+                    // The server rounds distances to whole kilometres so
+                    // they can't be used to pinpoint anyone.
+                    traveler.distanceKm <= 1
+                        ? 'Within 1 km'
+                        : 'About ${traveler.distanceKm.round()} km away',
                     style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.4)),
                   ),
                 ],

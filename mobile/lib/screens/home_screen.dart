@@ -13,14 +13,18 @@ import '../providers/documents_providers.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
+import '../utils.dart';
 import '../widgets/attachment_thumbnail.dart';
 import '../widgets/category_color.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expense_form_sheet.dart';
 import '../widgets/home_dashboard_shimmer.dart';
+import '../widgets/load_error_state.dart';
 import '../widgets/photo_viewer_page.dart';
 import '../widgets/trip_calendar_card.dart';
 import '../widgets/trip_form_sheet.dart';
+import '../widgets/trips_freshness_chip.dart';
+import '../widgets/weather_icon.dart';
 
 final _weatherByCityProvider = FutureProvider.family<Weather, String>((
   ref,
@@ -45,8 +49,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   DateTime? _selectedDay;
 
   Trip? _nextTrip(List<Trip> trips) {
-    final now = DateTime.now();
-    final upcoming = trips.where((t) => !t.endDate.isBefore(now)).toList()
+    // Compare calendar days, so a trip still counts on its last day.
+    final today = todayDate();
+    final upcoming = trips.where((t) => !calendarDayOf(t.endDate).isBefore(today)).toList()
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
     return upcoming.isEmpty ? null : upcoming.first;
   }
@@ -65,14 +70,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   List<({Trip trip, ItineraryItem item})> _upcomingItinerary(List<Trip> trips) {
-    final now = DateTime.now();
-    final weekFromNow = now.add(const Duration(days: 7));
+    // Compare calendar days, so today's items stay listed all day instead
+    // of dropping out once the clock passes their stored midnight.
+    final today = todayDate();
+    final weekFromToday = today.add(const Duration(days: 7));
     final entries = <({Trip trip, ItineraryItem item})>[];
     for (final trip in trips) {
       for (final item in trip.itinerary) {
-        if (!item.completed &&
-            !item.date.isBefore(now) &&
-            item.date.isBefore(weekFromNow)) {
+        final day = calendarDayOf(item.date);
+        if (!item.completed && !day.isBefore(today) && day.isBefore(weekFromToday)) {
           entries.add((trip: trip, item: item));
         }
       }
@@ -118,12 +124,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             ),
+            if (userId != null) TripsFreshnessChip(userId: userId),
             Expanded(
               child: tripsAsync == null
                   ? const SizedBox.shrink()
                   : tripsAsync.when(
                       loading: () => const HomeDashboardShimmer(),
-                      error: (error, _) => Center(child: Text('$error')),
+                      error: (error, _) => LoadErrorState(
+                        error: error,
+                        onRetry: () => ref.invalidate(tripsProvider(userId!)),
+                      ),
                       data: (trips) {
                         final nextTrip = _nextTrip(trips);
                         final upcomingItinerary = _upcomingItinerary(trips);
@@ -269,11 +279,11 @@ class _CountdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = parseCategoryColor(trip.coverColor);
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final isOngoing =
-        !now.isBefore(trip.startDate) && !now.isAfter(trip.endDate);
-    final daysUntil = trip.startDate.difference(today).inDays;
+    final today = todayDate();
+    final start = calendarDayOf(trip.startDate);
+    final end = calendarDayOf(trip.endDate);
+    final isOngoing = !today.isBefore(start) && !today.isAfter(end);
+    final daysUntil = start.difference(today).inDays;
 
     return Material(
       color: color.withValues(alpha: 0.15),
@@ -427,22 +437,18 @@ class _WeatherCard extends ConsumerWidget {
                 style: AppTextStyles.label(color: AppTheme.textMuted(context)),
               ),
             ),
+            IconButton(
+              tooltip: 'Try again',
+              icon: const Icon(LucideIcons.refreshCw, size: 18),
+              onPressed: () => ref.invalidate(_weatherByCityProvider(destination)),
+            ),
           ],
         ),
         data: (weather) => Row(
           children: [
-            Image.network(
-              weather.iconUrl,
-              width: 34,
-              height: 34,
-              errorBuilder: (_, _, _) {
-                return Icon(
-                  LucideIcons.cloudSun,
-                  size: 26,
-                  color: AppTheme.amber,
-                );
-              },
-            ),
+            // A bundled icon instead of OpenWeatherMap's image, so the phone
+            // never contacts OpenWeatherMap, as the privacy page promises.
+            Icon(weatherIcon(weather.icon), size: 30, color: AppTheme.amber),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -503,9 +509,6 @@ class _CurrencySnippetCard extends ConsumerWidget {
           style: AppTextStyles.label(color: AppTheme.textMuted(context)),
         ),
         data: (rates) {
-          if (!rates.containsKey('INR') || !rates.containsKey(targetCurrency)) {
-            return const SizedBox.shrink();
-          }
           final converted = ref
               .read(currencyRepositoryProvider)
               .convert(
@@ -514,6 +517,8 @@ class _CurrencySnippetCard extends ConsumerWidget {
                 to: targetCurrency,
                 usdBaseRates: rates,
               );
+          // No rate for one of the two currencies: show nothing rather than a wrong figure.
+          if (converted == null) return const SizedBox.shrink();
           return Row(
             children: [
               Text('💱', style: AppTextStyles.appBarTitle()),

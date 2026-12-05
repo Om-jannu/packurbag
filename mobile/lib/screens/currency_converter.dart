@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../data/api_client.dart';
+import '../data/app_exception.dart';
+import '../providers/repository_providers.dart';
 import '../theme/app_theme.dart';
 import '../widgets/loading_shimmer_card.dart';
 
@@ -420,93 +422,15 @@ class Utils {
   }
 }
 
-class RatesModel {
-  RatesModel({
-    required this.disclaimer,
-    required this.license,
-    required this.timestamp,
-    required this.base,
-    required this.rates,
-  });
-
-  String disclaimer;
-  String license;
-  int timestamp;
-  String base;
-  Map<String, double> rates;
-
-  factory RatesModel.fromJson(Map<String, dynamic> json) => RatesModel(
-    disclaimer: json["disclaimer"],
-    license: json["license"],
-    timestamp: json["timestamp"],
-    base: json["base"],
-    rates: Map.from(
-      json["rates"],
-    ).map((k, v) => MapEntry<String, double>(k, v.toDouble())),
-  );
-
-  Map<String, dynamic> toJson() => {
-    "disclaimer": disclaimer,
-    "license": license,
-    "timestamp": timestamp,
-    "base": base,
-    "rates": Map.from(rates).map((k, v) => MapEntry<String, dynamic>(k, v)),
-  };
-}
-
-RatesModel? _cachedRates;
-DateTime? _cachedRatesAt;
-const _ratesCacheTtl = Duration(minutes: 15);
-
-Map<String, String>? _cachedCurrencies;
-DateTime? _cachedCurrenciesAt;
-// Currency names/codes practically never change — a much longer TTL than
-// rates is fine and saves a repeat fetch on every visit.
-const _currenciesCacheTtl = Duration(hours: 24);
-
-/// Both calls go through the backend so the Open Exchange Rates key never
-/// ships in client source — see server/src/routes/currency.routes.ts.
-Future<RatesModel> fetchRates({bool forceRefresh = false}) async {
-  final cached = _cachedRates;
-  final cachedAt = _cachedRatesAt;
-  if (!forceRefresh &&
-      cached != null &&
-      cachedAt != null &&
-      DateTime.now().difference(cachedAt) < _ratesCacheTtl) {
-    return cached;
-  }
-  final data = await ApiClient.instance.get('/currency/rates');
-  final model = RatesModel.fromJson(data);
-  _cachedRates = model;
-  _cachedRatesAt = DateTime.now();
-  return model;
-}
-
-Future<Map<String, String>> fetchCurrencies({bool forceRefresh = false}) async {
-  final cached = _cachedCurrencies;
-  final cachedAt = _cachedCurrenciesAt;
-  if (!forceRefresh &&
-      cached != null &&
-      cachedAt != null &&
-      DateTime.now().difference(cachedAt) < _currenciesCacheTtl) {
-    return cached;
-  }
-  final data = await ApiClient.instance.get('/currency/currencies');
-  final map = data.map((k, v) => MapEntry(k, v.toString()));
-  _cachedCurrencies = map;
-  _cachedCurrenciesAt = DateTime.now();
-  return map;
-}
-
-class CurrencyConverter extends StatefulWidget {
+class CurrencyConverter extends ConsumerStatefulWidget {
   const CurrencyConverter({super.key});
 
   @override
-  State<CurrencyConverter> createState() => _CurrencyConverterState();
+  ConsumerState<CurrencyConverter> createState() => _CurrencyConverterState();
 }
 
-class _CurrencyConverterState extends State<CurrencyConverter> {
-  late Future<(RatesModel, Map<String, String>)> _dataFuture;
+class _CurrencyConverterState extends ConsumerState<CurrencyConverter> {
+  late Future<(Map<String, double>, Map<String, String>)> _dataFuture;
 
   @override
   void initState() {
@@ -514,14 +438,20 @@ class _CurrencyConverterState extends State<CurrencyConverter> {
     _dataFuture = _loadData();
   }
 
-  Future<(RatesModel, Map<String, String>)> _loadData({
+  Future<(Map<String, double>, Map<String, String>)> _loadData({
     bool forceRefresh = false,
   }) async {
-    final results = await Future.wait([
-      fetchRates(forceRefresh: forceRefresh),
-      fetchCurrencies(forceRefresh: forceRefresh),
-    ]);
-    return (results[0] as RatesModel, results[1] as Map<String, String>);
+    final repository = ref.read(currencyRepositoryProvider);
+    final (rates, currencies) = await (
+      repository.fetchUsdBaseRates(forceRefresh: forceRefresh),
+      repository.fetchCurrencyNames(forceRefresh: forceRefresh),
+    ).wait;
+    // Nothing to convert with; show the error view (with Retry) instead of
+    // an empty picker.
+    if (rates.isEmpty || currencies.isEmpty) {
+      throw const AppException("Couldn't load exchange rates");
+    }
+    return (rates, currencies);
   }
 
   void _retry() {
@@ -565,7 +495,7 @@ class _CurrencyConverterState extends State<CurrencyConverter> {
               ),
             ),
             Expanded(
-              child: FutureBuilder<(RatesModel, Map<String, String>)>(
+              child: FutureBuilder<(Map<String, double>, Map<String, String>)>(
                 future: _dataFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -576,7 +506,7 @@ class _CurrencyConverterState extends State<CurrencyConverter> {
                   }
                   final (rates, currencies) = snapshot.data!;
                   return ConversionCard(
-                    rates: rates.rates,
+                    rates: rates,
                     currencies: currencies,
                   );
                 },

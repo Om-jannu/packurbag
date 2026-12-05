@@ -1,6 +1,7 @@
 import '../../models/expense.dart';
 import '../app_exception.dart';
 import '../api_client.dart';
+import '../../utils.dart';
 
 class ExpenseRepository {
   ExpenseRepository(this._client);
@@ -23,7 +24,7 @@ class ExpenseRepository {
       'amount': amount,
       'currency': currency,
       'category': category,
-      'date': (date ?? DateTime.now()).toIso8601String(),
+      'date': toStoredDateTime(date ?? DateTime.now()).toIso8601String(),
     });
     if (response['success'] == false) {
       throw AppException(response['message'] as String? ?? 'Error adding expense');

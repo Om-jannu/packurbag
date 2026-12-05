@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ ignores allowBackup for device-to-device transfer, so this file
+     opts out of both cloud backup and transfer explicitly. A transfer would copy
+     the document vault's wrapped key and its .enc files but not the Keystore key
+     that unwraps it, which leaves Documents unreadable on the new phone. Trips
+     live on the server and the phone only keeps a copy for offline viewing
+     (trips_cache/), so nothing is lost: the new phone downloads them again.
+     path="./" is the root of each domain, and a directory rule covers
+     everything under it.
+     <cross-platform-transfer> is left out: it only does anything with a
+     matching iOS app (bundleId/teamId), which Packurbag doesn't have. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="./" />
+        <exclude domain="file" path="./" />
+        <exclude domain="database" path="./" />
+        <exclude domain="sharedpref" path="./" />
+        <exclude domain="external" path="./" />
+        <exclude domain="device_root" path="./" />
+        <exclude domain="device_file" path="./" />
+        <exclude domain="device_database" path="./" />
+        <exclude domain="device_sharedpref" path="./" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="./" />
+        <exclude domain="file" path="./" />
+        <exclude domain="database" path="./" />
+        <exclude domain="sharedpref" path="./" />
+        <exclude domain="external" path="./" />
+        <exclude domain="device_root" path="./" />
+        <exclude domain="device_file" path="./" />
+        <exclude domain="device_database" path="./" />
+        <exclude domain="device_sharedpref" path="./" />
+    </device-transfer>
+</data-extraction-rules>

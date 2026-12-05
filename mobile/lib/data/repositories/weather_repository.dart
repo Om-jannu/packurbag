@@ -28,9 +28,6 @@ class Weather {
       cityName: json['cityName'] as String? ?? '',
     );
   }
-
-  /// Icon code from OpenWeatherMap mapped to the matching Material icon.
-  String get iconUrl => 'https://openweathermap.org/img/wn/$icon@2x.png';
 }
 
 /// Proxied through the backend so the weather API key never ships in the

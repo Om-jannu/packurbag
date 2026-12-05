@@ -4,11 +4,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/app_exception.dart';
+import '../data/trip_edits.dart';
 import '../models/expense.dart';
+import '../models/trip.dart';
 import '../providers/expense_receipts_providers.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../utils.dart';
+import '../components/sheet_messenger.dart';
 import 'app_text_field.dart';
 import 'multi_photo_picker.dart';
 
@@ -29,10 +32,8 @@ Future<void> showExpenseFormSheet(
   required String defaultCurrency,
   Expense? expenseToEdit,
 }) {
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
+  return showFormSheet(
+    context,
     builder: (context) => ExpenseFormSheet(
       userId: userId,
       tripId: tripId,
@@ -77,8 +78,9 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     super.initState();
     final editing = widget.expenseToEdit;
     _titleController = TextEditingController(text: editing?.title ?? '');
+    // Keep decimals: rounding here would silently change the amount on save.
     _amountController = TextEditingController(
-      text: editing?.amount.toStringAsFixed(0) ?? '',
+      text: editing == null ? '' : formatAmountForInput(editing.amount),
     );
     _currencyController = TextEditingController(
       text: editing?.currency ?? widget.defaultCurrency,
@@ -108,10 +110,11 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     final repo = ref.read(expenseRepositoryProvider);
     final receiptsRepo = ref.read(expenseReceiptsRepositoryProvider);
     final title = capitalizeWords(_titleController.text);
-    final amount = double.parse(_amountController.text.trim());
+    final amount = parseAmount(_amountController.text)!;
     final currency = _currencyController.text.trim().toUpperCase();
     try {
       String expenseId;
+      Trip Function(Trip trip) patch;
       if (_isEditing) {
         expenseId = widget.expenseToEdit!.id;
         await repo.updateExpense(
@@ -123,6 +126,16 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           currency: currency,
           category: _category,
         );
+        patch = (t) => updateExpense(
+              t,
+              expenseId,
+              (e) => e.copyWith(
+                title: title,
+                amount: amount,
+                currency: currency,
+                category: _category,
+              ),
+            );
       } else {
         final created = await repo.addExpense(
           userId: widget.userId,
@@ -133,6 +146,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           category: _category,
         );
         expenseId = created.id;
+        patch = (t) => addExpense(t, created);
       }
       // The expense itself is already saved on the backend by this point —
       // if persisting its (purely local) receipt photos fails, that must
@@ -153,7 +167,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
         }
       }
       if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
+      ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(widget.tripId, patch);
       ref.invalidate(
         expenseReceiptsProvider((userId: widget.userId, expenseId: expenseId)),
       );
@@ -163,9 +177,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       Navigator.pop(context);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      SheetMessenger.show(context, saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -186,16 +198,17 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           .read(expenseReceiptsRepositoryProvider)
           .deleteReceiptPhotos(userId: widget.userId, expenseId: expenseId);
       if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
+      ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(
+            widget.tripId,
+            (t) => removeExpense(t, expenseId),
+          );
       ref.invalidate(
         expenseReceiptsProvider((userId: widget.userId, expenseId: expenseId)),
       );
       Navigator.pop(context);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      SheetMessenger.show(context, saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -227,7 +240,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
               AppTextField(
                 controller: _titleController,
                 label: 'What was it for?',
-                validator: (v) => Validators.required(v, field: 'This field'),
+                validator: (v) => Validators.required(v, field: 'This field', max: 200),
               ),
               const SizedBox(height: 16),
               Row(
@@ -240,13 +253,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      validator: (v) {
-                        final parsed = double.tryParse(v ?? '');
-                        if (parsed == null || parsed <= 0) {
-                          return 'Enter a valid amount';
-                        }
-                        return null;
-                      },
+                      validator: (v) => Validators.amount(v),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -254,6 +261,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                     child: AppTextField(
                       controller: _currencyController,
                       label: 'Currency',
+                      validator: (v) => Validators.currency(v),
                     ),
                   ),
                 ],

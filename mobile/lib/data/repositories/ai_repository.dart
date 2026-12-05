@@ -57,7 +57,9 @@ class AiRepository {
       'history': history.map((m) => m.toJson()).toList(),
       'destination': ?destination,
       'tripContext': ?tripContext,
-    });
+      // Groq can take several seconds even when the server is awake, which
+      // would wrongly show the "waking up the server" banner.
+    }, mayBeSlow: true);
 
     if (response['success'] != true) {
       throw AppException(

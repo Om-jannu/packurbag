@@ -4,9 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../providers/account_providers.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_theme.dart';
+
+// Every runtime permission a feature elsewhere in the app actually
+// requests: microphone (voice input for Translate), location (Nearby
+// Travelers discovery, SOS location sharing) and phone (SOS calling your
+// emergency contact). Photos isn't listed: the system photo picker needs no
+// permission, and the manifest doesn't declare one. Kept in one place so
+// Profile is a genuine single source of truth for what the app can access.
+@visibleForTesting
+const profilePermissions = [Permission.microphone, Permission.location, Permission.phone];
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -15,31 +25,57 @@ class ProfilePage extends ConsumerStatefulWidget {
   ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends ConsumerState<ProfilePage> {
+class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingObserver {
   Map<Permission, PermissionStatus> _permissionStatuses = {};
 
   @override
   void initState() {
     super.initState();
-    _checkPermissions();
+    WidgetsBinding.instance.addObserver(this);
+    _loadPermissionStatuses();
   }
 
-  Future<void> _checkPermissions() async {
-    // Every runtime permission a feature elsewhere in the app actually
-    // requests: microphone (voice input for Translate), location (Nearby
-    // Travelers discovery, SOS location sharing), photos (attaching a
-    // document photo). Kept in one place so Profile is a genuine single
-    // source of truth for what the app can access.
-    const permissions = [Permission.microphone, Permission.location, Permission.photos];
-    final statuses = await Future.wait(permissions.map(_requestPermission));
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Picks up changes made in the system settings app.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadPermissionStatuses();
+  }
+
+  /// Reads the current status of each permission without prompting. This
+  /// screen used to *request* all three every time it opened, which
+  /// stacked system dialogs on top of each other (Android can also reject
+  /// overlapping requests) and showed a "permanently denied" dialog per
+  /// permission on every visit. Now nothing is asked until the user taps.
+  Future<void> _loadPermissionStatuses() async {
+    final statuses = await Future.wait(profilePermissions.map((permission) async {
+      try {
+        return await permission.status;
+      } catch (_) {
+        // No implementation on this platform (e.g. photos on web).
+        return PermissionStatus.denied;
+      }
+    }));
     if (!mounted) return;
     setState(() {
-      _permissionStatuses = Map.fromIterables(permissions, statuses);
+      _permissionStatuses = Map.fromIterables(profilePermissions, statuses);
     });
   }
 
+  /// Called when the user taps a permission's button.
   Future<PermissionStatus> _requestPermission(Permission permission) async {
     try {
+      // Android won't show the prompt again once it's permanently denied,
+      // so go to the app's settings page instead.
+      if (await permission.isPermanentlyDenied) {
+        await _showPermanentlyDeniedDialog(permission);
+        return await permission.status;
+      }
       final status = await permission.request();
       if (status.isPermanentlyDenied) {
         await _showPermanentlyDeniedDialog(permission);
@@ -54,14 +90,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _showPermanentlyDeniedDialog(Permission permission) async {
-    final name = permission.toString().split('.').last;
+    final raw = permission.toString().split('.').last;
+    final name = raw[0].toUpperCase() + raw.substring(1);
     final openSettings = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('$name permission'),
         content: Text(
-          'This app needs $name permission to function properly. '
-          'You can grant it in the app settings.',
+          '$name access is turned off for Packurbag, and Android won\'t ask again. '
+          'You can turn it on in the app settings.',
         ),
         actions: [
           TextButton(
@@ -139,6 +176,26 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     value: user?.userEmail ?? 'Unknown',
                   ),
                   const SizedBox(height: 20),
+                  _SectionLabel('Account security'),
+                  const SizedBox(height: 6),
+                  _NavTile(
+                    icon: LucideIcons.lockKeyhole,
+                    label: 'Change password',
+                    onTap: () => context.push('/account/change-password'),
+                  ),
+                  const SizedBox(height: 8),
+                  _RecoveryCodesTile(
+                    onTap: () => context.push('/account/recovery-codes'),
+                  ),
+                  const SizedBox(height: 20),
+                  _SectionLabel('Nearby Travelers'),
+                  const SizedBox(height: 6),
+                  _NavTile(
+                    icon: LucideIcons.userX,
+                    label: 'Blocked travelers',
+                    onTap: () => context.push('/account/blocked'),
+                  ),
+                  const SizedBox(height: 20),
                   _SectionLabel('Appearance'),
                   const SizedBox(height: 6),
                   Container(
@@ -190,6 +247,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       onPressed: _logout,
                       icon: const Icon(LucideIcons.logOut, size: 18),
                       label: Text('Logout', style: AppTextStyles.bodyBold(color: AppTheme.coral)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => context.push('/account/delete'),
+                      child: Text(
+                        'Delete account',
+                        style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.5))
+                            .copyWith(decoration: TextDecoration.underline),
+                      ),
                     ),
                   ),
                 ],
@@ -313,7 +381,7 @@ class _PermissionRow extends StatelessWidget {
   static final _icons = {
     Permission.microphone: LucideIcons.mic,
     Permission.location: LucideIcons.mapPin,
-    Permission.photos: LucideIcons.image,
+    Permission.phone: LucideIcons.phone,
   };
 
   @override
@@ -357,6 +425,86 @@ class _PermissionRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _NavTile extends StatelessWidget {
+  const _NavTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.subtitle,
+    this.subtitleColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final String? subtitle;
+  final Color? subtitleColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        onTap: onTap,
+        child: Ink(
+          decoration: AppTheme.flatCard(context),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: AppTheme.textMuted(context, opacity: 0.5)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: AppTextStyles.body(color: AppTheme.textPrimary(context))),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: AppTextStyles.caption(
+                          color: subtitleColor ?? AppTheme.textMuted(context, opacity: 0.4),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.chevronRight, size: 18, color: AppTheme.textMuted(context, opacity: 0.3)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Recovery codes entry, with a status line that turns red when the user
+/// has no way to reset a forgotten password.
+class _RecoveryCodesTile extends ConsumerWidget {
+  const _RecoveryCodesTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(recoveryCodesStatusProvider).value;
+    final (String? subtitle, Color? color) = switch (status) {
+      null => (null, null),
+      _ when !status.isSetUp => ('Not set up', AppTheme.coral),
+      _ when status.remaining == 0 => ('All codes used, create new ones', AppTheme.coral),
+      _ when status.isRunningLow => ('${status.remaining} left, create new ones soon', AppTheme.amber),
+      _ => ('${status.remaining} of ${status.total} left', null),
+    };
+    return _NavTile(
+      icon: LucideIcons.keyRound,
+      label: 'Recovery codes',
+      subtitle: subtitle,
+      subtitleColor: color,
+      onTap: onTap,
     );
   }
 }

@@ -102,7 +102,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         prefixIcon: LucideIcons.user,
                         textInputAction: TextInputAction.next,
                         validator: (value) =>
-                            Validators.required(value, field: 'Username'),
+                            Validators.required(value, field: 'Username', max: 50),
                       ),
                       const SizedBox(height: 12),
                       AppTextField(
@@ -121,8 +121,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         showVisibilityToggle: true,
                         prefixIcon: LucideIcons.lock,
                         textInputAction: TextInputAction.next,
-                        validator: (value) =>
-                            Validators.minLength(value, 5, field: 'Password'),
+                        // Was 5, but the server has always required 8, so
+                        // 5-7 character passwords failed with a vague error.
+                        validator: Validators.password,
                       ),
                       const SizedBox(height: 12),
                       AppTextField(

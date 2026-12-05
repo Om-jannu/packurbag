@@ -1,6 +1,7 @@
 import '../app_exception.dart';
 import '../api_client.dart';
 import '../../models/trip.dart';
+import '../../utils.dart';
 
 class TripRepository {
   TripRepository(this._client);
@@ -27,8 +28,8 @@ class TripRepository {
     final response = await _client.post('/trips', data: {
       'title': title,
       'destination': destination,
-      'startDate': startDate.toIso8601String(),
-      'endDate': endDate.toIso8601String(),
+      'startDate': toStoredDate(startDate).toIso8601String(),
+      'endDate': toStoredDate(endDate).toIso8601String(),
       'coverColor': coverColor,
       'budgetAmount': budgetAmount,
       'budgetCurrency': budgetCurrency,
@@ -52,8 +53,8 @@ class TripRepository {
     final response = await _client.put('/trips/$tripId', data: {
       'title': title,
       'destination': destination,
-      'startDate': startDate.toIso8601String(),
-      'endDate': endDate.toIso8601String(),
+      'startDate': toStoredDate(startDate).toIso8601String(),
+      'endDate': toStoredDate(endDate).toIso8601String(),
       'coverColor': coverColor,
       'budgetAmount': budgetAmount,
       'budgetCurrency': budgetCurrency,

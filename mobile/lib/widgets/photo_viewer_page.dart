@@ -59,7 +59,13 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
               child: InteractiveViewer(
                 minScale: 0.5,
                 maxScale: 4,
-                child: buildAttachmentThumbnail(context, path, iconSize: 64),
+                // Full resolution: the viewer zooms in up to 4x.
+                child: buildAttachmentThumbnail(
+                  context,
+                  path,
+                  iconSize: 64,
+                  fullResolution: true,
+                ),
               ),
             ),
           );

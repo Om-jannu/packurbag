@@ -6,6 +6,11 @@ import '../models/user.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 
+/// How long the splash shows at least. The session is restored from local
+/// storage, not the network, so the splash only needs to show the logo
+/// briefly; it used to hold every launch for a fixed 2 s.
+const splashMinDuration = Duration(milliseconds: 500);
+
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -24,9 +29,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2),
+      duration: splashMinDuration,
     )..forward();
-    Future.delayed(const Duration(seconds: 2), () {
+    Future.delayed(splashMinDuration, () {
       if (!mounted) return;
       _minDurationElapsed = true;
       _maybeNavigate();

@@ -1,5 +1,6 @@
 import '../app_exception.dart';
 import '../api_client.dart';
+import '../../utils.dart';
 
 /// Itinerary items are nested inside a [Trip], fetched via [TripRepository].
 /// This repository only handles mutations, each followed by re-fetching the
@@ -21,7 +22,7 @@ class ItineraryRepository {
   }) async {
     final response = await _client.post(_base(userId, tripId), data: {
       'text': text,
-      'date': date.toIso8601String(),
+      'date': toStoredDate(date).toIso8601String(),
       'priority': priority,
       'location': location,
     });
@@ -41,7 +42,7 @@ class ItineraryRepository {
   }) async {
     final response = await _client.put('${_base(userId, tripId)}/$itemId', data: {
       'text': text,
-      'date': date.toIso8601String(),
+      'date': toStoredDate(date).toIso8601String(),
       'priority': priority,
       'location': location,
     });

@@ -75,8 +75,24 @@ android {
             // Falls back to the debug keys if key.properties isn't present
             // (e.g. a fresh checkout without release signing set up yet), so
             // `flutter run --release` still works out of the box.
+            //
+            // Never in CI, though: an APK signed with debug keys can't be
+            // installed over a real release (different signature), so users
+            // would have to uninstall and lose their data. If the keystore
+            // secrets are missing, fail the release build instead.
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
+    }
+}
+
+// Checked only when a release task is actually going to run, so debug
+// builds in CI are unaffected.
+gradle.taskGraph.whenReady { graph ->
+    def buildsRelease = graph.allTasks.any { it.name.toLowerCase().contains("release") }
+    if (buildsRelease && !keystorePropertiesFile.exists() && System.getenv("CI") == "true") {
+        throw new GradleException(
+            "key.properties is missing, refusing to sign a CI release build with debug keys. " +
+            "Check the ANDROID_KEYSTORE_* secrets in the repository settings.")
     }
 }
 
