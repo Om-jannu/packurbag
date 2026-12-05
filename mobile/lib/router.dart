@@ -6,21 +6,26 @@ import 'models/nearby_traveler.dart';
 import 'models/trip.dart';
 import 'pages/login_page.dart';
 import 'pages/register_page.dart';
+import 'pages/reset_password_page.dart';
 import 'pages/sos_screen.dart';
 import 'providers/auth_provider.dart';
+import 'screens/blocked_travelers_screen.dart';
 import 'screens/bt_screen.dart';
+import 'screens/change_password_screen.dart';
 import 'screens/currency_converter.dart';
+import 'screens/delete_account_screen.dart';
 import 'screens/gpt_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/main_screen.dart';
 import 'screens/profile_page.dart';
+import 'screens/recovery_codes_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/translation_page.dart';
 import 'screens/traveler_chat_screen.dart';
 import 'screens/trip_detail_screen.dart';
 import 'screens/trips_screen.dart';
 
-const _publicRoutes = {'/splash', '/login', '/register'};
+const _publicRoutes = {'/splash', '/login', '/register', '/reset-password'};
 
 /// Notifies go_router to re-run its `redirect` whenever auth state changes —
 /// without this, a session dying mid-use (e.g. a revoked refresh token)
@@ -65,6 +70,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/register',
         builder: (context, state) => const RegisterPage(),
       ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) =>
+            ResetPasswordPage(initialEmail: state.extra as String?),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             MainScreen(navigationShell: navigationShell),
@@ -104,6 +114,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/ai-chat',
         builder: (context, state) => const GptScreen(),
+      ),
+      GoRoute(
+        path: '/account/change-password',
+        builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: '/account/recovery-codes',
+        builder: (context, state) => const RecoveryCodesScreen(),
+      ),
+      GoRoute(
+        path: '/account/delete',
+        builder: (context, state) => const DeleteAccountScreen(),
+      ),
+      GoRoute(
+        path: '/account/blocked',
+        builder: (context, state) => const BlockedTravelersScreen(),
       ),
       GoRoute(
         path: '/sos',

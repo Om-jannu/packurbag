@@ -30,9 +30,23 @@ export function useBackendHealth() {
   }, []);
 
   useEffect(() => {
-    check();
-    const id = setInterval(check, POLL_MS);
-    return () => clearInterval(id);
+    // Run the first check from a timer callback rather than the effect body,
+    // which the react-hooks/set-state-in-effect lint rule disallows.
+    const first = setTimeout(check, 0);
+    // A hidden tab shouldn't keep waking the free Render instance, so skip
+    // polls while it's hidden and check once as soon as it's visible again.
+    const id = setInterval(() => {
+      if (!document.hidden) check();
+    }, POLL_MS);
+    const onVisibilityChange = () => {
+      if (!document.hidden) check();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [check]);
 
   return { health, refresh: check };

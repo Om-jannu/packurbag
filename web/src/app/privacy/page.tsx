@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LegalLayout from "@/components/LegalLayout";
+import { ContactLink } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — Packurbag",
@@ -12,7 +13,7 @@ function H2({ children }: { children: React.ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <LegalLayout title="Privacy Policy" updated="25 July 2026">
+    <LegalLayout title="Privacy Policy" updated="5 December 2026">
       <section>
         <p>
           Packurbag (&ldquo;we&rdquo;, &ldquo;our&rdquo;, &ldquo;the app&rdquo;) is a trip-planning
@@ -36,48 +37,109 @@ export default function PrivacyPage() {
           your account so they sync across your own devices. We don&apos;t sell or share this
           data with advertisers.
         </p>
+        <p className="mt-2">
+          The app also keeps a copy of your trips stored on your phone, in the app&apos;s private
+          storage and separately for each account, so you can view them without a connection.
+          This copy is excluded from Android&apos;s cloud backup and phone-to-phone transfer.
+          Signing out keeps it for your next sign-in, and deleting your account deletes it.
+        </p>
       </section>
 
       <section>
         <H2>Location &amp; Nearby Travelers</H2>
         <p className="mt-2">
           Location sharing for the Nearby Travelers feature is opt-in and off by default. When
-          enabled, your approximate location is stored so other opted-in travelers can discover
-          and message you; turning it off removes you from discovery immediately. Messages you
-          send to other travelers are stored to display your conversation history.
+          you turn it on, we store an approximate location, rounded to about 1 km, never your
+          exact position. Other opted-in travelers see your username and a rounded distance
+          (for example &ldquo;About 3 km away&rdquo;), not your location. If you haven&apos;t
+          opened the app&apos;s Nearby screen for 7 days, you stop appearing to others until
+          you do. Turning the feature off removes you from discovery immediately and deletes
+          the stored location.
+        </p>
+        <p className="mt-2">
+          Only travelers who have opted in can be sent a new message. Messages you send to
+          other travelers are stored on our servers to show your conversation history.
+          Messages are deleted automatically one year after they&apos;re sent.
+        </p>
+        <p className="mt-2">
+          You can block a traveler from the chat screen. They can&apos;t message you any more,
+          and neither of you sees the other in Nearby Travelers. You can unblock them in
+          Profile → Blocked travelers.
+        </p>
+        <p className="mt-2">
+          You can also report a traveler from the chat screen. A report stores the reason you
+          pick, any note you add, and a copy of the last 20 messages between you, so a person
+          can review what happened. Reports are reviewed by hand by the maintainer; nothing
+          happens to the reported traveler automatically. A report, including its copy of the
+          messages, is kept after it has been reviewed. If your account or the reported
+          traveler&apos;s account is deleted, reports you filed or that were filed about you
+          are kept until 90 days after either account is deleted, whichever comes first, then
+          deleted automatically, together with a copy of the deleted traveler&apos;s username
+          and the copied messages. Reports between two existing accounts don&apos;t expire.
         </p>
       </section>
 
       <section>
         <H2>Travel documents</H2>
         <p className="mt-2">
-          Passport, visa, ticket, and insurance references you save are stored only on your own
-          device and are never uploaded to our servers.
+          Passport, visa, ticket, and insurance references you save, and any photos attached to
+          them or to expenses, are stored only in the app&apos;s private storage on your own
+          device. They are never uploaded to our servers and are excluded from Android&apos;s
+          cloud backup and from phone-to-phone transfer, so they aren&apos;t restored if you
+          move to a new phone or reinstall the app. The photos, files, titles, and notes are encrypted on the device with a key
+          kept in your phone&apos;s secure storage. When you share an entry, the app makes a
+          temporary decrypted copy for the app you share it with and deletes it shortly after.
         </p>
       </section>
 
       <section>
         <H2>Third-party services</H2>
-        <p className="mt-2">We proxy a few requests through our backend so third-party API keys never ship in the app:</p>
+        <p className="mt-2">
+          Some features send data to other services. Requests go through our backend, so these
+          services see our server rather than your device, and API keys never ship in the app:
+        </p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>OpenWeatherMap — for destination weather.</li>
-          <li>Open Exchange Rates — for currency conversion.</li>
-          <li>OpenAI — for the AI travel assistant; your messages are sent to generate a reply and are not used to train models on our behalf.</li>
+          <li>
+            Groq, for the AI travel assistant and translation. Your chat messages, text you
+            translate, and, if you pick a trip in the assistant, that trip&apos;s destination,
+            dates, budget and first few itinerary items are sent to Groq to generate a reply. We don&apos;t store chat or
+            translation history on our servers. The app keeps your assistant chats on your
+            phone, separately for each account, and deletes them when you delete your account.
+          </li>
+          <li>OpenWeatherMap, for destination weather. It receives the city or coordinates being looked up.</li>
+          <li>Open Exchange Rates, for currency conversion. It receives no personal data.</li>
         </ul>
+        <p className="mt-2">
+          Our backend runs on Render and stores data in MongoDB Atlas. The Emergency SOS feature
+          doesn&apos;t send anything to our servers: it uses your phone to call your saved
+          contact and open a text message with your location.
+        </p>
       </section>
 
       <section>
         <H2>Your choices</H2>
         <p className="mt-2">
           You can edit or delete your trips, packing items, expenses, and documents at any time
-          from within the app. Contact us if you&apos;d like your account and associated data
-          deleted entirely.
+          from within the app, and turn location sharing off whenever you like.
+        </p>
+        <p className="mt-2">
+          To delete your account, go to Profile → Delete account in the app and enter your
+          password. This immediately and permanently deletes your account, all of your trips,
+          itineraries, packing lists and expenses, your stored location, every chat message you
+          sent or received (on both sides of the conversation), your block list, and the travel documents, receipt photos and copy of your trips saved
+          on that phone. Reports you filed or that were filed about you are kept for 90 days
+          after your account is deleted, then deleted automatically. If you can&apos;t sign
+          in any more, contact us
+          using the details below and we&apos;ll delete it for you.
         </p>
       </section>
 
       <section>
         <H2>Contact</H2>
-        <p className="mt-2">Questions about this policy? Reach out at privacy@packurbag.app.</p>
+        <p className="mt-2">
+          Questions about this policy, or need help deleting your account? Reach us{" "}
+          <ContactLink />.
+        </p>
       </section>
     </LegalLayout>
   );

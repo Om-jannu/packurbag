@@ -3,10 +3,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/app_exception.dart';
+import '../data/trip_edits.dart';
 import '../models/packing_item.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../utils.dart';
+import '../components/sheet_messenger.dart';
 import 'app_text_field.dart';
 
 const _packingCategories = [
@@ -26,10 +28,8 @@ Future<void> showPackingItemFormSheet(
   required String tripId,
   PackingItem? itemToEdit,
 }) {
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
+  return showFormSheet(
+    context,
     builder: (context) => PackingItemFormSheet(
       userId: userId,
       tripId: tripId,
@@ -90,6 +90,16 @@ class _PackingItemFormSheetState extends ConsumerState<PackingItemFormSheet> {
           text: text,
           category: _category,
         );
+        if (!mounted) return;
+        final itemId = widget.itemToEdit!.id;
+        ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(
+              widget.tripId,
+              (t) => updatePackingItem(
+                t,
+                itemId,
+                (i) => i.copyWith(text: text, category: _category),
+              ),
+            );
       } else {
         await repo.addItem(
           userId: widget.userId,
@@ -97,14 +107,14 @@ class _PackingItemFormSheetState extends ConsumerState<PackingItemFormSheet> {
           text: text,
           category: _category,
         );
+        if (!mounted) return;
+        // The add returns no item, so fetch it in the background.
+        ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true);
       }
-      if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
       Navigator.pop(context);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      SheetMessenger.show(context, saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -119,12 +129,15 @@ class _PackingItemFormSheetState extends ConsumerState<PackingItemFormSheet> {
             itemId: widget.itemToEdit!.id,
           );
       if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
+      final itemId = widget.itemToEdit!.id;
+      ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(
+            widget.tripId,
+            (t) => removePackingItem(t, itemId),
+          );
       Navigator.pop(context);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      SheetMessenger.show(context, saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -156,7 +169,7 @@ class _PackingItemFormSheetState extends ConsumerState<PackingItemFormSheet> {
             AppTextField(
               controller: _textController,
               label: 'Item',
-              validator: (v) => Validators.required(v, field: 'Item'),
+              validator: (v) => Validators.required(v, field: 'Item', max: 200),
             ),
             const SizedBox(height: 16),
             Wrap(

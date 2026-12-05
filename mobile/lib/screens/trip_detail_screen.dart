@@ -9,22 +9,27 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/app_exception.dart';
+import '../data/local_vault.dart';
 import '../data/packing_templates.dart';
+import '../data/trip_edits.dart';
 import '../models/expense.dart';
 import '../models/itinerary_item.dart';
 import '../models/packing_item.dart';
 import '../models/travel_document.dart';
 import '../models/trip.dart';
 import '../providers/auth_provider.dart';
+import '../providers/currency_providers.dart';
 import '../providers/documents_providers.dart';
 import '../providers/expense_receipts_providers.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
+import '../utils.dart';
 import '../widgets/category_color.dart';
 import '../widgets/document_form_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expense_form_sheet.dart';
+import '../widgets/trips_freshness_chip.dart';
 import '../widgets/itinerary_item_form_sheet.dart';
 import '../widgets/list_row_shimmer.dart';
 import '../widgets/attachment_thumbnail.dart';
@@ -134,6 +139,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
                 ],
               ),
             ),
+            if (userId != null) TripsFreshnessChip(userId: userId),
             Container(
               decoration: BoxDecoration(
                 border: Border(
@@ -283,9 +289,21 @@ class _ItineraryTab extends ConsumerWidget {
             completed: completed,
           );
       if (!context.mounted) return;
-      ref.invalidate(tripsProvider(userId));
-    } on AppException catch (_) {
-      // the next refetch reflects the true server state either way
+      ref.read(tripsProvider(userId).notifier).updateTripLocally(
+            trip.id,
+            (t) => updateItineraryItem(
+              t,
+              item.id,
+              (i) => i.copyWith(completed: completed),
+            ),
+          );
+    } on AppException catch (error) {
+      // The checkbox snaps back to the saved state; say why.
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(saveErrorMessage(error))));
+      }
     }
   }
 
@@ -301,7 +319,10 @@ class _ItineraryTab extends ConsumerWidget {
 
     final grouped = <String, List<ItineraryItem>>{};
     for (final item in trip.itinerary) {
-      final key = item.date.toLocal().toString().substring(0, 10);
+      // The stored date is the calendar day itself; toLocal() would move
+      // it to a neighbouring day outside UTC.
+      final day = calendarDayOf(item.date);
+      final key = DateFormat('yyyy-MM-dd').format(day);
       grouped.putIfAbsent(key, () => []).add(item);
     }
     final dateKeys = grouped.keys.toList()..sort();
@@ -429,12 +450,13 @@ class _PackingTabState extends ConsumerState<_PackingTab> {
           .read(packingRepositoryProvider)
           .addItems(userId: widget.userId, tripId: widget.trip.id, items: newItems);
       if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
+      // The add returns no items, so fetch them in the background.
+      ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true);
     } on AppException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        ).showSnackBar(SnackBar(content: Text(saveErrorMessage(error))));
       }
     } finally {
       if (mounted) setState(() => _applyingTemplates.remove(templateName));
@@ -452,8 +474,18 @@ class _PackingTabState extends ConsumerState<_PackingTab> {
             packed: packed,
           );
       if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
-    } on AppException catch (_) {}
+      ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(
+            widget.trip.id,
+            (t) => updatePackingItem(t, item.id, (i) => i.copyWith(packed: packed)),
+          );
+    } on AppException catch (error) {
+      // The checkbox snaps back to the saved state; say why.
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(saveErrorMessage(error))));
+      }
+    }
   }
 
   @override
@@ -599,37 +631,35 @@ class _BudgetTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ratesAsync = ref.watch(_usdRatesProvider);
+    final ratesAsync = ref.watch(usdRatesProvider);
 
     // Expenses are already available synchronously — only the conversion
-    // rates are async, and the error case already degrades gracefully to
-    // unconverted amounts, so there's no need for a loading placeholder at
-    // all: show unconverted amounts immediately, then re-render once rates
-    // arrive, instead of a spinner or shimmer flash for something this brief.
+    // rates are async. So there's no loading placeholder: show the total of
+    // the expenses already in the budget currency at once, name the other
+    // currencies as "Converting…", then re-render once rates arrive. If
+    // rates fail, those currencies are named as not included rather than
+    // added unconverted, which would mix currencies in one total.
     return ratesAsync.when(
-      loading: () => _buildBody(context, ref, const {}),
-      error: (error, _) => _buildBody(context, ref, const {}),
-      data: (rates) => _buildBody(context, ref, rates),
+      loading: () => _buildBody(context, ref, const {}, ratesLoading: true),
+      error: (error, _) => _buildBody(context, ref, const {}, ratesLoading: false),
+      data: (rates) => _buildBody(context, ref, rates, ratesLoading: false),
     );
   }
 
   Widget _buildBody(
     BuildContext context,
     WidgetRef ref,
-    Map<String, double> rates,
-  ) {
-    final currencyRepo = ref.read(currencyRepositoryProvider);
-    double totalInBudgetCurrency = 0;
-    for (final expense in trip.expenses) {
-      totalInBudgetCurrency += rates.isEmpty
-          ? expense.amount
-          : currencyRepo.convert(
-              amount: expense.amount,
-              from: expense.currency,
-              to: trip.budgetCurrency,
-              usdBaseRates: rates,
-            );
-    }
+    Map<String, double> rates, {
+    required bool ratesLoading,
+  }) {
+    final sum = ref.read(currencyRepositoryProvider).sumIn(
+          currency: trip.budgetCurrency,
+          expenses: trip.expenses,
+          usdBaseRates: rates,
+        );
+    final totalInBudgetCurrency = sum.total;
+    final unconverted = (sum.unconverted.toList()..sort()).join(', ');
+    final notIncludedNote = unconverted.isEmpty ? null : _notIncludedNote(unconverted);
     final budget = trip.budgetAmount;
     final remaining = budget == null ? null : budget - totalInBudgetCurrency;
 
@@ -659,6 +689,15 @@ class _BudgetTab extends ConsumerWidget {
                   color: AppTheme.textPrimary(context),
                 ),
               ),
+              if (notIncludedNote != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  ratesLoading ? 'Converting expenses in $unconverted…' : notIncludedNote,
+                  style: AppTextStyles.caption(
+                    color: AppTheme.textMuted(context, opacity: 0.5),
+                  ),
+                ),
+              ],
               if (budget != null) ...[
                 const SizedBox(height: 8),
                 ClipRRect(
@@ -699,8 +738,11 @@ class _BudgetTab extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () =>
-                      _shareSummary(totalInBudgetCurrency, remaining),
+                  onPressed: () => _shareSummary(
+                    totalInBudgetCurrency,
+                    remaining,
+                    notIncludedNote,
+                  ),
                   icon: const Icon(LucideIcons.share2, size: 16),
                   label: const Text('Share'),
                 ),
@@ -772,15 +814,20 @@ class _BudgetTab extends ConsumerWidget {
     }
   }
 
+  static String _notIncludedNote(String currencies) =>
+      'Not included: expenses in $currencies (exchange rate unavailable)';
+
   Future<void> _shareSummary(
     double totalInBudgetCurrency,
     double? remaining,
+    String? notIncludedNote,
   ) async {
     final buffer = StringBuffer()
       ..writeln(trip.title)
       ..writeln(
         'Spent: ${totalInBudgetCurrency.toStringAsFixed(2)} ${trip.budgetCurrency}',
       );
+    if (notIncludedNote != null) buffer.writeln(notIncludedNote);
     if (trip.budgetAmount != null) {
       buffer.writeln(
         'Budget: ${trip.budgetAmount!.toStringAsFixed(2)} ${trip.budgetCurrency}',
@@ -818,7 +865,10 @@ class _BudgetTab extends ConsumerWidget {
           .read(expenseReceiptsRepositoryProvider)
           .deleteReceiptPhotos(userId: userId, expenseId: expenseId);
       if (!context.mounted) return;
-      ref.invalidate(tripsProvider(userId));
+      ref.read(tripsProvider(userId).notifier).updateTripLocally(
+            tripId,
+            (t) => removeExpense(t, expenseId),
+          );
       ref.invalidate(
         expenseReceiptsProvider((userId: userId, expenseId: expenseId)),
       );
@@ -826,15 +876,12 @@ class _BudgetTab extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        ).showSnackBar(SnackBar(content: Text(saveErrorMessage(error))));
       }
     }
   }
 }
 
-final _usdRatesProvider = FutureProvider<Map<String, double>>((ref) {
-  return ref.watch(currencyRepositoryProvider).fetchUsdBaseRates();
-});
 
 class _ExpenseTile extends ConsumerWidget {
   const _ExpenseTile({
@@ -1091,11 +1138,13 @@ class _DocumentCard extends StatelessWidget {
     );
   }
 
+  // The stored files are encrypted, so the share sheet gets temporary
+  // decrypted copies. A new LocalVault is fine: the key is shared.
   Future<void> _share() {
-    return SharePlus.instance.share(
-      ShareParams(
-        files: document.imagePaths.map(XFile.new).toList(),
-        text: document.title,
+    return LocalVault().withDecryptedCopies(
+      document.imagePaths,
+      (files) => SharePlus.instance.share(
+        ShareParams(files: files, text: document.title),
       ),
     );
   }

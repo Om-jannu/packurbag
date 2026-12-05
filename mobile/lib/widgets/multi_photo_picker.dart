@@ -6,6 +6,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_theme.dart';
 import 'attachment_thumbnail.dart';
 
+// Picked photos are scaled down so their longest side is at most this many
+// pixels. A 12-50 MP phone photo becomes about 4 MP, which is plenty for a
+// receipt or document and much cheaper to encrypt, store and show.
+const _maxPhotoDimension = 2048.0;
+
 /// Shared attachment-picker UI for Documents and Budget receipts. Shows
 /// square thumbnails for [existingPhotoPaths] (already persisted) and
 /// [newPhotos] (picked this session, not yet persisted) — each individually
@@ -79,19 +84,29 @@ class MultiPhotoPicker extends StatelessWidget {
   }
 
   Future<void> _pickFromGallery() async {
-    final picked = await ImagePicker().pickMultiImage(imageQuality: 85);
+    final picked = await ImagePicker().pickMultiImage(
+      maxWidth: _maxPhotoDimension,
+      maxHeight: _maxPhotoDimension,
+      imageQuality: 85,
+    );
     if (picked.isNotEmpty) onPhotosPicked(picked);
   }
 
   Future<void> _pickFromCamera() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 85);
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: _maxPhotoDimension,
+      maxHeight: _maxPhotoDimension,
+      imageQuality: 85,
+    );
     if (picked != null) onPhotosPicked([picked]);
   }
 
   Future<void> _pickAnyFile() async {
-    final result = await FilePicker.pickFiles();
-    if (result == null) return;
-    final picked = await Future.wait(result.files.map((file) async {
+    // file_picker 13 returns an empty list (not null) when the user cancels.
+    final files = await FilePicker.pickFiles();
+    if (files.isEmpty) return;
+    final picked = await Future.wait(files.map((file) async {
       return file.path != null
           ? XFile(file.path!)
           : XFile.fromData(await file.readAsBytes(), name: file.name);

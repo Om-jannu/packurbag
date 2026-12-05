@@ -1,7 +1,9 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { errorHandler } from "./middleware/error-handler";
+import { withoutQueryString } from "./lib/log";
 import { healthRoutes } from "./routes/health.routes";
 import { authRoutes } from "./routes/auth.routes";
 import { tripsRoutes } from "./routes/trips.routes";
@@ -15,16 +17,28 @@ import { travelersRoutes } from "./routes/travelers.routes";
 import { messagesRoutes } from "./routes/messages.routes";
 import { aiRoutes } from "./routes/ai.routes";
 import { translateRoutes } from "./routes/translate.routes";
+import { accountRoutes } from "./routes/account.routes";
+import { reportsRoutes } from "./routes/reports.routes";
 
 export function createApp() {
   const app = new Hono();
 
-  app.use("*", logger());
+  app.use("*", logger((message, ...rest) => console.log(withoutQueryString(message), ...rest)));
   // The primary client is a native mobile app, which has no fixed origin to
   // allowlist (and doesn't send/enforce CORS the way a browser does) — auth
   // is handled entirely by the Bearer token, not by origin, so there's
   // nothing meaningful an origin restriction would protect here.
   app.use("*", cors({ origin: "*" }));
+  // The largest real request is an AI chat (a 4,000-character message plus
+  // up to 20 history entries), well under this. Anything bigger is refused
+  // before it's read into memory.
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: 256 * 1024,
+      onError: (c) => c.json({ success: false, message: "Request is too large" }, 413),
+    })
+  );
 
   app.get("/", async (c) => {
     return c.json({ success: true, message: "server running" });
@@ -49,6 +63,8 @@ export function createApp() {
   app.route("/messages", messagesRoutes);
   app.route("/ai", aiRoutes);
   app.route("/translate", translateRoutes);
+  app.route("/account", accountRoutes);
+  app.route("/reports", reportsRoutes);
 
   app.onError(errorHandler);
 

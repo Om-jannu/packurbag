@@ -7,7 +7,7 @@ import Foundation
 
 import audioplayers_darwin
 import device_info_plus
-import file_picker
+import file_picker_darwin
 import file_selector_macos
 import flutter_secure_storage_darwin
 import flutter_tts

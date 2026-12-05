@@ -8,15 +8,19 @@ import '../components/global_snackbar.dart';
 import '../data/app_exception.dart';
 import '../models/trip.dart';
 import '../providers/auth_provider.dart';
+import '../providers/currency_providers.dart';
 import '../providers/documents_providers.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
+import '../utils.dart';
 import '../widgets/attachment_thumbnail.dart';
 import '../widgets/category_color.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/load_error_state.dart';
 import '../widgets/loading_shimmer_card.dart';
 import '../widgets/trip_form_sheet.dart';
+import '../widgets/trips_freshness_chip.dart';
 
 class TripsScreen extends ConsumerWidget {
   const TripsScreen({super.key});
@@ -56,11 +60,11 @@ class TripsScreen extends ConsumerWidget {
                       expenseIds: trip.expenses.map((e) => e.id).toList(),
                     );
                 if (!context.mounted) return;
-                ref.invalidate(tripsProvider(userId));
+                ref.read(tripsProvider(userId).notifier).removeTripLocally(trip.id);
                 ref.invalidate(allDocumentsProvider(userId));
               } on AppException catch (error) {
                 if (context.mounted) {
-                  GlobalSnackbar.show(context, error.message);
+                  GlobalSnackbar.show(context, saveErrorMessage(error));
                 }
               }
             },
@@ -122,12 +126,16 @@ class TripsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (userId != null) TripsFreshnessChip(userId: userId),
             Expanded(
               child: tripsAsync == null
                   ? const SizedBox.shrink()
                   : tripsAsync.when(
                       loading: () => _buildShimmerGrid(),
-                      error: (error, _) => Center(child: Text('$error')),
+                      error: (error, _) => LoadErrorState(
+                        error: error,
+                        onRetry: () => ref.invalidate(tripsProvider(userId!)),
+                      ),
                       data: (trips) {
                         if (trips.isEmpty) {
                           return EmptyState(
@@ -207,12 +215,13 @@ class _TripCard extends ConsumerWidget {
     final packed = trip.packingItems.where((i) => i.packed).length;
 
     final color = parseCategoryColor(trip.coverColor);
-    final now = DateTime.now();
-    final daysUntil = trip.startDate
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
-    final isOngoing =
-        !now.isBefore(trip.startDate) && !now.isAfter(trip.endDate);
+    // Calendar days on both sides (see utils.dart), so the last day of a
+    // trip still reads "Happening now" and the count has no DST hours.
+    final today = todayDate();
+    final start = calendarDayOf(trip.startDate);
+    final end = calendarDayOf(trip.endDate);
+    final daysUntil = start.difference(today).inDays;
+    final isOngoing = !today.isBefore(start) && !today.isAfter(end);
     final countdownLabel = isOngoing
         ? 'Happening now'
         : daysUntil >= 0
@@ -220,10 +229,18 @@ class _TripCard extends ConsumerWidget {
         : 'Past trip';
 
     final budget = trip.budgetAmount;
-    final spent = trip.expenses.fold<double>(
-      0,
-      (sum, expense) => sum + expense.amount,
-    );
+    // Converted like the trip's Budget tab. Rates are only fetched when an
+    // expense is in another currency; until they arrive, or if they fail,
+    // those expenses are left out and named rather than added unconverted.
+    final needsRates = budget != null &&
+        trip.expenses.any((e) => e.currency != trip.budgetCurrency);
+    final ratesAsync = needsRates ? ref.watch(usdRatesProvider) : null;
+    final sum = ref.read(currencyRepositoryProvider).sumIn(
+          currency: trip.budgetCurrency,
+          expenses: trip.expenses,
+          usdBaseRates: ratesAsync?.value ?? const {},
+        );
+    final spent = sum.total;
     final isOverBudget = budget != null && spent > budget;
     final errorColor = Theme.of(context).colorScheme.error;
 
@@ -305,9 +322,13 @@ class _TripCard extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          isOverBudget
-                              ? '${spent.toStringAsFixed(0)} / ${budget.toStringAsFixed(0)} ${trip.budgetCurrency} · over budget'
-                              : '${spent.toStringAsFixed(0)} / ${budget.toStringAsFixed(0)} ${trip.budgetCurrency} spent',
+                          tripCardBudgetLine(
+                            spent: spent,
+                            budget: budget,
+                            currency: trip.budgetCurrency,
+                            unconverted: sum.unconverted,
+                            ratesLoading: ratesAsync?.isLoading ?? false,
+                          ),
                           style: AppTextStyles.micro(
                             weight: isOverBudget
                                 ? FontWeight.w700
@@ -381,6 +402,22 @@ class _TripCard extends ConsumerWidget {
 /// — purely a visual hint, not interactive. Caps at 6 boxes: if there are
 /// more photos than that, the 6th box dims its photo under a "+N" label
 /// (mirroring [PhotoCollage]'s overflow tile) instead of showing every photo.
+/// The "X / Y INR spent" line on a trip card. [spent] is in [currency];
+/// [unconverted] names the currencies left out of it for lack of a rate.
+@visibleForTesting
+String tripCardBudgetLine({
+  required double spent,
+  required double budget,
+  required String currency,
+  required Set<String> unconverted,
+  required bool ratesLoading,
+}) {
+  final amounts = '${spent.toStringAsFixed(0)} / ${budget.toStringAsFixed(0)} $currency';
+  final line = spent > budget ? '$amounts · over budget' : '$amounts spent';
+  if (unconverted.isEmpty) return line;
+  final names = (unconverted.toList()..sort()).join(', ');
+  return ratesLoading ? '$line · converting $names…' : '$line · excludes $names';
+}
 class _DocPhotoStrip extends StatelessWidget {
   const _DocPhotoStrip({required this.photos});
 

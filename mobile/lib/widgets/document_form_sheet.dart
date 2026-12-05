@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../components/sheet_messenger.dart';
+import '../data/app_exception.dart';
 import '../models/travel_document.dart';
 import '../providers/documents_providers.dart';
 import '../providers/repository_providers.dart';
@@ -17,10 +19,8 @@ Future<void> showDocumentFormSheet(
   required String tripId,
   TravelDocument? documentToEdit,
 }) {
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
+  return showFormSheet(
+    context,
     builder: (context) => DocumentFormSheet(
       userId: userId,
       tripId: tripId,
@@ -100,6 +100,12 @@ class _DocumentFormSheetState extends ConsumerState<DocumentFormSheet> {
       ref.invalidate(documentsProvider((userId: widget.userId, tripId: widget.tripId)));
       ref.invalidate(allDocumentsProvider(widget.userId));
       Navigator.pop(context);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      SheetMessenger.show(
+        context,
+        error is AppException ? saveErrorMessage(error) : "Couldn't save this. Please try again.",
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -116,6 +122,12 @@ class _DocumentFormSheetState extends ConsumerState<DocumentFormSheet> {
       ref.invalidate(documentsProvider((userId: widget.userId, tripId: widget.tripId)));
       ref.invalidate(allDocumentsProvider(widget.userId));
       Navigator.pop(context);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      SheetMessenger.show(
+        context,
+        error is AppException ? saveErrorMessage(error) : "Couldn't save this. Please try again.",
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

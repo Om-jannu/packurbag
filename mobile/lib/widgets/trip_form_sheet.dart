@@ -9,6 +9,7 @@ import '../models/trip.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../utils.dart';
+import '../components/sheet_messenger.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/category_color.dart';
 
@@ -18,10 +19,8 @@ Future<void> showTripFormSheet(
   required String userId,
   Trip? tripToEdit,
 }) {
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
+  return showFormSheet(
+    context,
     builder: (context) => TripFormSheet(userId: userId, tripToEdit: tripToEdit),
   );
 }
@@ -55,12 +54,17 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
     final editing = widget.tripToEdit;
     _titleController = TextEditingController(text: editing?.title ?? '');
     _destinationController = TextEditingController(text: editing?.destination ?? '');
-    _budgetController =
-        TextEditingController(text: editing?.budgetAmount?.toStringAsFixed(0) ?? '');
+    // Keep decimals: rounding here would silently change the budget on save.
+    _budgetController = TextEditingController(
+      text: editing?.budgetAmount == null ? '' : formatAmountForInput(editing!.budgetAmount!),
+    );
     _budgetCurrencyController =
         TextEditingController(text: editing?.budgetCurrency ?? 'INR');
-    _startDate = editing?.startDate ?? DateTime.now();
-    _endDate = editing?.endDate ?? DateTime.now().add(const Duration(days: 6));
+    // Stored dates are calendar days in UTC fields (see utils.dart).
+    _startDate = editing == null ? DateTime.now() : calendarDayOf(editing.startDate);
+    _endDate = editing == null
+        ? DateTime.now().add(const Duration(days: 6))
+        : calendarDayOf(editing.endDate);
     _coverColor = parseCategoryColor(editing?.coverColor, fallback: const Color(0xFFFF6B4A));
   }
 
@@ -116,7 +120,7 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSubmitting = true);
     final repo = ref.read(tripRepositoryProvider);
-    final budget = double.tryParse(_budgetController.text.trim());
+    final budget = parseAmount(_budgetController.text);
     final budgetCurrency = _budgetCurrencyController.text.trim().isEmpty
         ? 'INR'
         : _budgetCurrencyController.text.trim().toUpperCase();
@@ -135,6 +139,19 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
           budgetAmount: budget,
           budgetCurrency: budgetCurrency,
         );
+        if (!mounted) return;
+        ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(
+              widget.tripToEdit!.id,
+              (t) => t.copyWith(
+                title: title,
+                destination: destination,
+                startDate: toStoredDate(_startDate),
+                endDate: toStoredDate(_endDate),
+                coverColor: _coverColor.hex,
+                budgetAmount: budget,
+                budgetCurrency: budgetCurrency,
+              ),
+            );
       } else {
         await repo.addTrip(
           userId: widget.userId,
@@ -146,14 +163,14 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
           budgetAmount: budget,
           budgetCurrency: budgetCurrency,
         );
+        if (!mounted) return;
+        // The add returns no trip, so fetch it in the background.
+        ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true);
       }
-      if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
       Navigator.pop(context);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      SheetMessenger.show(context, saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -186,14 +203,14 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
               AppTextField(
                 controller: _titleController,
                 label: 'Trip name',
-                validator: (v) => Validators.required(v, field: 'Trip name'),
+                validator: (v) => Validators.required(v, field: 'Trip name', max: 100),
               ),
               const SizedBox(height: 16),
               AppTextField(
                 controller: _destinationController,
                 label: 'Destination',
                 prefixIcon: LucideIcons.mapPin,
-                validator: (v) => Validators.required(v, field: 'Destination'),
+                validator: (v) => Validators.required(v, field: 'Destination', max: 100),
               ),
               const SizedBox(height: 16),
               ListTile(
@@ -228,16 +245,10 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
                     child: AppTextField(
                       controller: _budgetController,
                       label: 'Budget (optional)',
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       prefixIcon: LucideIcons.wallet,
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return null;
-                        final parsed = double.tryParse(v.trim());
-                        if (parsed == null || parsed < 0) {
-                          return 'Enter a valid amount';
-                        }
-                        return null;
-                      },
+                      validator: (v) =>
+                          Validators.amount(v, allowEmpty: true, allowZero: true),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -245,6 +256,7 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
                     child: AppTextField(
                       controller: _budgetCurrencyController,
                       label: 'Currency',
+                      validator: (v) => Validators.currency(v, allowEmpty: true),
                     ),
                   ),
                 ],

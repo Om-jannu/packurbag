@@ -9,6 +9,12 @@ const ACCESS_TOKEN_TTL = "15m";
 // active user is never logged out, but a device idle for 30+ days is.
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+// How long a just-rotated refresh token may still be used once, for when the
+// app never received the refresh response (bad connection, Render cold
+// start). It is longer than the app's worst wait before giving up (20 s to
+// connect plus 75 s for the response) with a margin for the retry.
+export const ROTATION_GRACE_MS = 2 * 60 * 1000;
+
 interface AccessTokenPayload {
   sub: string;
 }

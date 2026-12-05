@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../data/app_exception.dart';
+import '../data/trip_edits.dart';
 import '../models/itinerary_item.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../utils.dart';
+import '../components/sheet_messenger.dart';
 import 'app_text_field.dart';
 import 'priority_badge.dart';
 
@@ -18,10 +20,8 @@ Future<void> showItineraryItemFormSheet(
   required String tripId,
   ItineraryItem? itemToEdit,
 }) {
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
+  return showFormSheet(
+    context,
     builder: (context) => ItineraryItemFormSheet(
       userId: userId,
       tripId: tripId,
@@ -62,7 +62,8 @@ class _ItineraryItemFormSheetState extends ConsumerState<ItineraryItemFormSheet>
     final editing = widget.itemToEdit;
     _textController = TextEditingController(text: editing?.text ?? '');
     _locationController = TextEditingController(text: editing?.location ?? '');
-    _date = editing?.date ?? DateTime.now();
+    // Stored dates are calendar days in UTC fields (see utils.dart).
+    _date = editing == null ? DateTime.now() : calendarDayOf(editing.date);
     _priority = editing?.priority ?? TodoPriority.neutral.value;
   }
 
@@ -100,6 +101,21 @@ class _ItineraryItemFormSheetState extends ConsumerState<ItineraryItemFormSheet>
           priority: _priority,
           location: location,
         );
+        if (!mounted) return;
+        final itemId = widget.itemToEdit!.id;
+        ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(
+              widget.tripId,
+              (t) => updateItineraryItem(
+                t,
+                itemId,
+                (i) => i.copyWith(
+                  text: text,
+                  date: toStoredDate(_date),
+                  priority: _priority,
+                  location: location,
+                ),
+              ),
+            );
       } else {
         await repo.addItem(
           userId: widget.userId,
@@ -109,14 +125,14 @@ class _ItineraryItemFormSheetState extends ConsumerState<ItineraryItemFormSheet>
           priority: _priority,
           location: location,
         );
+        if (!mounted) return;
+        // The add returns no item, so fetch it in the background.
+        ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true);
       }
-      if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
       Navigator.pop(context);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      SheetMessenger.show(context, saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -131,12 +147,15 @@ class _ItineraryItemFormSheetState extends ConsumerState<ItineraryItemFormSheet>
             itemId: widget.itemToEdit!.id,
           );
       if (!mounted) return;
-      ref.invalidate(tripsProvider(widget.userId));
+      final itemId = widget.itemToEdit!.id;
+      ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(
+            widget.tripId,
+            (t) => removeItineraryItem(t, itemId),
+          );
       Navigator.pop(context);
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      SheetMessenger.show(context, saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -168,13 +187,14 @@ class _ItineraryItemFormSheetState extends ConsumerState<ItineraryItemFormSheet>
             AppTextField(
               controller: _textController,
               label: 'What are you doing?',
-              validator: (v) => Validators.required(v, field: 'This field'),
+              validator: (v) => Validators.required(v, field: 'This field', max: 500),
             ),
             const SizedBox(height: 16),
             AppTextField(
               controller: _locationController,
               label: 'Location (optional)',
               prefixIcon: LucideIcons.mapPin,
+              validator: (v) => Validators.maxLength(v, 200, field: 'Location'),
             ),
             const SizedBox(height: 16),
             Wrap(

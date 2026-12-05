@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_actions/quick_actions.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../providers/account_providers.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/sos_navigation.dart';
+import '../widgets/server_waking_banner.dart';
 import '../widgets/trip_form_sheet.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
@@ -42,6 +45,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         icon: 'currency_converter',
       ),
     ]);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptRecoverySetup());
     quickActions.initialize((type) {
       switch (type) {
         case 'new_trip':
@@ -52,6 +56,40 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           context.go('/translate');
       }
     });
+  }
+
+  /// Asks once per account (per install) to set up recovery codes, since
+  /// without them a forgotten password can't be reset. Existing users who
+  /// signed up before recovery codes existed see it too.
+  Future<void> _maybePromptRecoverySetup() async {
+    final userId = ref.read(authProvider).value?.id;
+    if (userId == null) return;
+    final prefsKey = recoveryPromptShownKey(userId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(prefsKey) ?? false) return;
+      final status = await ref.read(recoveryCodesStatusProvider.future);
+      if (status == null || status.isSetUp || !mounted) return;
+      await prefs.setBool(prefsKey, true);
+      if (!mounted) return;
+      final setUp = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Protect your account'),
+          content: const Text(
+            "If you forget your password, a recovery code is the only way back in. "
+            "Set them up now? It takes a minute. You can also do it later in Profile.",
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Set up')),
+          ],
+        ),
+      );
+      if (setUp == true && mounted) context.push('/account/recovery-codes');
+    } catch (_) {
+      // Offline or server asleep: try again next time the app opens.
+    }
   }
 
   void _openNewTrip() {
@@ -68,62 +106,70 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       floatingActionButton: (index == 2 || index == 3)
           ? null
           : _buildSpeedDial(),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          border: Border(top: BorderSide(color: AppTheme.borderMuted(context))),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              children:
-                  [
-                    _NavItem(
-                      icon: LucideIcons.layoutList,
-                      label: 'Home',
-                      index: 0,
-                      current: index,
-                    ),
-                    _NavItem(
-                      icon: LucideIcons.briefcase,
-                      label: 'Trips',
-                      index: 1,
-                      current: index,
-                    ),
-                    _NavItem(
-                      icon: LucideIcons.globe,
-                      label: 'Translate',
-                      index: 2,
-                      current: index,
-                    ),
-                    _NavItem(
-                      icon: LucideIcons.mapPin,
-                      label: 'Nearby',
-                      index: 3,
-                      current: index,
-                    ),
-                    _NavItem(
-                      icon: LucideIcons.user,
-                      label: 'Profile',
-                      index: 4,
-                      current: index,
-                    ),
-                  ].map((item) {
-                    return Expanded(
-                      child: InkWell(
-                        onTap: () => widget.navigationShell.goBranch(
-                          item.index,
-                          initialLocation:
-                              item.index == widget.navigationShell.currentIndex,
+      // The banner sits above the nav bar so it never collides with each
+      // tab's own top SafeArea or header.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ServerWakingBanner(),
+          Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              border: Border(top: BorderSide(color: AppTheme.borderMuted(context))),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children:
+                      [
+                        _NavItem(
+                          icon: LucideIcons.layoutList,
+                          label: 'Home',
+                          index: 0,
+                          current: index,
                         ),
-                        child: item,
-                      ),
-                    );
-                  }).toList(),
+                        _NavItem(
+                          icon: LucideIcons.briefcase,
+                          label: 'Trips',
+                          index: 1,
+                          current: index,
+                        ),
+                        _NavItem(
+                          icon: LucideIcons.globe,
+                          label: 'Translate',
+                          index: 2,
+                          current: index,
+                        ),
+                        _NavItem(
+                          icon: LucideIcons.mapPin,
+                          label: 'Nearby',
+                          index: 3,
+                          current: index,
+                        ),
+                        _NavItem(
+                          icon: LucideIcons.user,
+                          label: 'Profile',
+                          index: 4,
+                          current: index,
+                        ),
+                      ].map((item) {
+                        return Expanded(
+                          child: InkWell(
+                            onTap: () => widget.navigationShell.goBranch(
+                              item.index,
+                              initialLocation:
+                                  item.index == widget.navigationShell.currentIndex,
+                            ),
+                            child: item,
+                          ),
+                        );
+                      }).toList(),
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

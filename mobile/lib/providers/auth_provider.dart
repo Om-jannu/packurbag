@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/ai_chat_storage.dart';
 import '../data/token_storage.dart';
 import '../models/user.dart';
+import 'account_providers.dart';
 import 'repository_providers.dart';
 
 const _sessionPrefsKey = 'session_user';
@@ -62,12 +64,49 @@ class AuthNotifier extends AsyncNotifier<User?> {
         );
   }
 
+  /// Signs out on the server and on this phone. AI chats, documents,
+  /// receipt photos and the saved copy of the trips stay on the phone under
+  /// this account's id, so they come back on the next sign-in and the next
+  /// account to sign in can't see them.
   Future<void> logout() async {
     final refreshToken = await TokenStorage.instance.refreshToken;
     await ref.read(authRepositoryProvider).logout(refreshToken);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sessionPrefsKey);
     state = const AsyncData(null);
+  }
+
+  /// Deletes the account on the server, then everything this account left
+  /// on the device: travel documents, receipt photos, the saved copy of the
+  /// trips, AI chat history, the session and tokens. Throws (and changes nothing locally) if the server refuses,
+  /// e.g. a wrong password. Emergency SOS contacts are a device setting,
+  /// not account data, so they stay.
+  Future<void> deleteAccount({required String password}) async {
+    final user = state.value;
+    await ref.read(accountRepositoryProvider).deleteAccount(password: password);
+    if (user != null) {
+      // Each step on its own: the account is already gone on the server, so
+      // one failing cleanup must neither skip the others nor keep the user
+      // stuck signed in to a deleted account.
+      final cleanups = <Future<void> Function()>[
+        () => ref.read(documentsRepositoryProvider).deleteAllForUser(userId: user.id),
+        () => ref.read(expenseReceiptsRepositoryProvider).deleteAllForUser(userId: user.id),
+        () => ref.read(tripsCacheRepositoryProvider).deleteForUser(userId: user.id),
+        () => deleteAiChatHistory(user.id),
+        () async {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove(recoveryPromptShownKey(user.id));
+        },
+      ];
+      for (final cleanup in cleanups) {
+        try {
+          await cleanup();
+        } catch (_) {
+          // Best effort, see above.
+        }
+      }
+    }
+    await clearSessionLocally();
   }
 
   /// Called when a background request discovers the refresh token itself is

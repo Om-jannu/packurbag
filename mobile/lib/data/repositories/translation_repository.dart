@@ -28,7 +28,9 @@ class TranslationRepository {
       'text': text,
       'from': fromLanguageName,
       'to': toLanguageName,
-    });
+      // The model behind /translate can take several seconds even when the
+      // server is awake, so this mustn't show the "waking up" banner.
+    }, mayBeSlow: true);
 
     if (response['success'] != true) {
       throw AppException(

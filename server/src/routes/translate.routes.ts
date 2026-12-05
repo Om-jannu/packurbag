@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { readJson } from "../lib/validation";
 import { groq, GROQ_MODEL } from "../lib/groq";
 import { requireAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rate-limit";
@@ -23,9 +24,9 @@ translateRoutes.post("/", async (c) => {
     return c.json({ success: false, message: "Translation is not configured on this server" }, 503);
   }
 
-  // c.req.json<TranslateBody>() is a compile-time-only type assertion, not
+  // readJson<TranslateBody>() is a compile-time-only type assertion, not
   // a runtime check — validate the actual shape before trusting any of it.
-  const { text, from, to } = await c.req.json<TranslateBody>();
+  const { text, from, to } = await readJson<TranslateBody>(c);
   if (typeof text !== "string" || !text || typeof from !== "string" || !from || typeof to !== "string" || !to) {
     return c.json({ success: false, message: "text, from, and to are required" }, 400);
   }

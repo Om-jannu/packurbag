@@ -16,7 +16,12 @@ export async function GET() {
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+    // A cold start on Render's free plan takes up to about 60 s; give up
+    // after 65 s so a request can never hang.
+    const res = await fetch(`${API_BASE_URL}/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(65_000),
+    });
     const data = await res.json();
     return Response.json(data, { status: res.status });
   } catch {

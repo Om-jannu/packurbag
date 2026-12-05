@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart'
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:slide_to_act/slide_to_act.dart';
 import 'package:torch_light/torch_light.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -35,7 +36,7 @@ class SosScreen extends StatefulWidget {
   State<SosScreen> createState() => _SosScreenState();
 }
 
-class _SosScreenState extends State<SosScreen> {
+class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
   Timer? _timer;
   final int _durationInSeconds = 10; // Duration for the SOS timer in seconds
   double _progress = 0.0;
@@ -54,16 +55,98 @@ class _SosScreenState extends State<SosScreen> {
 
   List<Map<String, String>> _emergencyContacts = [];
 
+  /// A location fix started as soon as the countdown begins (only when
+  /// permission is already granted), so the SMS doesn't have to wait for GPS.
+  Future<Position?>? _prefetchedPosition;
+
+  /// The SOS call and the location SMS can't both be open at once: whichever
+  /// opens second covers the first. So the SMS waits until the call ends,
+  /// which is when the user comes back to this screen.
+  bool _smsPendingAfterCall = false;
+  bool _leftAppDuringCall = false;
+
+  /// Contacts whose SMS app was opened with the location, shown with a
+  /// check mark so the user knows who still needs it.
+  final Set<String> _textedPhones = {};
+
+  /// Whether phone + location permissions are granted. When false, the
+  /// screen offers to grant them now instead of mid-emergency.
+  bool _sosPermissionsGranted = true;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Wait for any saved contacts to actually load before the countdown can
     // fire — otherwise a countdown that completes very quickly could decide
     // "no contacts" against the still-empty initial value while real,
     // already-saved contacts are just a beat away from finishing their load.
     _loadEmergencyContacts().then((_) {
-      if (mounted) _startTimer();
+      if (!mounted) return;
+      _startTimer();
+      _prefetchPositionIfAllowed();
+      _refreshPermissionStatus();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // `paused` means another app (the dialer) is in front. Permission
+    // dialogs only make the app `inactive`, so they don't count as the call.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      if (_smsPendingAfterCall) _leftAppDuringCall = true;
+    } else if (state == AppLifecycleState.resumed) {
+      if (_smsPendingAfterCall && _leftAppDuringCall) {
+        _smsPendingAfterCall = false;
+        _leftAppDuringCall = false;
+        _textFirstContact();
+      }
+      _refreshPermissionStatus();
+    }
+  }
+
+  Future<void> _prefetchPositionIfAllowed() async {
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return;
+      }
+      _prefetchedPosition = Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      ).then<Position?>((p) => p).catchError((_) => Geolocator.getLastKnownPosition());
+    } catch (_) {
+      // Best-effort; _shareLocationViaSms tries again on its own.
+    }
+  }
+
+  Future<void> _refreshPermissionStatus() async {
+    try {
+      final statuses = await Future.wait([
+        Permission.phone.status,
+        Permission.locationWhenInUse.status,
+      ]);
+      if (mounted) {
+        setState(() => _sosPermissionsGranted = statuses.every((s) => s.isGranted));
+      }
+    } catch (_) {
+      // Not supported on this platform (e.g. web) — don't nag about it.
+    }
+  }
+
+  /// Asks for the call and location permissions SOS needs, so the user
+  /// answers these dialogs while setting up, not during an emergency.
+  Future<void> _requestSosPermissions() async {
+    try {
+      await Permission.phone.request();
+      await Permission.locationWhenInUse.request();
+    } catch (_) {
+      // Not supported on this platform.
+    }
+    await _refreshPermissionStatus();
   }
 
   @override
@@ -72,6 +155,7 @@ class _SosScreenState extends State<SosScreen> {
     // dispose runs, the framework considers this State defunct. _timer may
     // never have been assigned if the widget was disposed while still
     // waiting on _loadEmergencyContacts() in initState.
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _flashTimer?.cancel();
     if (_isTorchLit) {
@@ -110,12 +194,15 @@ class _SosScreenState extends State<SosScreen> {
     });
   }
 
-  Future<void> _callNumber(String number) async {
+  /// Returns whether the call was actually placed.
+  Future<bool> _callNumber(String number) async {
     try {
       final placed = await FlutterPhoneDirectCaller.callNumber(number);
       if (placed != true) _showCallFailedMessage();
+      return placed == true;
     } catch (_) {
       _showCallFailedMessage();
+      return false;
     }
   }
 
@@ -144,19 +231,22 @@ class _SosScreenState extends State<SosScreen> {
         return false;
       }
 
-      Position? position;
-      try {
-        // A precise fix can take a long time (or never arrive) indoors or
-        // with poor signal — exactly the conditions someone triggering an
-        // emergency alert might be in — so this doesn't wait indefinitely.
-        position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 5),
-          ),
-        );
-      } catch (_) {
-        position = await Geolocator.getLastKnownPosition();
+      // Use the fix started when the countdown began, if there is one.
+      Position? position = await _prefetchedPosition;
+      if (position == null) {
+        try {
+          // A precise fix can take a long time (or never arrive) indoors or
+          // with poor signal — exactly the conditions someone triggering an
+          // emergency alert might be in — so this doesn't wait indefinitely.
+          position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 5),
+            ),
+          );
+        } catch (_) {
+          position = await Geolocator.getLastKnownPosition();
+        }
       }
       if (position == null) return false;
 
@@ -173,6 +263,7 @@ class _SosScreenState extends State<SosScreen> {
       );
       if (await canLaunchUrl(smsUri)) {
         await launchUrl(smsUri);
+        if (mounted) setState(() => _textedPhones.add(number));
         return true;
       }
       return false;
@@ -182,20 +273,31 @@ class _SosScreenState extends State<SosScreen> {
     }
   }
 
-  void _triggerSOS() {
+  /// Calls the first contact. The location SMS to them opens once the call
+  /// ends (see didChangeAppLifecycleState), or straight away if the call
+  /// couldn't be placed. Other contacts get a one-tap "text location"
+  /// button: one SMS to several numbers isn't reliable on Android, since
+  /// messaging apps disagree on how to separate the numbers.
+  Future<void> _triggerSOS() async {
     Vibration.vibrate().catchError((_) {});
-
-    if (_emergencyContacts.isNotEmpty) {
-      final phone = _emergencyContacts[0]['phone']!;
-      _callNumber(phone);
-      _shareLocationViaSms(phone).then((sent) {
-        if (mounted) setState(() => _locationShareSucceeded = sent);
-      });
-    }
-
     setState(() {
       _outcome = _SosOutcome.triggered;
     });
+    if (_emergencyContacts.isEmpty) return;
+
+    _smsPendingAfterCall = true;
+    _leftAppDuringCall = false;
+    final placed = await _callNumber(_emergencyContacts[0]['phone']!);
+    if (!placed && _smsPendingAfterCall) {
+      _smsPendingAfterCall = false;
+      await _textFirstContact();
+    }
+  }
+
+  Future<void> _textFirstContact() async {
+    if (_emergencyContacts.isEmpty) return;
+    final sent = await _shareLocationViaSms(_emergencyContacts[0]['phone']!);
+    if (mounted) setState(() => _locationShareSucceeded = sent);
   }
 
   void _toggleBuzzer() async {
@@ -367,6 +469,8 @@ class _SosScreenState extends State<SosScreen> {
                   _saveEmergencyContacts();
                 });
                 Navigator.of(context).pop();
+                // Ask now, while setting up, rather than mid-emergency.
+                _requestSosPermissions();
               },
             ),
           ],
@@ -403,6 +507,20 @@ class _SosScreenState extends State<SosScreen> {
         );
       },
     );
+  }
+
+  String _sosBannerText() {
+    final name = _emergencyContacts[0]['name'];
+    final others = _emergencyContacts.length > 1
+        ? ' Tap the pin next to anyone else to text them your location too.'
+        : '';
+    if (_locationShareSucceeded == false) {
+      return "Called $name. Couldn't send your location — tell them where you are.$others";
+    }
+    if (_locationShareSucceeded == true) {
+      return 'Called $name and opened a text with your location. Make sure you press send.$others';
+    }
+    return 'Calling $name. When the call ends, a text with your location will open.$others';
   }
 
   @override
@@ -559,9 +677,7 @@ class _SosScreenState extends State<SosScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    _locationShareSucceeded == false
-                                        ? "Calling ${_emergencyContacts[0]['name']}. Couldn't send your location — tell them where you are."
-                                        : 'Calling ${_emergencyContacts[0]['name']} and sharing your location.',
+                                    _sosBannerText(),
                                     style: AppTextStyles.label(
                                       color: _sosRed,
                                       weight: FontWeight.w700,
@@ -571,6 +687,8 @@ class _SosScreenState extends State<SosScreen> {
                               ],
                             ),
                           ),
+                        if (_emergencyContacts.isNotEmpty && !_sosPermissionsGranted)
+                          _PermissionHint(onAllow: _requestSosPermissions),
                         Expanded(
                           child: _emergencyContacts.isEmpty
                               ? _EmptyContactsView(
@@ -683,19 +801,28 @@ class _SosScreenState extends State<SosScreen> {
                                                 ),
                                               ),
                                               IconButton(
-                                                icon: Icon(
-                                                  LucideIcons.mapPin,
-                                                  color: AppTheme.textMuted(
-                                                    context,
-                                                  ),
-                                                ),
-                                                tooltip: 'Text my location',
+                                                icon: _textedPhones.contains(entry.value['phone'])
+                                                    ? const Icon(
+                                                        LucideIcons.circleCheck,
+                                                        color: Colors.green,
+                                                      )
+                                                    : Icon(
+                                                        LucideIcons.mapPin,
+                                                        color: AppTheme.textMuted(
+                                                          context,
+                                                        ),
+                                                      ),
+                                                tooltip: _textedPhones.contains(entry.value['phone'])
+                                                    ? 'Location text opened. Tap to send again'
+                                                    : 'Text my location',
                                                 onPressed: () async {
                                                   final sent =
                                                       await _shareLocationViaSms(
                                                         entry.value['phone']!,
                                                       );
-                                                  if (!mounted) return;
+                                                  // `context` here is the enclosing builder's,
+                                                  // so check that one rather than State.mounted.
+                                                  if (!context.mounted) return;
                                                   if (sent) return;
                                                   ScaffoldMessenger.of(
                                                     context,
@@ -877,6 +1004,37 @@ class _SosActionButton extends StatelessWidget {
             Text(label, style: AppTextStyles.micro(color: color)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Shown when SOS can't call or share location without asking first, so
+/// the user can grant both now rather than during an emergency.
+class _PermissionHint extends StatelessWidget {
+  const _PermissionHint({required this.onAllow});
+
+  final VoidCallback onAllow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      decoration: AppTheme.flatCard(context, color: AppTheme.amber.withValues(alpha: 0.15)),
+      child: Row(
+        children: [
+          const Icon(LucideIcons.shieldAlert, size: 18, color: AppTheme.amber),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Allow phone and location now, so SOS can call and share your '
+              'location without stopping to ask.',
+              style: AppTextStyles.label(color: AppTheme.textPrimary(context)),
+            ),
+          ),
+          TextButton(onPressed: onAllow, child: const Text('Allow')),
+        ],
       ),
     );
   }

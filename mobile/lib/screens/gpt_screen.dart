@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/ai_chat_storage.dart';
 import '../data/app_exception.dart';
 import '../data/repositories/ai_repository.dart';
 import '../models/trip.dart';
@@ -18,8 +19,6 @@ import '../theme/app_theme.dart';
 import '../widgets/chat_bubble_shimmer.dart';
 import '../widgets/chat_bubble_tile.dart';
 
-const _conversationsPrefKey = 'ai_chat_conversations_v2';
-const _lastContextKeyPrefKey = 'ai_chat_last_context_v2';
 const _generalContextKey = '__general__';
 
 String _contextKeyFor(Trip? trip) => trip?.id ?? _generalContextKey;
@@ -88,6 +87,9 @@ class _GptScreenState extends ConsumerState<GptScreen> {
   /// be resolved into an actual [Trip] object (see the `ref.listen` in build).
   String? _pendingRestoredTripId;
 
+  /// The account whose history is on screen, read once when it is restored.
+  String? _userId;
+
   @override
   void initState() {
     super.initState();
@@ -102,9 +104,14 @@ class _GptScreenState extends ConsumerState<GptScreen> {
   }
 
   Future<void> _restoreConversation() async {
+    // History is kept per account, so read it for whoever is signed in.
+    final userId = ref.read(authProvider).value?.id;
+    if (userId == null) return;
+    _userId = userId;
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_conversationsPrefKey);
-    final lastKey = prefs.getString(_lastContextKeyPrefKey) ?? _generalContextKey;
+    await adoptLegacyAiChatHistory(prefs, userId);
+    final raw = prefs.getString(aiChatConversationsKey(userId));
+    final lastKey = prefs.getString(aiChatLastContextKey(userId)) ?? _generalContextKey;
     if (!mounted) return;
 
     if (raw != null) {
@@ -139,14 +146,16 @@ class _GptScreenState extends ConsumerState<GptScreen> {
   }
 
   Future<void> _writeConversations() async {
+    final userId = _userId;
+    if (userId == null) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      _conversationsPrefKey,
+      aiChatConversationsKey(userId),
       jsonEncode(_conversationsByContext.map(
         (key, value) => MapEntry(key, value.map((m) => m.toStorageJson()).toList()),
       )),
     );
-    await prefs.setString(_lastContextKeyPrefKey, _activeContextKey);
+    await prefs.setString(aiChatLastContextKey(userId), _activeContextKey);
   }
 
   /// Applies [update] to [contextKey]'s message list — this is how

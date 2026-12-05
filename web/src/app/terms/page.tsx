@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LegalLayout from "@/components/LegalLayout";
+import { ContactLink } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Terms of Service — Packurbag",
@@ -12,7 +13,7 @@ function H2({ children }: { children: React.ReactNode }) {
 
 export default function TermsPage() {
   return (
-    <LegalLayout title="Terms of Service" updated="25 July 2026">
+    <LegalLayout title="Terms of Service" updated="29 November 2026">
       <section>
         <p>
           By creating an account or using Packurbag, you agree to these terms. If you don&apos;t
@@ -35,7 +36,8 @@ export default function TermsPage() {
         <p className="mt-2">
           Don&apos;t use Packurbag to harass other travelers, impersonate someone else, or
           attempt to access another user&apos;s account or data. We may suspend accounts that
-          violate this.
+          violate this. If another traveler bothers you, you can block or report them from
+          the chat screen.
         </p>
       </section>
 
@@ -77,7 +79,9 @@ export default function TermsPage() {
 
       <section>
         <H2>Contact</H2>
-        <p className="mt-2">Questions about these terms? Reach out at legal@packurbag.app.</p>
+        <p className="mt-2">
+          Questions about these terms? Reach us <ContactLink />.
+        </p>
       </section>
     </LegalLayout>
   );

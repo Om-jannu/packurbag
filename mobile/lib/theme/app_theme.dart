@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Brand palette sampled directly from the Packurbag logo
 /// (assets/packurbag-logo.png): deep teal, amber, and coral.
@@ -24,6 +23,9 @@ class AppTheme {
   /// rather than elevated Material cards.
   static const radiusLg = 16.0;
   static const radiusMd = 12.0;
+
+  /// Plus Jakarta Sans, bundled in assets/fonts (see pubspec.yaml).
+  static const fontFamily = 'PlusJakartaSans';
 
   /// A faint tinted surface for grouped content (trip cards, stat tiles,
   /// calendar, quick actions) — the design reference's `bg-black/[0.03]` in
@@ -122,11 +124,10 @@ class AppTheme {
       tertiaryContainer: coral.primaryContainer,
       onTertiaryContainer: coral.onPrimaryContainer,
     );
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme(
-      brightness == Brightness.dark
-          ? ThemeData(brightness: Brightness.dark).textTheme
-          : ThemeData(brightness: Brightness.light).textTheme,
-    );
+    final textTheme = (brightness == Brightness.dark
+            ? ThemeData(brightness: Brightness.dark).textTheme
+            : ThemeData(brightness: Brightness.light).textTheme)
+        .apply(fontFamily: fontFamily);
 
     return ThemeData(
       useMaterial3: true,
@@ -254,7 +255,13 @@ class AppTextStyles {
   AppTextStyles._();
 
   static TextStyle _f(double size, FontWeight weight, {Color? color, double? height}) =>
-      GoogleFonts.plusJakartaSans(fontSize: size, fontWeight: weight, color: color, height: height);
+      TextStyle(
+        fontFamily: AppTheme.fontFamily,
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        height: height,
+      );
 
   /// Splash brand name, "Welcome back", "Create your account".
   static TextStyle display({Color? color}) => _f(22, FontWeight.w800, color: color);
