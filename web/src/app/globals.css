@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #edf4f5; /* paper: a pale tint of the teal */
   --foreground: #0b2530;
 
   /* Brand palette, sampled directly from the Packurbag logo. */
@@ -9,6 +9,11 @@
   --color-teal-dark: #043a47;
   --color-amber: #f9a624;
   --color-coral: #ef533a;
+  /* Text and surface tokens. */
+  --color-paper: #edf4f5;
+  --color-ink: #0b2530;
+  --color-ink-soft: #3a535d;
+  --color-mist: #bfdde3;
 }
 
 @theme inline {
@@ -18,11 +23,54 @@
   --color-teal-dark: var(--color-teal-dark);
   --color-amber: var(--color-amber);
   --color-coral: var(--color-coral);
+  --color-paper: var(--color-paper);
+  --color-ink: var(--color-ink);
+  --color-ink-soft: var(--color-ink-soft);
+  --color-mist: var(--color-mist);
   --font-sans: var(--font-plus-jakarta);
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-float-alt: float-alt 7s ease-in-out infinite;
   --animate-fade-in: fadeIn 0.4s ease-out both;
+  --animate-slap: slap 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
+}
+::selection {
+  background: var(--color-amber);
+  color: var(--color-teal-dark);
+}
+/* One focus ring that reads on paper, teal and coral alike. */
+:focus-visible {
+  outline: 3px solid var(--color-amber);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--color-teal-dark);
+}
+* {
+  scrollbar-color: var(--color-teal) transparent;
+}
+/* Sticker pasted onto the case: transform-only, so content is visible
+   before and without the animation. */
+@keyframes slap {
+  from {
+    transform: scale(1.35) rotate(calc(var(--tilt, 0deg) + 9deg));
+  }
+  to {
+    transform: scale(1) rotate(var(--tilt, 0deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 body {

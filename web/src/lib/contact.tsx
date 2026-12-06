@@ -1,4 +1,4 @@
-/** Contact email, shown on the privacy and terms pages. If it's ever set to
+/** Contact email, shown on the privacy page. If it's ever set to
  * null, those pages fall back to linking GitHub Issues, so they never show an
  * address nobody reads. */
 export const CONTACT_EMAIL: string | null = "omjannu2002@gmail.com";

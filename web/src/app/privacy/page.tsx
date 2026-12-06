@@ -3,7 +3,7 @@ import LegalLayout from "@/components/LegalLayout";
 import { ContactLink } from "@/lib/contact";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Packurbag",
+  title: "Privacy Policy",
   description: "How Packurbag collects, uses, and protects your data.",
 };
 
@@ -134,6 +134,31 @@ export default function PrivacyPage() {
         </p>
       </section>
 
+      <section>
+        <H2>Using Packurbag</H2>
+        <p className="mt-2">
+          You&apos;re responsible for the information you enter and for keeping your sign-in
+          details and recovery codes safe. Don&apos;t harass other travelers, impersonate
+          someone, or try to reach another person&apos;s account or data. We may suspend accounts
+          that do. You can block or report a traveler from the chat screen.
+        </p>
+      </section>
+      <section>
+        <H2>Emergency SOS is not a substitute for emergency services</H2>
+        <p className="mt-2">
+          SOS can call a saved contact and share your location. It is not connected to
+          emergency services (911, 112, 100) and must never be your only way of getting help.
+        </p>
+      </section>
+      <section>
+        <H2>Third-party data and no warranty</H2>
+        <p className="mt-2">
+          Weather, currency, translation and the AI assistant come from third-party providers,
+          so check anything safety-critical with official sources. Packurbag is provided
+          &ldquo;as is&rdquo;, without warranties, and we aren&apos;t liable for losses from using it,
+          to the extent the law allows. If this policy changes, the date above changes with it.
+        </p>
+      </section>
       <section>
         <H2>Contact</H2>
         <p className="mt-2">
