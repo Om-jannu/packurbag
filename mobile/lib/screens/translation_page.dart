@@ -1,4 +1,4 @@
-import 'package:avatar_glow/avatar_glow.dart';
+import '../widgets/pulse_glow.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -655,12 +655,9 @@ class _TranslationPageState extends State<TranslationPage> {
           ],
         ),
       ),
-      floatingActionButton: AvatarGlow(
+      floatingActionButton: PulseGlow(
         animate: _speechToText.isListening,
-        glowColor: AppTheme.accentStrong(context).withValues(alpha: 0.4),
-        glowShape: BoxShape.circle,
-        duration: const Duration(milliseconds: 2000),
-        repeat: true,
+        color: AppTheme.accentStrong(context).withValues(alpha: 0.4),
         child: FloatingActionButton(
           shape: const CircleBorder(),
           backgroundColor: AppTheme.accentStrong(context),

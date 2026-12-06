@@ -1,4 +1,3 @@
-import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +11,7 @@ import '../utils.dart';
 import '../components/sheet_messenger.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/category_color.dart';
+import '../widgets/cover_color_dialog.dart';
 
 /// Shows the add/edit form for a [Trip].
 Future<void> showTripFormSheet(
@@ -93,27 +93,8 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
   }
 
   Future<void> _pickColor() async {
-    var picked = _coverColor;
-    final confirmed = await ColorPicker(
-      color: _coverColor,
-      onColorChanged: (color) => picked = color,
-      width: 40,
-      height: 40,
-      borderRadius: 4,
-      spacing: 5,
-      runSpacing: 5,
-      wheelDiameter: 155,
-      showColorName: true,
-      pickersEnabled: const {
-        ColorPickerType.both: false,
-        ColorPickerType.primary: true,
-        ColorPickerType.accent: true,
-        ColorPickerType.bw: false,
-        ColorPickerType.custom: false,
-        ColorPickerType.wheel: true,
-      },
-    ).showPickerDialog(context);
-    if (confirmed) setState(() => _coverColor = picked);
+    final picked = await showCoverColorDialog(context, _coverColor);
+    if (picked != null) setState(() => _coverColor = picked);
   }
 
   Future<void> _submit() async {
@@ -135,7 +116,7 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
           destination: destination,
           startDate: _startDate,
           endDate: _endDate,
-          coverColor: _coverColor.hex,
+          coverColor: _coverColor.hex6,
           budgetAmount: budget,
           budgetCurrency: budgetCurrency,
         );
@@ -147,7 +128,7 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
                 destination: destination,
                 startDate: toStoredDate(_startDate),
                 endDate: toStoredDate(_endDate),
-                coverColor: _coverColor.hex,
+                coverColor: _coverColor.hex6,
                 budgetAmount: budget,
                 budgetCurrency: budgetCurrency,
               ),
@@ -159,7 +140,7 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
           destination: destination,
           startDate: _startDate,
           endDate: _endDate,
-          coverColor: _coverColor.hex,
+          coverColor: _coverColor.hex6,
           budgetAmount: budget,
           budgetCurrency: budgetCurrency,
         );
@@ -228,13 +209,16 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(LucideIcons.palette),
                 title: const Text('Cover color'),
-                trailing: ColorIndicator(
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  color: _coverColor,
-                  onSelectFocus: false,
-                  onSelect: _pickColor,
+                trailing: InkResponse(
+                  onTap: _pickColor,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: _coverColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

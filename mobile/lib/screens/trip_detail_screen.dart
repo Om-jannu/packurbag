@@ -26,6 +26,7 @@ import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
 import '../widgets/category_color.dart';
+import '../widgets/attachment_kind.dart';
 import '../widgets/document_form_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expense_form_sheet.dart';
@@ -1127,6 +1128,12 @@ class _DocumentCard extends StatelessWidget {
   final VoidCallback onDelete;
 
   void _openViewer(BuildContext context, int index) {
+    final paths = document.imagePaths;
+    // A single file with no in-app preview goes straight to its own app.
+    if (paths.length == 1 && !isImageAttachment(paths.first) && !isPdfAttachment(paths.first)) {
+      openAttachmentExternally(context, paths.first);
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PhotoViewerPage(

@@ -6,16 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
+import 'package:android_intent_plus/android_intent.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:slide_to_act/slide_to_act.dart';
 import 'package:torch_light/torch_light.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:vibration/vibration.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/slide_to_confirm.dart';
 
 /// Literal reds matching the design reference's `red-500`/`red-100` (this
 /// screen reads as an alert, so it intentionally uses a literal red rather
@@ -183,7 +183,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
       if (_outcome == _SosOutcome.counting) {
         setState(() {
           _progress = timer.tick / _durationInSeconds;
-          Vibration.vibrate().catchError((_) {});
+          HapticFeedback.vibrate();
           if (timer.tick == _durationInSeconds) {
             _triggerSOS();
           }
@@ -197,9 +197,16 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
   /// Returns whether the call was actually placed.
   Future<bool> _callNumber(String number) async {
     try {
-      final placed = await FlutterPhoneDirectCaller.callNumber(number);
-      if (placed != true) _showCallFailedMessage();
-      return placed == true;
+      // With the phone permission the call starts straight away; without it
+      // the dialer opens with the number filled in.
+      final granted = await Permission.phone.isGranted;
+      await AndroidIntent(
+        action: granted
+            ? 'android.intent.action.CALL'
+            : 'android.intent.action.DIAL',
+        data: Uri(scheme: 'tel', path: number).toString(),
+      ).launch();
+      return true;
     } catch (_) {
       _showCallFailedMessage();
       return false;
@@ -279,7 +286,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
   /// button: one SMS to several numbers isn't reliable on Android, since
   /// messaging apps disagree on how to separate the numbers.
   Future<void> _triggerSOS() async {
-    Vibration.vibrate().catchError((_) {});
+    HapticFeedback.vibrate();
     setState(() {
       _outcome = _SosOutcome.triggered;
     });
@@ -624,32 +631,18 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                           ),
                           Padding(
                             padding: const EdgeInsets.all(16.0),
-                            child: SlideAction(
-                              sliderButtonIcon: const Icon(
-                                LucideIcons.x,
-                                color: Colors.white,
-                              ),
-                              height: 60,
-                              // Full pill shape (half the height) to match the
-                              // app's other primary interactive controls (chat
-                              // input, send button) rather than the softer
-                              // card-corner radius used for static containers.
-                              borderRadius: 30,
-                              elevation: 0,
-                              innerColor: _sosRed,
-                              outerColor: _sosRedTrack,
-                              animationDuration: const Duration(
-                                milliseconds: 500,
-                              ),
-                              text: 'Slide to Cancel',
-                              textStyle: AppTextStyles.bodyBold(
+                            child: SlideToConfirm(
+                              label: 'Slide to Cancel',
+                              icon: LucideIcons.x,
+                              knobColor: _sosRed,
+                              trackColor: _sosRedTrack,
+                              labelStyle: AppTextStyles.bodyBold(
                                 color: _sosRed,
                               ).copyWith(fontStyle: FontStyle.italic),
-                              onSubmit: () {
+                              onConfirm: () {
                                 setState(() {
                                   _outcome = _SosOutcome.cancelled;
                                 });
-                                return null;
                               },
                             ),
                           ),
