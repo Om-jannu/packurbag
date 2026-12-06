@@ -53,6 +53,8 @@ export default function HeroFlowMock() {
   const [clickedStep, setClickedStep] = useState(-1);
 
   useEffect(() => {
+    // Reduced motion: hold the first scene still instead of looping taps.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const toClick = setTimeout(() => setClickedStep(step), MOVE_MS);
     const toNext = setTimeout(
       () => setStep((s) => (s + 1) % STEPS.length),

@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../data/local_vault.dart';
 import '../theme/app_theme.dart';
+import 'attachment_kind.dart';
+import 'pdf_widgets.dart';
 
 /// Renders a locally-stored attachment at [path] as an image. Documents can
 /// now hold non-image files too (PDFs, etc. picked via "Choose file") — when
@@ -25,14 +27,17 @@ Widget buildAttachmentThumbnail(
     return Container(
       color: AppTheme.surfaceMuted(context),
       alignment: Alignment.center,
-      child: Icon(LucideIcons.fileText, size: iconSize, color: AppTheme.textMuted(context, opacity: 0.4)),
+      child: _FileTypeBadge(extension: attachmentExtension(path), iconSize: iconSize),
     );
   }
 
   if (kIsWeb) return Image.network(path, fit: fit, errorBuilder: errorBuilder);
   if (path.endsWith('.enc')) {
-    // Only images are decrypted: a PDF would be decrypted in full just to
-    // fail decoding and show the file icon.
+    // Only images and PDFs are decrypted for a preview; other file types show
+    // a badge with their extension.
+    if (isPdfAttachment(path) && !fullResolution) {
+      return PdfFirstPage(path: path, fallback: errorBuilder(context, const FormatException('Not readable'), null));
+    }
     if (!_mayBeImage(path)) return errorBuilder(context, const FormatException('Not an image'), null);
     return _EncryptedImage(
       path: path,
@@ -41,6 +46,7 @@ Widget buildAttachmentThumbnail(
       fullResolution: fullResolution,
     );
   }
+  if (!isImageAttachment(path)) return errorBuilder(context, const FormatException('Not an image'), null);
   return Image.file(File(path), fit: fit, errorBuilder: errorBuilder);
 }
 
@@ -72,7 +78,40 @@ int? thumbnailCacheWidth(BoxConstraints constraints, double devicePixelRatio) {
 
 /// Drops the cached decrypted bytes for [path]; called when the file is
 /// deleted.
-void evictAttachmentThumbnail(String path) => _EncryptedImage.evict(path);
+void evictAttachmentThumbnail(String path) {
+  _EncryptedImage.evict(path);
+  PdfFirstPage.evict(path);
+}
+
+/// File icon with the extension underneath, for files without a preview.
+class _FileTypeBadge extends StatelessWidget {
+  const _FileTypeBadge({required this.extension, required this.iconSize});
+
+  final String extension;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = AppTheme.textMuted(context, opacity: 0.5);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(LucideIcons.fileText, size: iconSize, color: muted),
+        if (extension.isNotEmpty && iconSize >= 22)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              extension.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: muted),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// Shows an encrypted (`.enc`) attachment. A decrypt failure (for example a
 /// lost key) and non-image files both show [errorBuilder]'s file icon.

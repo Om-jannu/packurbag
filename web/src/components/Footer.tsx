@@ -1,45 +1,38 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Heart } from "lucide-react";
-import BackendStatusBadge from "./BackendStatusBadge";
+import { CONTACT_EMAIL, ISSUES_URL } from "@/lib/contact";
+import { SPONSOR_URL } from "@/lib/links";
+
+const link = "rounded px-1 py-1 font-semibold text-mist hover:text-white";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-black/5 bg-black/[0.015]">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 py-10 text-center sm:flex-row sm:justify-between sm:text-left">
-        <div className="flex items-center gap-2">
-          <Image src="/packurbag-logo.png" alt="Packurbag" width={24} height={24} />
-          <span className="font-bold text-teal-dark">Packurbag</span>
+    <footer className="bg-teal-dark text-mist">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
+          <Image src="/packurbag-logo.png" alt="" width={28} height={28} />
+          <div>
+            <p className="font-extrabold text-white">Packurbag</p>
+            <p className="text-sm">&copy; {new Date().getFullYear()} Packurbag</p>
+          </div>
         </div>
-
-        <p className="text-sm text-black/50">
-          &copy; {new Date().getFullYear()} Packurbag. All rights reserved.
-        </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-medium text-black/50">
-          <Link href="/screens" className="transition hover:text-teal">
-            All Screens
-          </Link>
-          <Link href="/changelog" className="transition hover:text-teal">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link href="/changelog" className={link}>
             Changelog
           </Link>
-          <Link href="/privacy" className="transition hover:text-teal">
+          <Link href="/privacy" className={link}>
             Privacy
           </Link>
-          <Link href="/terms" className="transition hover:text-teal">
-            Terms
-          </Link>
           <a
-            href="https://github.com/sponsors/Om-jannu"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 transition hover:text-teal"
+            href={CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : ISSUES_URL}
+            className={link}
           >
-            <Heart size={13} />
+            Contact
+          </a>
+          <a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer" className={link}>
             Sponsor
           </a>
-          <BackendStatusBadge />
-        </div>
+        </nav>
       </div>
     </footer>
   );

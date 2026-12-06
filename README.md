@@ -19,7 +19,7 @@ web/      Next.js marketing site
 - **Itinerary**: day-by-day activities per trip, with priority and location
 - **Packing lists**: checklists with quick-apply templates (Beach, Hiking, Business, General)
 - **Budget tracking**: log expenses in any currency, converted automatically
-- **Travel documents vault**: passport/visa/ticket/insurance references, stored only on-device and encrypted (AES-256, key kept in Android's Keystore through secure storage); never uploaded and excluded from Android backups and phone-to-phone transfer. Receipt photos attached to expenses are encrypted the same way
+- **Travel documents vault**: passport/visa/ticket/insurance references, stored only on-device and encrypted (AES-256, key kept in Android's Keystore through secure storage); never uploaded and excluded from Android backups and phone-to-phone transfer. Receipt photos attached to expenses are encrypted the same way. Photos and PDFs preview in the app (a PDF shows its first page as a thumbnail); other files open in whichever app handles that type
 - **Destination weather** and a **home currency snapshot** on the dashboard
 - **Nearby Travelers**: opt-in discovery of other registered travelers by approximate location (about 1 km), with 1:1 chat, blocking and reporting
 - **AI Travel Assistant**: destination-aware trip advice
@@ -139,7 +139,7 @@ npm install
 npm run dev
 ```
 
-Set `NEXT_PUBLIC_API_URL` (for example `https://packurbag-server.onrender.com`) so the status badge can reach the backend. The site is deployed on Vercel's free plan at [packurbag.vercel.app](https://packurbag.vercel.app).
+The site is deployed on Vercel's free plan at [packurbag.vercel.app](https://packurbag.vercel.app). It has a home page (with an install guide), a changelog and the privacy policy, which also covers the acceptable-use and SOS notices. The social preview image is generated at build time from `web/src/lib/og.tsx` using the bundled Plus Jakarta Sans font. `PRODUCT.md` and `DESIGN.md` at the repo root record the product facts and the visual design the site follows.
 
 ## CI/CD
 

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:gpt_markdown/gpt_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 import '../theme/app_theme.dart';
 
@@ -36,7 +36,15 @@ class ChatBubbleTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
         ),
         child: enableMarkdown
-            ? GptMarkdown(text, style: AppTextStyles.body(color: color))
+            ? MarkdownBody(
+                data: text,
+                styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+                  p: AppTextStyles.body(color: color),
+                  listBullet: AppTextStyles.body(color: color),
+                  strong: AppTextStyles.body(color: color).copyWith(fontWeight: FontWeight.w700),
+                  em: AppTextStyles.body(color: color).copyWith(fontStyle: FontStyle.italic),
+                ),
+              )
             : Text(text, style: AppTextStyles.body(color: color)),
       ),
     );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import LegalLayout from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
-  title: "Changelog — Packurbag",
+  title: "Changelog",
   description: "What's new in Packurbag.",
 };
 
@@ -22,6 +22,19 @@ const ANDROID_APK_URL =
   "https://github.com/Om-jannu/packurbag/releases/latest/download/packurbag.apk";
 
 const ENTRIES: ChangelogEntry[] = [
+  {
+    version: "1.3.0",
+    date: "December 2026",
+    highlights: [
+      "Travel documents now preview in the app: photos open full screen, and a PDF shows its first page as a thumbnail and opens in a built-in viewer.",
+      "Other file types show a label with their extension, and open in whichever app on your phone handles them. If none can, you can share the file instead.",
+      "Opening a document for another app uses a temporary decrypted copy that is deleted a few minutes later. The stored file stays encrypted.",
+      "A lighter app: seven unmaintained or unneeded packages were removed, and the remaining ones are up to date where the toolchain allows.",
+      "Choosing a trip cover colour now shows a simple palette instead of a colour wheel.",
+      "The SOS countdown and the translator microphone were rebuilt without third-party packages. SOS still calls your first emergency contact, then opens a text with your location.",
+      "A redesigned website with an install guide, and a Privacy page that now also covers acceptable use and the SOS notice. The Terms and Status pages are gone.",
+    ],
+  },
   {
     version: "1.2.0",
     date: "30 November 2026",
@@ -128,7 +141,7 @@ export default function ChangelogPage() {
               <span className="rounded-full bg-teal/10 px-3 py-1 text-sm font-bold text-teal-dark">
                 v{entry.version}
               </span>
-              <span className="text-sm text-black/40">{entry.date}</span>
+              <span className="text-sm text-ink-soft">{entry.date}</span>
             </div>
             <ul className="mt-4 list-disc space-y-2 pl-5">
               {entry.highlights.map((point) => {

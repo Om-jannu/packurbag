@@ -1,102 +1,73 @@
-import Image from "next/image";
-import { Luggage, Smartphone, Wallet, Users } from "lucide-react";
+import { Download } from "lucide-react";
 import PhoneFrame from "./PhoneFrame";
 import HeroFlowMock from "./mocks/HeroFlowMock";
+import SiteHeader from "./SiteHeader";
+import Sticker from "./Sticker";
+import { APK_URL } from "@/lib/links";
 
+/** The case: a drenched teal field with the three promises stuck onto the phone. */
 export default function Hero() {
   return (
-    <section className="relative overflow-hidden bg-teal-dark text-white">
-      <div
-        className="pointer-events-none absolute inset-0 opacity-30"
-        style={{
-          background:
-            "radial-gradient(60% 50% at 15% 10%, var(--color-coral) 0%, transparent 60%), radial-gradient(50% 50% at 90% 0%, var(--color-amber) 0%, transparent 55%)",
-        }}
-      />
-
-      <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-14 px-6 py-20 md:flex-row md:py-28">
-        <div className="max-w-xl text-center md:text-left">
-          <div className="mb-6 flex items-center justify-center gap-2 md:justify-start">
-            <Image src="/packurbag-logo.png" alt="Packurbag" width={36} height={36} />
-            <span className="text-lg font-extrabold">Packurbag</span>
-          </div>
-
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight md:text-5xl">
-            Your whole trip,{" "}
-            <span className="text-amber">planned in one place.</span>
+    <div className="overflow-hidden bg-teal-dark text-white">
+      <SiteHeader tone="dark" />
+      <section
+        aria-labelledby="hero-title"
+        className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:gap-8 md:pb-28 md:pt-16"
+      >
+        <div>
+          <h1
+            id="hero-title"
+            className="max-w-[16ch] text-balance text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-7xl"
+          >
+            The travel planner that keeps your papers{" "}
+            <span className="text-amber">on your phone.</span>
           </h1>
-
-          <p className="mt-5 text-lg text-white/80">
-            Itineraries, packing lists, budgets, and destination weather — plus
-            an AI travel assistant and a way to meet other travelers nearby.
-            Everything you need before you even pack a bag.
+          <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-mist">
+            Free, with no ads. Passport, visa and ticket details are encrypted on
+            the device and never uploaded. Itineraries, packing lists and
+            budgets stay viewable offline.
           </p>
-
-          <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row md:justify-start">
+          <div className="mt-9 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
             <a
-              href="https://github.com/Om-jannu/packurbag/releases/latest/download/packurbag.apk"
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-coral px-7 py-3.5 text-center font-bold text-white shadow-lg shadow-coral/30 transition hover:brightness-110 sm:w-auto"
+              href={APK_URL}
+              className="inline-flex items-center justify-center gap-2.5 rounded-full bg-amber px-8 py-4 text-base font-extrabold text-teal-dark shadow-[0_8px_20px_rgba(0,0,0,0.3)] transition hover:brightness-105"
             >
-              <Smartphone size={18} />
+              <Download size={20} aria-hidden="true" />
               Download for Android
             </a>
             <a
-              href="#mockups"
-              className="w-full rounded-full border border-white/25 px-7 py-3.5 text-center font-bold text-white/90 transition hover:bg-white/10 sm:w-auto"
+              href="#install"
+              className="rounded-full px-2 py-2 text-sm font-semibold text-mist underline decoration-mist/50 underline-offset-4 hover:text-white"
             >
-              See the app
+              Android only. See how to install
             </a>
           </div>
         </div>
 
-        <div className="relative shrink-0">
-          <div className="drop-shadow-2xl">
+        <div className="relative mx-auto w-full max-w-[22rem] pb-6 pt-2 md:max-w-none">
+          <div className="mx-auto w-fit -rotate-2">
             <PhoneFrame>
               <HeroFlowMock />
             </PhoneFrame>
           </div>
-
-          {/* floating 3D accent cards — vertical bob only, no tilt */}
-          <div
-            className="animate-float-alt absolute -left-10 top-10 z-20 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 shadow-xl shadow-black/20 sm:-left-16"
-            style={{ animationDelay: "0.4s" }}
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-coral/10">
-              <Luggage size={16} className="text-coral" />
-            </div>
-            <div>
-              <p className="text-xs font-extrabold text-teal-dark">8/12</p>
-              <p className="text-[10px] text-black/50">packed</p>
-            </div>
-          </div>
-
-          <div
-            className="animate-float absolute -right-8 top-1/2 z-20 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 shadow-xl shadow-black/20 sm:-right-14"
-            style={{ animationDelay: "1.1s" }}
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-teal/10">
-              <Users size={16} className="text-teal" />
-            </div>
-            <div>
-              <p className="text-xs font-extrabold text-teal-dark">3 nearby</p>
-              <p className="text-[10px] text-black/50">travelers</p>
-            </div>
-          </div>
-
-          <div
-            className="animate-float-alt absolute -left-6 bottom-16 z-20 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 shadow-xl shadow-black/20 sm:-left-12"
-            style={{ animationDelay: "0.8s" }}
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber/10">
-              <Wallet size={16} className="text-amber" />
-            </div>
-            <div>
-              <p className="text-xs font-extrabold text-teal-dark">₹31k</p>
-              <p className="text-[10px] text-black/50">of ₹50k</p>
-            </div>
-          </div>
+          <ul aria-label="What Packurbag promises" className="contents">
+            <Sticker tone="amber" shape="round" tilt={-9} delay={150} className="absolute -left-1 top-8 md:-left-4">
+              <span className="text-2xl font-extrabold leading-none">FREE</span>
+              <span className="mt-1 text-xs font-bold uppercase tracking-wide">no ads</span>
+            </Sticker>
+            <Sticker tone="white" shape="label" tilt={6} delay={300} className="absolute -right-1 top-[38%] md:-right-6">
+              <span className="text-xl font-extrabold leading-none">AES-256</span>
+              <span className="mt-1 text-xs font-bold leading-tight">
+                documents encrypted on your phone
+              </span>
+            </Sticker>
+            <Sticker tone="coral" shape="oval" tilt={-5} delay={450} className="absolute -left-2 bottom-4 md:-left-8">
+              <span className="text-lg font-extrabold leading-none">OFFLINE</span>
+              <span className="mt-0.5 text-xs font-bold leading-tight">trips &amp; vault</span>
+            </Sticker>
+          </ul>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
