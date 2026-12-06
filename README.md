@@ -2,6 +2,16 @@
 
 Packurbag is your travel companion — plan trips with itineraries, packing lists, and budgets, get destination weather, translate on the go, connect with nearby travelers, and reach help fast with emergency SOS.
 
+## Screenshots
+<p>
+  <img src="docs/screenshots/itinerary.png" alt="Itinerary tab of a sample Goa trip, with four activities over two days" width="200">
+  <img src="docs/screenshots/packing.png" alt="Packing list using the Beach template, four of six items ticked" width="200">
+  <img src="docs/screenshots/expenses.png" alt="Budget tab with four expenses in INR and USD against a 30000 INR budget" width="200">
+  <img src="docs/screenshots/translator.png" alt="Translate screen converting English to French" width="200">
+</p>
+
+Captured on Android from a demo trip with sample data.
+
 ## Repo layout
 
 This is a monorepo with three independent projects:
