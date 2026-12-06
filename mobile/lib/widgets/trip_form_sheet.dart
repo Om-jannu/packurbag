@@ -208,6 +208,7 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(LucideIcons.palette),
+                onTap: _pickColor,
                 title: const Text('Cover color'),
                 trailing: InkResponse(
                   onTap: _pickColor,

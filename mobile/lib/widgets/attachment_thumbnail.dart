@@ -46,6 +46,7 @@ Widget buildAttachmentThumbnail(
       fullResolution: fullResolution,
     );
   }
+  if (!isImageAttachment(path)) return errorBuilder(context, const FormatException('Not an image'), null);
   return Image.file(File(path), fit: fit, errorBuilder: errorBuilder);
 }
 
