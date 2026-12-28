@@ -43,6 +43,7 @@ Only claim what README.md supports:
 - AI Travel Assistant: destination-aware trip advice.
 - Currency Converter (offline cheat sheet from the last saved rates) and Language Translation.
 - Trip recap and entry checklist (prompts to check against official sources, not rules for any country).
+- Update notice: once a day the app asks GitHub (public API) whether a newer release exists and offers a banner with release notes and a Download button that opens the right APK in the browser. Profile has a manual "Check for updates" row. Nothing installs by itself, there is no forced update. GitHub sees the phone's IP address like any website visit; nothing else is sent.
 - Safety: emergency card encrypted on the phone and never uploaded; emergency numbers for a few countries from public listings, to verify locally; safety check-in timer with an alarm that opens the SOS screen (can be delayed by Android battery and alarm limits, contacts no one).
 - SOS can also be opened from a Quick Settings tile or home-screen widget the user adds; it only opens the screen with its countdown.
 - Emergency SOS: countdown, slide-to-cancel, auto-dials the first emergency contact, then opens a pre-filled SMS with location; one tap texts the other contacts.

@@ -119,6 +119,11 @@ export default function PrivacyPage() {
           encrypted and never uploaded.
         </p>
         <p className="mt-2">
+          Once a day the app asks GitHub whether a newer version exists. GitHub sees your
+          phone&apos;s IP address, like any website visit; nothing else is sent, and we receive
+          nothing.
+        </p>
+        <p className="mt-2">
           Our backend runs on Render and stores data in MongoDB Atlas. The Emergency SOS feature
           doesn&apos;t send anything to our servers: it uses your phone to call your saved
           contact and open a text message with your location.

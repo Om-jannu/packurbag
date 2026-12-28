@@ -37,6 +37,7 @@ const ENTRIES: ChangelogEntry[] = [
       "Open SOS from a Quick Settings tile or a home-screen widget. You add them yourself. The usual countdown and slide-to-cancel still apply.",
       "A trip recap with your spending, an entry checklist, and an offline currency cheat sheet.",
       "Forms no longer slide under the round menu button.",
+      "The app tells you when a newer version is out. It asks GitHub once a day (GitHub sees your phone's IP address, nothing else is sent), and you can also check in Profile → Check for updates. You choose when to download; nothing installs by itself.",
       "The app is bigger: the Android download grows by about 30 MB because of on-device text reading.",
     ],
   },

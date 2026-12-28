@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,12 +12,14 @@ import '../providers/account_providers.dart';
 import '../providers/auth_provider.dart';
 import '../providers/documents_providers.dart';
 import '../providers/repository_providers.dart';
+import '../providers/update_providers.dart';
 import '../router.dart';
 import '../services/launch_route_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/sos_navigation.dart';
 import '../widgets/server_waking_banner.dart';
 import '../widgets/trip_form_sheet.dart';
+import '../widgets/update_banner.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key, required this.navigationShell});
@@ -55,6 +59,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
       _refreshReminders();
       _startNotificationHandling();
       _openPendingLaunchRoute();
+      // Once a day at most, after the first frame; nothing waits on it.
+      unawaited(ref.read(updateControllerProvider.notifier).checkOnLaunch());
     });
     quickActions.initialize((type) {
       switch (type) {
@@ -177,6 +183,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
         mainAxisSize: MainAxisSize.min,
         children: [
           const ServerWakingBanner(),
+          const UpdateBanner(),
           Container(
             decoration: BoxDecoration(
               color: Theme.of(context).scaffoldBackgroundColor,

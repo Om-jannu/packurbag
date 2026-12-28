@@ -12,6 +12,7 @@ dependencies:
   audioplayers: ^6.8.1
   cryptography: ^2.9.0
   csv: ^8.0.0
+  device_info_plus: ^13.3.0
   dio: ^5.10.0
   file_picker: ^13.4.1
   flutter:
@@ -31,6 +32,7 @@ dependencies:
   intl: ^0.20.3
   lucide_icons_flutter: ^4.0.5
   open_filex: ^5.0.0
+  package_info_plus: ^10.2.2
   path_provider: ^2.1.6
   pdf: ^3.14.0
   pdfx: ^2.11.1
