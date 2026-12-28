@@ -34,18 +34,27 @@ Secondary: emergency SOS, and opt-in nearby travelers.
 Only claim what README.md supports:
 - Account: change password, reset with one-time recovery codes (no email needed), delete the account and all its data from Profile.
 - Trips: destinations, dates, budget; a copy is kept on the phone so trips can be viewed offline.
-- Itinerary: day-by-day activities with priority and location.
+- Itinerary: day-by-day activities with priority and location (date only, no time of day). Tap a place to open a maps app. Share as text, .ics calendar file or printable PDF built on the phone (plain text offered if the PDF font lacks the script), or send as a card in chat to a nearby traveler. "Plan with AI" and "Import booking" produce drafts the user reviews before anything is saved.
 - Packing lists: checklists with templates (Beach, Hiking, Business, General).
-- Budget tracking: expenses in any currency, converted automatically. Receipt photos are encrypted on-device.
-- Travel documents vault: passport, visa, ticket and insurance references, stored only on the device, encrypted with AES-256, key in Android's Keystore, never uploaded, excluded from Android backups and phone-to-phone transfer.
-- Destination weather and a home currency snapshot on the dashboard.
+- Budget tracking: expenses in any currency, converted automatically. Receipt photos are encrypted on-device. "Scan receipt" fills fields on the phone and asks the user to check them.
+- Travel documents vault: passport, visa, ticket and insurance references, stored only on the device, encrypted with AES-256, key in Android's Keystore, never uploaded, excluded from Android backups and phone-to-phone transfer. Optional expiry date with a local reminder (title and date only). Expiry dates are read from photos on the phone. A password-protected `.pkbvault` backup file is made and kept by the user (AES-256-GCM); it is not uploaded.
+- Destination weather and a home currency snapshot on the dashboard. Packing suggestions come from fixed rules on the forecast (5 days) or current weather; they are added only when tapped.
 - Nearby Travelers: opt-in, approximate location (about 1 km), 1:1 chat, blocking and reporting.
 - AI Travel Assistant: destination-aware trip advice.
-- Currency Converter and Language Translation.
+- Currency Converter (offline cheat sheet from the last saved rates) and Language Translation.
+- Trip recap and entry checklist (prompts to check against official sources, not rules for any country).
+- Safety: emergency card encrypted on the phone and never uploaded; emergency numbers for a few countries from public listings, to verify locally; safety check-in timer with an alarm that opens the SOS screen (can be delayed by Android battery and alarm limits, contacts no one).
+- SOS can also be opened from a Quick Settings tile or home-screen widget the user adds; it only opens the screen with its countdown.
 - Emergency SOS: countdown, slide-to-cancel, auto-dials the first emergency contact, then opens a pre-filled SMS with location; one tap texts the other contacts.
 
+Privacy facts (what leaves the phone):
+- Sent to our server and on to Groq (AI provider): AI assistant messages, translator text, trip planner inputs (destination, dates, budget, interests) and pasted booking text. Planner and booking text are not stored or logged by the server.
+- Sent to our server: itinerary cards sent in chat (stored like any message, deleted after a year).
+- On the phone only: documents and receipt photos, the vault backup file, receipt and expiry-date scanning, emergency card, check-in, entry checklist, trip recap, reminders.
+- Not sent anywhere: SOS tile, widget and check-in contact no one. Packurbag does not contact emergency services.
+
 Caveats that limit claims:
-- "Works offline" is only supported for viewing trips (a local copy) and the on-device document vault. Weather, currency conversion, translation, AI assistant and nearby travelers need a connection. Word offline claims accordingly.
+- "Works offline" is only supported for viewing trips (a local copy) and the on-device document vault. Weather, currency conversion, translation, AI assistant, the AI planner and booking import, and nearby travelers need a connection. Cheat sheet, recap, checklist, emergency card work offline. Word offline claims accordingly.
 - The free backend sleeps after 15 minutes idle; first request may take 30-60 seconds. Do not promise instant server responses.
 - Messages are deleted after one year (TTL index).
 - Stack: keep Next.js 16, React 19, Tailwind 4 (existing codebase). Current routes: home, screens, changelog, privacy.
