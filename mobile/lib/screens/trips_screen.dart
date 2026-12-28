@@ -54,6 +54,14 @@ class TripsScreen extends ConsumerWidget {
                     .read(documentsRepositoryProvider)
                     .deleteDocumentsForTrip(userId: userId, tripId: trip.id);
                 await ref
+                    .read(entryChecklistRepositoryProvider)
+                    .deleteForTrip(userId: userId, tripId: trip.id);
+                await refreshDocumentReminders(
+                  documents: ref.read(documentsRepositoryProvider),
+                  notifications: ref.read(notificationServiceProvider),
+                  userId: userId,
+                );
+                await ref
                     .read(expenseReceiptsRepositoryProvider)
                     .deleteReceiptsForExpenses(
                       userId: userId,

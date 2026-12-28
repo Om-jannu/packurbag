@@ -71,9 +71,18 @@ class AuthNotifier extends AsyncNotifier<User?> {
   Future<void> logout() async {
     final refreshToken = await TokenStorage.instance.refreshToken;
     await ref.read(authRepositoryProvider).logout(refreshToken);
+    await _cancelCheckInQuietly();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sessionPrefsKey);
     state = const AsyncData(null);
+  }
+
+  /// The check-in timer is device-level, so it must not outlive the account
+  /// that started it (the next user would get a stray SOS alert).
+  Future<void> _cancelCheckInQuietly() async {
+    try {
+      await ref.read(notificationServiceProvider).cancelCheckIn();
+    } catch (_) {}
   }
 
   /// Deletes the account on the server, then everything this account left
@@ -90,9 +99,13 @@ class AuthNotifier extends AsyncNotifier<User?> {
       // stuck signed in to a deleted account.
       final cleanups = <Future<void> Function()>[
         () => ref.read(documentsRepositoryProvider).deleteAllForUser(userId: user.id),
+        () => ref.read(notificationServiceProvider).cancelAllDocumentReminders(),
         () => ref.read(expenseReceiptsRepositoryProvider).deleteAllForUser(userId: user.id),
         () => ref.read(tripsCacheRepositoryProvider).deleteForUser(userId: user.id),
         () => deleteAiChatHistory(user.id),
+        () => ref.read(notificationServiceProvider).cancelCheckIn(),
+        () => ref.read(emergencyCardRepositoryProvider).delete(user.id),
+        () => ref.read(entryChecklistRepositoryProvider).deleteAllForUser(userId: user.id),
         () async {
           final prefs = await SharedPreferences.getInstance();
           await prefs.remove(recoveryPromptShownKey(user.id));

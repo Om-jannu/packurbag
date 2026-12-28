@@ -40,12 +40,15 @@ class ExpenseRepository {
     required double amount,
     String currency = 'INR',
     String category = 'Other',
+    DateTime? date,
   }) async {
     final response = await _client.put('${_base(userId, tripId)}/$expenseId', data: {
       'title': title,
       'amount': amount,
       'currency': currency,
       'category': category,
+      // Sent only when changed (from a scanned receipt), as before otherwise.
+      if (date != null) 'date': toStoredDateTime(date).toIso8601String(),
     });
     if (response['success'] == false) {
       throw AppException(response['message'] as String? ?? 'Error updating expense');

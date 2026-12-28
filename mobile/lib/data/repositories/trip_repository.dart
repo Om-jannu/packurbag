@@ -15,7 +15,8 @@ class TripRepository {
     return data.map((json) => Trip.fromJson(json as Map<String, dynamic>)).toList();
   }
 
-  Future<void> addTrip({
+  /// Returns the new trip's id, or null if the server didn't send one.
+  Future<String?> addTrip({
     required String userId,
     required String title,
     required String destination,
@@ -37,6 +38,9 @@ class TripRepository {
     if (response['success'] == false) {
       throw AppException(response['message'] as String? ?? 'Error adding trip');
     }
+    final data = response['data'];
+    final id = data is Map ? data['_id'] : null;
+    return id is String && id.isNotEmpty ? id : null;
   }
 
   Future<void> updateTrip({

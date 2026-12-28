@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:packurbag/data/local_vault.dart';
 import 'package:packurbag/data/repositories/documents_repository.dart';
+import 'package:packurbag/data/vault_backup.dart';
+import 'package:packurbag/models/travel_document.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_api.dart';
@@ -249,6 +251,215 @@ void main() {
       freshLaunch();
       await expectLater(repo.fetchAllDocuments(userId: userId), throwsA(isA<StateError>()));
       expect(await storedEntries(), entries);
+    });
+  });
+
+  group('expiry fields', () {
+    test('an expiry and reminder round-trip through the encrypted entry', () async {
+      final added = await repo.addDocument(
+        userId: userId,
+        tripId: 't1',
+        title: 'Passport',
+        expiryDate: DateTime.utc(2031, 3, 12),
+        reminderLeadDays: 45,
+      );
+      expect(added.expiryDate, DateTime.utc(2031, 3, 12));
+      freshLaunch();
+      final read = (await repo.fetchAllDocuments(userId: userId)).single;
+      expect(read.expiryDate, DateTime.utc(2031, 3, 12));
+      expect(read.reminderLeadDays, 45);
+      // Stored as a plain calendar day inside the encrypted JSON.
+      expect(read.toJson()['expiryDate'], '2031-03-12');
+    });
+
+    test('entries saved before expiry existed load without it', () async {
+      SharedPreferences.setMockInitialValues({prefsKey: [legacyEntry()]});
+      final doc = (await repo.fetchAllDocuments(userId: userId)).single;
+      expect(doc.expiryDate, isNull);
+      expect(doc.reminderLeadDays, isNull);
+      expect(doc.toJson().containsKey('expiryDate'), isFalse);
+      expect(doc.toJson().containsKey('reminderLeadDays'), isFalse);
+    });
+
+    test('an entry without an expiry stores no reminder either', () async {
+      final added = await repo.addDocument(
+        userId: userId,
+        tripId: 't1',
+        title: 'Ticket',
+        reminderLeadDays: 30,
+      );
+      expect(added.reminderLeadDays, isNull);
+    });
+
+    test('updating can set and clear the expiry', () async {
+      final added = await repo.addDocument(userId: userId, tripId: 't1', title: 'Visa');
+      await repo.updateDocument(
+        userId: userId,
+        documentId: added.id,
+        title: 'Visa',
+        expiryDate: DateTime.utc(2030, 1, 5),
+        reminderLeadDays: 7,
+      );
+      var doc = (await repo.fetchAllDocuments(userId: userId)).single;
+      expect(doc.expiryDate, DateTime.utc(2030, 1, 5));
+      expect(doc.reminderLeadDays, 7);
+      await repo.updateDocument(userId: userId, documentId: added.id, title: 'Visa');
+      doc = (await repo.fetchAllDocuments(userId: userId)).single;
+      expect(doc.expiryDate, isNull);
+      expect(doc.reminderLeadDays, isNull);
+    });
+
+    test('expiryNeedsAttention is true inside the lead time and after expiry', () {
+      final doc = TravelDocument(
+        id: 'a',
+        tripId: 't',
+        title: 'Passport',
+        expiryDate: DateTime.utc(2030, 3, 12),
+        reminderLeadDays: 30,
+      );
+      expect(doc.expiryNeedsAttention(DateTime.utc(2029, 12, 1)), isFalse);
+      expect(doc.expiryNeedsAttention(DateTime.utc(2030, 2, 20)), isTrue);
+      expect(doc.expiryNeedsAttention(DateTime.utc(2030, 3, 13)), isTrue);
+      final noReminder = TravelDocument(
+        id: 'b',
+        tripId: 't',
+        title: 'Visa',
+        expiryDate: DateTime.utc(2030, 3, 12),
+      );
+      expect(noReminder.expiryNeedsAttention(DateTime.utc(2030, 3, 1)), isFalse);
+      expect(noReminder.expiryNeedsAttention(DateTime.utc(2030, 3, 13)), isTrue);
+    });
+  });
+
+  group('backup and restore', () {
+    test('readAllForBackup returns entries with their files decrypted', () async {
+      await repo.addDocument(
+        userId: userId,
+        tripId: 't1',
+        title: 'Passport',
+        notes: 'n',
+        expiryDate: DateTime.utc(2031, 3, 12),
+        reminderLeadDays: 30,
+        photos: [pick('scan.jpg', [1, 2, 3]), pick('visa.pdf', [4, 5])],
+      );
+      final backup = await repo.readAllForBackup(userId: userId);
+      expect(backup.skipped, 0);
+      final doc = backup.documents.single;
+      expect(doc.title, 'Passport');
+      expect(doc.expiryDate, '2031-03-12');
+      expect(doc.reminderLeadDays, 30);
+      expect(doc.files.map((f) => f.name), ['scan.jpg', 'visa.pdf']);
+      expect(doc.files.map((f) => f.mime), ['image/jpeg', 'application/pdf']);
+      expect(doc.files[0].bytes, [1, 2, 3]);
+      expect(doc.files[1].bytes, [4, 5]);
+    });
+
+    test('import adds new entries encrypted with this phone\'s key', () async {
+      final result = await repo.importFromBackup(
+        userId: userId,
+        documents: [
+          BackupDocument(
+            id: 'b1',
+            tripId: 't1',
+            title: 'Restored',
+            expiryDate: '2030-05-01',
+            reminderLeadDays: 14,
+            files: [BackupFile(name: 'p.jpg', mime: 'image/jpeg', bytes: Uint8List.fromList([9, 8]))],
+          ),
+        ],
+        existingTripIds: {'t1'},
+      );
+      expect(result.imported, 1);
+      final doc = (await repo.fetchAllDocuments(userId: userId)).single;
+      expect(doc.id, 'b1');
+      expect(doc.expiryDate, DateTime.utc(2030, 5, 1));
+      expect(doc.reminderLeadDays, 14);
+      expect(doc.imagePaths.single, endsWith('p.jpg.enc'));
+      expect(File(doc.imagePaths.single).readAsBytesSync(), isNot([9, 8]));
+      expect(await vault.readDecrypted(doc.imagePaths.single), [9, 8]);
+      for (final entry in await storedEntries()) {
+        expect(entry, startsWith('enc1:'));
+      }
+    });
+
+    test('import never overwrites an entry that is already here', () async {
+      final existing = await repo.addDocument(userId: userId, tripId: 't1', title: 'Mine');
+      final result = await repo.importFromBackup(
+        userId: userId,
+        documents: [
+          BackupDocument(id: existing.id, tripId: 't1', title: 'From backup'),
+          const BackupDocument(id: 'new', tripId: 't1', title: 'New'),
+        ],
+        existingTripIds: {'t1'},
+      );
+      expect(result.imported, 1);
+      expect(result.alreadyHere, 1);
+      final docs = await repo.fetchAllDocuments(userId: userId);
+      expect(docs.firstWhere((d) => d.id == existing.id).title, 'Mine');
+      expect(docs.map((d) => d.id), containsAll([existing.id, 'new']));
+    });
+
+    test('entries for unknown trips are skipped, or moved to the chosen trip', () async {
+      const entries = [BackupDocument(id: 'x', tripId: 'gone', title: 'Orphan')];
+      final skipped = await repo.importFromBackup(
+        userId: userId,
+        documents: entries,
+        existingTripIds: {'t1'},
+      );
+      expect(skipped.imported, 0);
+      expect(skipped.skippedNoTrip, 1);
+      expect(await repo.fetchAllDocuments(userId: userId), isEmpty);
+
+      final moved = await repo.importFromBackup(
+        userId: userId,
+        documents: entries,
+        existingTripIds: {'t1'},
+        fallbackTripId: 't1',
+      );
+      expect(moved.imported, 1);
+      expect((await repo.fetchAllDocuments(userId: userId)).single.tripId, 't1');
+    });
+
+    test('a file name from the backup cannot escape the documents folder', () async {
+      await repo.importFromBackup(
+        userId: userId,
+        documents: [
+          BackupDocument(
+            id: 'evil',
+            tripId: 't1',
+            title: 'Evil',
+            files: [BackupFile(name: '../../../etc/passwd', mime: '', bytes: Uint8List.fromList([1]))],
+          ),
+        ],
+        existingTripIds: {'t1'},
+      );
+      final path = (await repo.fetchAllDocuments(userId: userId)).single.imagePaths.single;
+      expect(path, startsWith('${paths.documents.path}/travel_documents/'));
+      expect(path, isNot(contains('..')));
+    });
+
+    test('export then import on a fresh phone gives back the same entries', () async {
+      await repo.addDocument(
+        userId: userId,
+        tripId: 't1',
+        title: 'Ticket',
+        photos: [pick('t.png', [7, 7, 7])],
+      );
+      final backup = await repo.readAllForBackup(userId: userId);
+      final file = await encodeBackup(backup.documents, 'password1', iterations: 1000);
+      // A new phone: empty storage and a new vault key.
+      setUpStorage();
+      freshLaunch();
+      final decoded = await decodeBackup(file, 'password1', minIterations: 1000);
+      final result = await repo.importFromBackup(
+        userId: userId,
+        documents: decoded.documents,
+        existingTripIds: {'t1'},
+      );
+      expect(result.imported, 1);
+      final doc = (await repo.fetchAllDocuments(userId: userId)).single;
+      expect(doc.title, 'Ticket');
+      expect(await vault.readDecrypted(doc.imagePaths.single), [7, 7, 7]);
     });
   });
 }

@@ -10,6 +10,7 @@ import 'providers/auth_provider.dart';
 import 'providers/retry.dart';
 import 'providers/theme_provider.dart';
 import 'router.dart';
+import 'services/launch_route_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -36,6 +37,9 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
+    // Starts listening for the SOS tile, widget and check-in alert once the
+    // router exists. They only open the SOS screen.
+    ref.watch(launchRouteServiceProvider);
 
     // A refresh call failing (dead/revoked refresh token) fires from deep
     // inside a background API call, with no BuildContext to navigate with —

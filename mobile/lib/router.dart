@@ -10,19 +10,28 @@ import 'pages/reset_password_page.dart';
 import 'pages/sos_screen.dart';
 import 'providers/auth_provider.dart';
 import 'screens/blocked_travelers_screen.dart';
+import 'screens/booking_import_screen.dart';
+import 'screens/trip_planner_screen.dart';
 import 'screens/bt_screen.dart';
 import 'screens/change_password_screen.dart';
+import 'screens/currency_cheatsheet_screen.dart';
 import 'screens/currency_converter.dart';
 import 'screens/delete_account_screen.dart';
+import 'screens/emergency_card_screen.dart';
+import 'screens/emergency_numbers_screen.dart';
+import 'screens/entry_checklist_screen.dart';
 import 'screens/gpt_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/main_screen.dart';
 import 'screens/profile_page.dart';
 import 'screens/recovery_codes_screen.dart';
+import 'screens/safety_checkin_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/translation_page.dart';
 import 'screens/traveler_chat_screen.dart';
+import 'screens/vault_backup_screen.dart';
 import 'screens/trip_detail_screen.dart';
+import 'screens/trip_recap_screen.dart';
 import 'screens/trips_screen.dart';
 
 const _publicRoutes = {'/splash', '/login', '/register', '/reset-password'};
@@ -108,8 +117,41 @@ final routerProvider = Provider<GoRouter>((ref) {
             TripDetailScreen(trip: state.extra as Trip),
       ),
       GoRoute(
+        path: '/ai-planner',
+        builder: (context, state) => TripPlannerScreen(trip: state.extra as Trip),
+      ),
+      GoRoute(
+        path: '/booking-import',
+        builder: (context, state) => BookingImportScreen(trip: state.extra as Trip),
+      ),
+      GoRoute(
         path: '/currency-converter',
         builder: (context, state) => const CurrencyConverter(),
+      ),
+      GoRoute(
+        path: '/currency-converter/cheatsheet',
+        builder: (context, state) => const CurrencyCheatSheetScreen(),
+      ),
+      GoRoute(
+        path: '/trips/recap',
+        builder: (context, state) => TripRecapScreen(trip: state.extra as Trip),
+      ),
+      GoRoute(
+        path: '/trips/checklist',
+        builder: (context, state) => EntryChecklistScreen(trip: state.extra as Trip),
+      ),
+      GoRoute(
+        path: '/safety/emergency-card',
+        builder: (context, state) =>
+            EmergencyCardScreen(fromSos: state.extra == 'fromSos'),
+      ),
+      GoRoute(
+        path: '/safety/emergency-numbers',
+        builder: (context, state) => const EmergencyNumbersScreen(),
+      ),
+      GoRoute(
+        path: '/safety/check-in',
+        builder: (context, state) => const SafetyCheckInScreen(),
       ),
       GoRoute(
         path: '/ai-chat',
@@ -122,6 +164,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/account/recovery-codes',
         builder: (context, state) => const RecoveryCodesScreen(),
+      ),
+      GoRoute(
+        path: '/account/vault-backup',
+        builder: (context, state) => const VaultBackupScreen(),
       ),
       GoRoute(
         path: '/account/delete',

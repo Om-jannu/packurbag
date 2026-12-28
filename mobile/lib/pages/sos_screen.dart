@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart'
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:torch_light/torch_light.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -860,6 +861,19 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
                                       )
                                       .toList(),
                                 ),
+                        ),
+                        // Only in this view (after the countdown ended or was
+                        // cancelled), never during the countdown. Opening the
+                        // card is a push and does not touch the SOS timer.
+                        ListTile(
+                          leading: const Icon(LucideIcons.heartPulse),
+                          title: const Text('Emergency card and numbers'),
+                          subtitle: const Text('Saved on this phone only'),
+                          trailing: const Icon(LucideIcons.chevronRight),
+                          onTap: () => context.push(
+                            '/safety/emergency-card',
+                            extra: 'fromSos',
+                          ),
                         ),
                       ],
                     ),

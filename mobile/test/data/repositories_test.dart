@@ -10,6 +10,7 @@ import 'package:packurbag/data/repositories/itinerary_repository.dart';
 import 'package:packurbag/data/repositories/message_repository.dart';
 import 'package:packurbag/data/repositories/packing_repository.dart';
 import 'package:packurbag/data/repositories/trip_repository.dart';
+import 'package:packurbag/data/repositories/weather_repository.dart';
 import 'package:packurbag/data/token_storage.dart';
 import 'package:packurbag/models/expense.dart';
 
@@ -78,6 +79,18 @@ void main() {
       expect(trip.expenses.single.currency, 'INR');
     });
 
+    test('addTrip returns the new trip id, or null when the server sends none', () async {
+      answer(201, {'success': true, 'data': {'_id': 't9'}});
+      expect(
+        await repo.addTrip(userId: 'u1', title: 'a', destination: 'b', startDate: start, endDate: end),
+        't9',
+      );
+      answer(201, {'success': true, 'message': 'Trip added successfully'});
+      expect(
+        await repo.addTrip(userId: 'u1', title: 'a', destination: 'b', startDate: start, endDate: end),
+        isNull,
+      );
+    });
     test('addTrip posts the trip', () async {
       await repo.addTrip(
         userId: 'u1',
@@ -132,6 +145,29 @@ void main() {
     late ItineraryRepository repo;
     setUp(() => repo = ItineraryRepository(client));
 
+    test('addItems posts arrays of at most 50 and stops at the first failure', () async {
+      final items = [
+        for (var i = 0; i < 120; i++)
+          (text: 'stop $i', date: start, priority: 1, location: i == 0 ? 'Fort' : ''),
+      ];
+      await repo.addItems(userId: 'u1', tripId: 't1', items: items);
+      final posts = adapter.to('/trips/t1/itinerary');
+      expect(posts.map((r) => (r.data as List).length), [50, 50, 20]);
+      expect((posts.first.data as List).first, {
+        'text': 'stop 0',
+        'date': start.toIso8601String(),
+        'priority': 1,
+        'location': 'Fort',
+      });
+
+      adapter.requests.clear();
+      answer(400, {'success': false, 'message': 'A trip can have up to 200 activities'});
+      await expectLater(
+        repo.addItems(userId: 'u1', tripId: 't1', items: items),
+        throwsAppException('A trip can have up to 200 activities'),
+      );
+      expect(adapter.to('/trips/t1/itinerary'), hasLength(1));
+    });
     test('addItem, updateItem, deleteItem and setCompleted', () async {
       await repo.addItem(userId: 'u1', tripId: 't1', text: 'Beach', date: start, priority: 1);
       expect((last().method, last().path), ('POST', '/trips/t1/itinerary'));
@@ -347,6 +383,44 @@ void main() {
       expect(last().data, {'receiverId': 'them', 'text': 'Hi!'});
     });
 
+    test('sendMessage sends type and payload only when given', () async {
+      await repo.sendMessage(
+        senderId: 'me',
+        receiverId: 'them',
+        text: 'Trip',
+        type: 'itinerary',
+        payload: {'v': 1},
+      );
+      expect(last().data, {
+        'receiverId': 'them',
+        'text': 'Trip',
+        'type': 'itinerary',
+        'payload': {'v': 1},
+      });
+    });
+    test('fetchConversation reads type and payload, defaulting to text', () async {
+      answer(200, {
+        'success': true,
+        'data': [
+          {'_id': 'm1', 'conversationId': 'a_b', 'senderId': 'a', 'receiverId': 'b', 'text': 'Hi', 'createdAt': start.toIso8601String()},
+          {
+            '_id': 'm2',
+            'conversationId': 'a_b',
+            'senderId': 'a',
+            'receiverId': 'b',
+            'text': 'Trip',
+            'type': 'itinerary',
+            'payload': {'v': 1},
+            'createdAt': start.toIso8601String(),
+          },
+        ],
+      });
+      final messages = await repo.fetchConversation(userId: 'a', otherUserId: 'b');
+      expect(messages[0].type, 'text');
+      expect(messages[0].payload, isNull);
+      expect(messages[1].type, 'itinerary');
+      expect(messages[1].payload, {'v': 1});
+    });
     test('fetchConversation parses messages', () async {
       answer(200, {
         'success': true,
@@ -473,6 +547,47 @@ void main() {
         'newPassword': 'new-password',
       });
       expect(remaining, 5);
+    });
+  });
+
+  group('WeatherRepository', () {
+    late WeatherRepository repo;
+    setUp(() => repo = WeatherRepository(client));
+
+    test('fetchForecastByCity parses daily summaries', () async {
+      answer(200, {
+        'success': true,
+        'data': {
+          'cityName': 'Goa',
+          'days': [
+            {'date': '2026-06-02', 'minC': 24.5, 'maxC': 31, 'rainChance': 0.8, 'rainMm': 4.2, 'condition': 'Rain'},
+            {'date': 'not a date', 'minC': 1, 'maxC': 2},
+            {'date': '2026-06-03', 'minC': 23, 'maxC': 29},
+          ],
+        },
+      });
+      final forecast = await repo.fetchForecastByCity('Goa');
+      expect(last().path, '/weather/forecast');
+      expect(last().query, {'city': 'Goa'});
+      expect(forecast.cityName, 'Goa');
+      expect(forecast.days, hasLength(2));
+      final first = forecast.days.first;
+      expect(first.date, DateTime.utc(2026, 6, 2));
+      expect(first.minC, 24.5);
+      expect(first.maxC, 31);
+      expect(first.rainChance, 0.8);
+      expect(first.rainMm, 4.2);
+      expect(first.condition, 'Rain');
+      expect(forecast.days[1].rainChance, 0);
+      expect(forecast.days[1].condition, '');
+    });
+
+    test('fetchForecastByCity surfaces the server message', () async {
+      answer(200, {'success': false, 'message': 'Weather is not configured on this server'});
+      await expectLater(
+        repo.fetchForecastByCity('Goa'),
+        throwsA(isA<AppException>().having((e) => e.message, 'message', contains('not configured'))),
+      );
     });
   });
 

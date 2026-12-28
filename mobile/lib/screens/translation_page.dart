@@ -303,6 +303,8 @@ class _TranslationPageState extends State<TranslationPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      // Above the shell's floating button.
+      useRootNavigator: true,
       builder: (BuildContext context) {
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setSheetState) {

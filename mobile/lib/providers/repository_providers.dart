@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/api_client.dart';
+import '../data/entry_checklist.dart';
 import '../data/local_vault.dart';
 import '../data/repositories/account_repository.dart';
 import '../data/repositories/ai_repository.dart';
@@ -8,6 +10,7 @@ import '../data/repositories/auth_repository.dart';
 import '../data/repositories/currency_repository.dart';
 import '../data/repositories/discovery_repository.dart';
 import '../data/repositories/documents_repository.dart';
+import '../data/repositories/emergency_card_repository.dart';
 import '../data/repositories/expense_receipts_repository.dart';
 import '../data/repositories/expense_repository.dart';
 import '../data/repositories/itinerary_repository.dart';
@@ -17,6 +20,9 @@ import '../data/repositories/safety_repository.dart';
 import '../data/repositories/trip_repository.dart';
 import '../data/repositories/trips_cache_repository.dart';
 import '../data/repositories/weather_repository.dart';
+import '../services/notification_service.dart';
+import '../services/text_recognizer_service.dart';
+import '../utils/share_service.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient.instance);
 
@@ -84,3 +90,32 @@ final safetyRepositoryProvider = Provider<SafetyRepository>(
 final aiRepositoryProvider = Provider<AiRepository>(
   (ref) => AiRepository(ref.watch(apiClientProvider)),
 );
+
+/// The system share sheet; tests override it.
+final shareServiceProvider = Provider<ShareService>((ref) => const ShareService());
+
+/// Local reminders (document expiry); tests override it with a fake backend.
+final notificationServiceProvider = Provider<NotificationService>((ref) => NotificationService());
+
+/// On-device text recognition for expiry dates and receipts; tests override it.
+final textRecognizerProvider = Provider<TextRecognizerService>(
+  (ref) => const MlKitTextRecognizerService(),
+);
+
+
+/// Opens the camera and returns the path of the photo, or null when the user
+/// backs out. Replaced in tests. Throws a PlatformException when camera
+/// access is denied.
+final cameraCaptureProvider = Provider<Future<String?> Function()>(
+  (ref) => () async {
+    final photo = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 85);
+    return photo?.path;
+  },
+);
+
+final emergencyCardRepositoryProvider = Provider<EmergencyCardRepository>(
+  (ref) => EmergencyCardRepository(ref.watch(localVaultProvider)),
+);
+
+final entryChecklistRepositoryProvider =
+    Provider<EntryChecklistRepository>((ref) => EntryChecklistRepository());

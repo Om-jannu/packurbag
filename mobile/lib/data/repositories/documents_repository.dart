@@ -1,11 +1,50 @@
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/travel_document.dart';
+import '../../widgets/attachment_kind.dart';
 import '../local_vault.dart';
+import '../vault_backup.dart';
+
+/// What [DocumentsRepository.importFromBackup] did.
+class RestoreResult {
+  const RestoreResult({
+    required this.imported,
+    required this.alreadyHere,
+    required this.skippedNoTrip,
+  });
+  final int imported;
+
+  /// Entries whose id is already on this phone; never overwritten.
+  final int alreadyHere;
+
+  /// Entries for trips not on this account, when no trip was chosen for them.
+  final int skippedNoTrip;
+}
+
+const _mimeByExtension = {
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'png': 'image/png',
+  'gif': 'image/gif',
+  'webp': 'image/webp',
+  'heic': 'image/heic',
+  'heif': 'image/heif',
+  'bmp': 'image/bmp',
+  'pdf': 'application/pdf',
+};
+
+/// A file name from a backup, made safe to use inside our own folder.
+String _safeFileName(String name) {
+  final base = name.split(RegExp(r'[/\\]')).last.replaceAll(RegExp(r'[\x00-\x1f]'), '');
+  final trimmed = base.replaceAll(RegExp(r'^\.+'), '').trim();
+  if (trimmed.isEmpty) return 'file';
+  return trimmed.length > 120 ? trimmed.substring(trimmed.length - 120) : trimmed;
+}
 
 /// Travel documents never leave the device — no backend calls here. Metadata
 /// is kept in SharedPreferences, one encrypted entry per document (titles and
@@ -45,6 +84,8 @@ class DocumentsRepository {
     required String title,
     String notes = '',
     List<XFile> photos = const [],
+    DateTime? expiryDate,
+    int? reminderLeadDays,
   }) async {
     await _ensureMigrated(userId);
     final imagePaths = await Future.wait(photos.map(_persistImage));
@@ -54,6 +95,8 @@ class DocumentsRepository {
       title: title,
       notes: notes,
       imagePaths: imagePaths,
+      expiryDate: expiryDate,
+      reminderLeadDays: expiryDate == null ? null : reminderLeadDays,
     );
     final read = await _readEntries(userId);
     await _writeAll(userId, [...read.documents, document], unreadable: read.unreadable);
@@ -62,7 +105,8 @@ class DocumentsRepository {
 
   /// [existingPhotoPaths] are the already-persisted photos the user chose to
   /// keep (already excludes anything they removed in the editor);
-  /// [newPhotos] are freshly picked and still need persisting.
+  /// [newPhotos] are freshly picked and still need persisting. A null
+  /// [expiryDate] removes the expiry (and with it the reminder).
   Future<void> updateDocument({
     required String userId,
     required String documentId,
@@ -70,6 +114,8 @@ class DocumentsRepository {
     String notes = '',
     List<String> existingPhotoPaths = const [],
     List<XFile> newPhotos = const [],
+    DateTime? expiryDate,
+    int? reminderLeadDays,
   }) async {
     await _ensureMigrated(userId);
     final read = await _readEntries(userId);
@@ -83,12 +129,117 @@ class DocumentsRepository {
         continue;
       }
       removedPaths.addAll(doc.imagePaths.where((p) => !existingPhotoPaths.contains(p)));
-      updated.add(doc.copyWith(title: title, notes: notes, imagePaths: imagePaths));
+      updated.add(
+        doc.copyWith(
+          title: title,
+          notes: notes,
+          imagePaths: imagePaths,
+          expiryDate: expiryDate,
+          reminderLeadDays: reminderLeadDays,
+          clearExpiry: expiryDate == null,
+        ),
+      );
     }
     // Saved before the removed files are deleted, so a failure in between
     // never leaves an entry pointing at a deleted file.
     await _writeAll(userId, updated, unreadable: read.unreadable);
     await _vault.deleteFiles(removedPaths);
+  }
+
+  /// Every entry with its files decrypted, for an encrypted backup. Entries
+  /// whose files can't be read are left out and counted in `skipped`.
+  Future<({List<BackupDocument> documents, int skipped})> readAllForBackup({
+    required String userId,
+  }) async {
+    await _ensureMigrated(userId);
+    final read = await _readEntries(userId);
+    final documents = <BackupDocument>[];
+    var skipped = read.unreadable.length;
+    for (final doc in read.documents) {
+      try {
+        final files = <BackupFile>[];
+        for (final path in doc.imagePaths) {
+          final bytes = path.endsWith('.enc')
+              ? await _vault.readDecrypted(path)
+              : await XFile(path).readAsBytes();
+          files.add(BackupFile(
+            name: attachmentDisplayName(path),
+            mime: _mimeByExtension[attachmentExtension(path)] ?? 'application/octet-stream',
+            bytes: bytes,
+          ));
+        }
+        final json = doc.toJson();
+        documents.add(BackupDocument(
+          id: doc.id,
+          tripId: doc.tripId,
+          title: doc.title,
+          notes: doc.notes,
+          expiryDate: json['expiryDate'] as String?,
+          reminderLeadDays: json['reminderLeadDays'] as int?,
+          files: files,
+        ));
+      } on Object catch (error) {
+        if (!LocalVault.isUndecryptable(error) && error is! FileSystemException) {
+          rethrow;
+        }
+        skipped++;
+      }
+    }
+    return (documents: documents, skipped: skipped);
+  }
+
+  /// Adds the entries of a backup. Never overwrites: an entry whose id is
+  /// already here is skipped. Entries for a trip that isn't in
+  /// [existingTripIds] go to [fallbackTripId], or are skipped without one.
+  /// Files are encrypted again with this phone's vault key.
+  Future<RestoreResult> importFromBackup({
+    required String userId,
+    required List<BackupDocument> documents,
+    required Set<String> existingTripIds,
+    String? fallbackTripId,
+  }) async {
+    await _ensureMigrated(userId);
+    final read = await _readEntries(userId);
+    final knownIds = {for (final doc in read.documents) doc.id};
+    final added = <TravelDocument>[];
+    var alreadyHere = 0;
+    var skippedNoTrip = 0;
+    for (final entry in documents) {
+      if (knownIds.contains(entry.id)) {
+        alreadyHere++;
+        continue;
+      }
+      final tripId = existingTripIds.contains(entry.tripId) ? entry.tripId : fallbackTripId;
+      if (tripId == null) {
+        skippedNoTrip++;
+        continue;
+      }
+      final paths = <String>[];
+      for (final file in entry.files) {
+        paths.add(await _persistImage(
+          XFile.fromData(file.bytes, path: '/restored/${_safeFileName(file.name)}'),
+        ));
+      }
+      final restored = TravelDocument.fromJson({
+        'id': entry.id,
+        'tripId': tripId,
+        'title': entry.title,
+        'notes': entry.notes,
+        'imagePaths': paths,
+        'expiryDate': ?entry.expiryDate,
+        'reminderLeadDays': ?entry.reminderLeadDays,
+      });
+      added.add(restored);
+      knownIds.add(entry.id);
+    }
+    if (added.isNotEmpty) {
+      await _writeAll(userId, [...read.documents, ...added], unreadable: read.unreadable);
+    }
+    return RestoreResult(
+      imported: added.length,
+      alreadyHere: alreadyHere,
+      skippedNoTrip: skippedNoTrip,
+    );
   }
 
   Future<void> deleteDocument({

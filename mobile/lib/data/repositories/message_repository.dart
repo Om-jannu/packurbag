@@ -32,12 +32,16 @@ class MessageRepository {
     required String senderId,
     required String receiverId,
     required String text,
+    String? type,
+    Map<String, dynamic>? payload,
   }) async {
     // senderId is intentionally not sent — the backend derives it from the
     // authenticated token, never from a client-supplied value.
     final response = await _client.post('/messages', data: {
       'receiverId': receiverId,
       'text': text,
+      'type': ?type,
+      'payload': ?payload,
     });
     if (response['success'] == false) {
       throw AppException(response['message'] as String? ?? 'Error sending message');

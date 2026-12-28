@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TravelerMessage {
 
-@JsonKey(name: '_id') String get id; String get conversationId; String get senderId; String get receiverId; String get text; DateTime get createdAt;
+@JsonKey(name: '_id') String get id; String get conversationId; String get senderId; String get receiverId; String get text; DateTime get createdAt;// 'text' (also for messages from before 1.4.0, which have no type) or
+// 'itinerary'. Unknown types are shown as their plain text.
+ String get type; Map<String, dynamic>? get payload;
 /// Create a copy of TravelerMessage
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +30,16 @@ $TravelerMessageCopyWith<TravelerMessage> get copyWith => _$TravelerMessageCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TravelerMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.receiverId, receiverId) || other.receiverId == receiverId)&&(identical(other.text, text) || other.text == text)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TravelerMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.receiverId, receiverId) || other.receiverId == receiverId)&&(identical(other.text, text) || other.text == text)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.type, type) || other.type == type)&&const DeepCollectionEquality().equals(other.payload, payload));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,conversationId,senderId,receiverId,text,createdAt);
+int get hashCode => Object.hash(runtimeType,id,conversationId,senderId,receiverId,text,createdAt,type,const DeepCollectionEquality().hash(payload));
 
 @override
 String toString() {
-  return 'TravelerMessage(id: $id, conversationId: $conversationId, senderId: $senderId, receiverId: $receiverId, text: $text, createdAt: $createdAt)';
+  return 'TravelerMessage(id: $id, conversationId: $conversationId, senderId: $senderId, receiverId: $receiverId, text: $text, createdAt: $createdAt, type: $type, payload: $payload)';
 }
 
 
@@ -48,7 +50,7 @@ abstract mixin class $TravelerMessageCopyWith<$Res>  {
   factory $TravelerMessageCopyWith(TravelerMessage value, $Res Function(TravelerMessage) _then) = _$TravelerMessageCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: '_id') String id, String conversationId, String senderId, String receiverId, String text, DateTime createdAt
+@JsonKey(name: '_id') String id, String conversationId, String senderId, String receiverId, String text, DateTime createdAt, String type, Map<String, dynamic>? payload
 });
 
 
@@ -65,7 +67,7 @@ class _$TravelerMessageCopyWithImpl<$Res>
 
 /// Create a copy of TravelerMessage
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? conversationId = null,Object? senderId = null,Object? receiverId = null,Object? text = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? conversationId = null,Object? senderId = null,Object? receiverId = null,Object? text = null,Object? createdAt = null,Object? type = null,Object? payload = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
@@ -73,7 +75,9 @@ as String,senderId: null == senderId ? _self.senderId : senderId // ignore: cast
 as String,receiverId: null == receiverId ? _self.receiverId : receiverId // ignore: cast_nullable_to_non_nullable
 as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String,payload: freezed == payload ? _self.payload : payload // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 
@@ -158,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: '_id')  String id,  String conversationId,  String senderId,  String receiverId,  String text,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: '_id')  String id,  String conversationId,  String senderId,  String receiverId,  String text,  DateTime createdAt,  String type,  Map<String, dynamic>? payload)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TravelerMessage() when $default != null:
-return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_that.text,_that.createdAt);case _:
+return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_that.text,_that.createdAt,_that.type,_that.payload);case _:
   return orElse();
 
 }
@@ -179,10 +183,10 @@ return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: '_id')  String id,  String conversationId,  String senderId,  String receiverId,  String text,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: '_id')  String id,  String conversationId,  String senderId,  String receiverId,  String text,  DateTime createdAt,  String type,  Map<String, dynamic>? payload)  $default,) {final _that = this;
 switch (_that) {
 case _TravelerMessage():
-return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_that.text,_that.createdAt);case _:
+return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_that.text,_that.createdAt,_that.type,_that.payload);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +203,10 @@ return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: '_id')  String id,  String conversationId,  String senderId,  String receiverId,  String text,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: '_id')  String id,  String conversationId,  String senderId,  String receiverId,  String text,  DateTime createdAt,  String type,  Map<String, dynamic>? payload)?  $default,) {final _that = this;
 switch (_that) {
 case _TravelerMessage() when $default != null:
-return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_that.text,_that.createdAt);case _:
+return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_that.text,_that.createdAt,_that.type,_that.payload);case _:
   return null;
 
 }
@@ -214,7 +218,7 @@ return $default(_that.id,_that.conversationId,_that.senderId,_that.receiverId,_t
 @JsonSerializable()
 
 class _TravelerMessage implements TravelerMessage {
-  const _TravelerMessage({@JsonKey(name: '_id') required this.id, required this.conversationId, required this.senderId, required this.receiverId, required this.text, required this.createdAt});
+  const _TravelerMessage({@JsonKey(name: '_id') required this.id, required this.conversationId, required this.senderId, required this.receiverId, required this.text, required this.createdAt, this.type = 'text', final  Map<String, dynamic>? payload}): _payload = payload;
   factory _TravelerMessage.fromJson(Map<String, dynamic> json) => _$TravelerMessageFromJson(json);
 
 @override@JsonKey(name: '_id') final  String id;
@@ -223,6 +227,18 @@ class _TravelerMessage implements TravelerMessage {
 @override final  String receiverId;
 @override final  String text;
 @override final  DateTime createdAt;
+// 'text' (also for messages from before 1.4.0, which have no type) or
+// 'itinerary'. Unknown types are shown as their plain text.
+@override@JsonKey() final  String type;
+ final  Map<String, dynamic>? _payload;
+@override Map<String, dynamic>? get payload {
+  final value = _payload;
+  if (value == null) return null;
+  if (_payload is EqualUnmodifiableMapView) return _payload;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of TravelerMessage
 /// with the given fields replaced by the non-null parameter values.
@@ -237,16 +253,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TravelerMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.receiverId, receiverId) || other.receiverId == receiverId)&&(identical(other.text, text) || other.text == text)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TravelerMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.senderId, senderId) || other.senderId == senderId)&&(identical(other.receiverId, receiverId) || other.receiverId == receiverId)&&(identical(other.text, text) || other.text == text)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.type, type) || other.type == type)&&const DeepCollectionEquality().equals(other._payload, _payload));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,conversationId,senderId,receiverId,text,createdAt);
+int get hashCode => Object.hash(runtimeType,id,conversationId,senderId,receiverId,text,createdAt,type,const DeepCollectionEquality().hash(_payload));
 
 @override
 String toString() {
-  return 'TravelerMessage(id: $id, conversationId: $conversationId, senderId: $senderId, receiverId: $receiverId, text: $text, createdAt: $createdAt)';
+  return 'TravelerMessage(id: $id, conversationId: $conversationId, senderId: $senderId, receiverId: $receiverId, text: $text, createdAt: $createdAt, type: $type, payload: $payload)';
 }
 
 
@@ -257,7 +273,7 @@ abstract mixin class _$TravelerMessageCopyWith<$Res> implements $TravelerMessage
   factory _$TravelerMessageCopyWith(_TravelerMessage value, $Res Function(_TravelerMessage) _then) = __$TravelerMessageCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: '_id') String id, String conversationId, String senderId, String receiverId, String text, DateTime createdAt
+@JsonKey(name: '_id') String id, String conversationId, String senderId, String receiverId, String text, DateTime createdAt, String type, Map<String, dynamic>? payload
 });
 
 
@@ -274,7 +290,7 @@ class __$TravelerMessageCopyWithImpl<$Res>
 
 /// Create a copy of TravelerMessage
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? conversationId = null,Object? senderId = null,Object? receiverId = null,Object? text = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? conversationId = null,Object? senderId = null,Object? receiverId = null,Object? text = null,Object? createdAt = null,Object? type = null,Object? payload = freezed,}) {
   return _then(_TravelerMessage(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
@@ -282,7 +298,9 @@ as String,senderId: null == senderId ? _self.senderId : senderId // ignore: cast
 as String,receiverId: null == receiverId ? _self.receiverId : receiverId // ignore: cast_nullable_to_non_nullable
 as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String,payload: freezed == payload ? _self._payload : payload // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 
