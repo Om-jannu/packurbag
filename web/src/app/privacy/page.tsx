@@ -13,7 +13,7 @@ function H2({ children }: { children: React.ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <LegalLayout title="Privacy Policy" updated="5 December 2026">
+    <LegalLayout title="Privacy Policy" updated="December 2026">
       <section>
         <p>
           Packurbag (&ldquo;we&rdquo;, &ldquo;our&rdquo;, &ldquo;the app&rdquo;) is a trip-planning
@@ -102,13 +102,27 @@ export default function PrivacyPage() {
           <li>
             Groq, for the AI travel assistant and translation. Your chat messages, text you
             translate, and, if you pick a trip in the assistant, that trip&apos;s destination,
-            dates, budget and first few itinerary items are sent to Groq to generate a reply. We don&apos;t store chat or
+            dates, budget and first few itinerary items are sent to Groq to generate a reply. The same
+            applies to the trip planner (the destination, dates, budget and interests you enter) and
+            to booking text you paste to import: both are sent to Groq to produce a draft, and the
+            pasted text isn&apos;t stored or logged by our server. We don&apos;t store chat or
             translation history on our servers. The app keeps your assistant chats on your
             phone, separately for each account, and deletes them when you delete your account.
           </li>
           <li>OpenWeatherMap, for destination weather. It receives the city or coordinates being looked up.</li>
           <li>Open Exchange Rates, for currency conversion. It receives no personal data.</li>
         </ul>
+        <p className="mt-2">
+          An itinerary you send in a chat is a message like any other: it is stored on our servers
+          and deleted after a year. Reading receipts and passport expiry dates from a photo
+          happens on your phone, and your emergency card stays on your phone,
+          encrypted and never uploaded.
+        </p>
+        <p className="mt-2">
+          Once a day the app asks GitHub whether a newer version exists. GitHub sees your
+          phone&apos;s IP address, like any website visit; nothing else is sent, and we receive
+          nothing.
+        </p>
         <p className="mt-2">
           Our backend runs on Render and stores data in MongoDB Atlas. The Emergency SOS feature
           doesn&apos;t send anything to our servers: it uses your phone to call your saved

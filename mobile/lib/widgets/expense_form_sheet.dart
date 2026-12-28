@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,7 +11,10 @@ import '../models/trip.dart';
 import '../providers/expense_receipts_providers.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
+import '../theme/app_theme.dart';
 import '../utils.dart';
+import '../utils/date_text_parser.dart';
+import '../utils/receipt_parser.dart';
 import '../components/sheet_messenger.dart';
 import 'app_text_field.dart';
 import 'multi_photo_picker.dart';
@@ -70,6 +74,13 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   List<String> _existingPhotoPaths = [];
   final List<XFile> _newPhotos = [];
   bool _isSubmitting = false;
+  bool _scanning = false;
+  bool _filledFromReceipt = false;
+
+  /// The date read from a scanned receipt; null keeps the usual date (now
+  /// for a new expense, unchanged for an edit).
+  DateTime? _receiptDate;
+  late final String _initialCurrency;
 
   bool get _isEditing => widget.expenseToEdit != null;
 
@@ -85,6 +96,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     _currencyController = TextEditingController(
       text: editing?.currency ?? widget.defaultCurrency,
     );
+    _initialCurrency = _currencyController.text;
     _category = editing?.category ?? _expenseCategories.first;
     if (editing != null) {
       ref
@@ -125,7 +137,9 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           amount: amount,
           currency: currency,
           category: _category,
+          date: _receiptDate,
         );
+        final newDate = _receiptDate == null ? null : toStoredDateTime(_receiptDate!);
         patch = (t) => updateExpense(
               t,
               expenseId,
@@ -134,6 +148,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                 amount: amount,
                 currency: currency,
                 category: _category,
+                date: newDate ?? e.date,
               ),
             );
       } else {
@@ -144,6 +159,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           amount: amount,
           currency: currency,
           category: _category,
+          date: _receiptDate,
         );
         expenseId = created.id;
         patch = (t) => addExpense(t, created);
@@ -180,6 +196,107 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       SheetMessenger.show(context, saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _chooseReceiptSource() {
+    return showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(LucideIcons.camera),
+              title: const Text('Take photo of receipt'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _scanReceipt(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.images),
+              title: const Text('Choose receipt from gallery'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _scanReceipt(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Reads the receipt on this phone and fills in only the fields the user
+  /// hasn't typed in. The photo is attached like any other receipt photo.
+  Future<void> _scanReceipt(ImageSource source) async {
+    final XFile? photo;
+    try {
+      photo = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        imageQuality: 85,
+      );
+    } on Object {
+      if (mounted) SheetMessenger.show(context, "Couldn't open the camera or gallery.");
+      return;
+    }
+    if (photo == null || !mounted) return;
+    setState(() => _scanning = true);
+    final List<String> lines;
+    try {
+      lines = await ref.read(textRecognizerProvider).recognizeLines(photo.path);
+    } on Object catch (error) {
+      debugPrint('Receipt scan failed: ${error.runtimeType}');
+      if (mounted) {
+        setState(() => _scanning = false);
+        SheetMessenger.show(context, "Couldn't read this receipt. Fill in the details yourself.");
+      }
+      return;
+    }
+    if (!mounted) return;
+    final dayFirst = isDayFirstLocale(Localizations.localeOf(context).toString());
+    final receipt = parseReceipt(lines, dayFirst: dayFirst);
+    var filled = false;
+    setState(() {
+      _scanning = false;
+      _newPhotos.add(photo!);
+      if (_titleController.text.trim().isEmpty && receipt.merchant != null) {
+        _titleController.text = receipt.merchant!;
+        filled = true;
+      }
+      if (_amountController.text.trim().isEmpty && receipt.amount != null) {
+        _amountController.text = formatAmountForInput(receipt.amount!);
+        filled = true;
+      }
+      if (_currencyController.text == _initialCurrency && receipt.currencyHint != null) {
+        _currencyController.text = receipt.currencyHint!;
+        filled = true;
+      }
+      if (_receiptDate == null && receipt.date != null) {
+        final d = receipt.date!;
+        _receiptDate = DateTime(d.year, d.month, d.day, 12);
+        filled = true;
+      }
+      _filledFromReceipt = filled;
+    });
+    if (!filled) {
+      SheetMessenger.show(context, 'No details found on this receipt. The photo is attached.');
+    }
+  }
+
+  Future<void> _pickReceiptDate() async {
+    final current = _receiptDate ?? DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() => _receiptDate = DateTime(picked.year, picked.month, picked.day, 12));
     }
   }
 
@@ -279,6 +396,63 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                 }).toList(),
               ),
               const SizedBox(height: 16),
+              if (_filledFromReceipt) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceMuted(context),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(LucideIcons.scanText, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Filled from the receipt. Check each field.',
+                          style: AppTextStyles.caption(color: AppTheme.textPrimary(context)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (_receiptDate != null) ...[
+                InkWell(
+                  onTap: _pickReceiptDate,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: 'Date',
+                      suffixIcon: IconButton(
+                        tooltip: 'Use today instead',
+                        icon: const Icon(LucideIcons.x),
+                        onPressed: () => setState(() => _receiptDate = null),
+                      ),
+                    ),
+                    child: Text(DateFormat('d MMM yyyy').format(_receiptDate!)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              OutlinedButton.icon(
+                onPressed: _scanning || _isSubmitting ? null : _chooseReceiptSource,
+                icon: _scanning
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(LucideIcons.scanText),
+                label: Text(_scanning ? 'Reading receipt…' : 'Scan receipt'),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Fills in the total, date and shop. Read on your phone; nothing is uploaded.',
+                style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.6)),
+              ),
+              const SizedBox(height: 12),
               MultiPhotoPicker(
                 existingPhotoPaths: _existingPhotoPaths,
                 newPhotos: _newPhotos,

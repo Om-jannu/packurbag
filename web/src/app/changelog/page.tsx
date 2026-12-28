@@ -23,6 +23,25 @@ const ANDROID_APK_URL =
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "1.4.0",
+    date: "December 2026",
+    highlights: [
+      "Share an itinerary as text, a calendar file or a printable PDF through any app, or send it in a chat with a nearby traveler. They can save it as their own trip.",
+      "Plan with AI drafts an itinerary from your destination, dates, budget and interests. Import booking turns pasted booking text into itinerary items. Both are drafts: you choose what to add. The text you enter is sent to our server and the AI provider (Groq) to make the draft.",
+      "Tap a place in your itinerary to open it in a maps app.",
+      "Packing suggestions from the destination's weather forecast, added only when you tap them.",
+      "Travel documents can have an expiry date and a reminder. The app can read an expiry date from a photo on your phone and asks you to confirm it.",
+      "Back up your documents to one password-protected file that you keep yourself, and restore it on this or another phone. There is no way to open the file without the password.",
+      "Scan a receipt to fill in an expense. Reading the photo happens on your phone.",
+      "New in Profile → Safety: an emergency card stored encrypted on your phone, emergency numbers for a few countries (check them locally), and a safety check-in timer that sounds an alert and opens SOS if you don't confirm. It doesn't call or text anyone, and Android battery settings can delay it.",
+      "Open SOS from a Quick Settings tile or a home-screen widget. You add them yourself. The usual countdown and slide-to-cancel still apply.",
+      "A trip recap with your spending, an entry checklist, and an offline currency cheat sheet.",
+      "Forms no longer slide under the round menu button.",
+      "The app tells you when a newer version is out. It asks GitHub once a day (GitHub sees your phone's IP address, nothing else is sent), and you can also check in Profile → Check for updates. You choose when to download; nothing installs by itself.",
+      "The app is bigger: the Android download grows by about 30 MB because of on-device text reading.",
+    ],
+  },
+  {
     version: "1.3.0",
     date: "December 2026",
     highlights: [

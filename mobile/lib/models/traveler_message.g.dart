@@ -14,6 +14,8 @@ _TravelerMessage _$TravelerMessageFromJson(Map<String, dynamic> json) =>
       receiverId: json['receiverId'] as String,
       text: json['text'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
+      type: json['type'] as String? ?? 'text',
+      payload: json['payload'] as Map<String, dynamic>?,
     );
 
 Map<String, dynamic> _$TravelerMessageToJson(_TravelerMessage instance) =>
@@ -24,4 +26,6 @@ Map<String, dynamic> _$TravelerMessageToJson(_TravelerMessage instance) =>
       'receiverId': instance.receiverId,
       'text': instance.text,
       'createdAt': instance.createdAt.toIso8601String(),
+      'type': instance.type,
+      'payload': instance.payload,
     };

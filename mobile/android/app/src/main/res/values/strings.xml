@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sos_widget_description">Opens the Packurbag SOS countdown. It does not call anyone until the countdown ends.</string>
+</resources>

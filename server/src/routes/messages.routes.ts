@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { readJson } from "../lib/validation";
+import { readJson, ValidationError } from "../lib/validation";
+import { parseItineraryPayload } from "../lib/itinerary-share";
 import { conversationIdFor } from "../lib/conversations";
 import mongoose from "mongoose";
 import Message from "../models/messageSchema";
@@ -74,7 +75,7 @@ messagesRoutes.post("/", rateLimit({ limit: 60, windowMs: 10 * 60 * 1000 }), asy
   // senderId always comes from the authenticated token — never trust a
   // caller-supplied sender, or anyone could send messages as anyone else.
   const senderId = c.get("userId");
-  const { receiverId, text } = await readJson<Omit<SendMessageBody, "senderId">>(c);
+  const { receiverId, text, type, payload } = await readJson<Omit<SendMessageBody, "senderId">>(c);
   const trimmed = typeof text === "string" ? text.trim() : "";
   if (typeof receiverId !== "string" || !mongoose.isValidObjectId(receiverId) || !trimmed) {
     return c.json({ success: false, message: "receiverId and text are required" }, 400);
@@ -87,6 +88,18 @@ messagesRoutes.post("/", rateLimit({ limit: 60, windowMs: 10 * 60 * 1000 }), asy
   }
   if (receiverId === senderId) {
     return c.json({ success: false, message: "You can't message yourself" }, 400);
+  }
+  // Plain messages have no type or payload. An itinerary card carries a
+  // validated payload next to its text, which is what older apps show.
+  let itinerary: ReturnType<typeof parseItineraryPayload> | undefined;
+  if (type === undefined || type === "text") {
+    if (payload !== undefined) {
+      throw new ValidationError("Text messages can't have a payload");
+    }
+  } else if (type === "itinerary") {
+    itinerary = parseItineraryPayload(payload);
+  } else {
+    throw new ValidationError("Unknown message type");
   }
   try {
     const conversationId = conversationIdFor(senderId, receiverId);
@@ -132,6 +145,7 @@ messagesRoutes.post("/", rateLimit({ limit: 60, windowMs: 10 * 60 * 1000 }), asy
       senderId,
       receiverId,
       text: trimmed,
+      ...(itinerary && { type: "itinerary", payload: itinerary }),
     });
     return c.json({ success: true, message: "Message sent", data: message }, 201);
   } catch (error) {

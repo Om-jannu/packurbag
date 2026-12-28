@@ -14,7 +14,7 @@ class _OfflineTripRepository extends TripRepository {
   _OfflineTripRepository() : super(ApiClient.forTesting(adapter: FakeAdapter((o) async => json(200, {}))));
   var calls = 0;
   @override
-  Future<void> addTrip({
+  Future<String?> addTrip({
     required String userId,
     required String title,
     required String destination,

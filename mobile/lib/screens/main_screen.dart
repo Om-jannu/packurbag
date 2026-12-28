@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,10 +10,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../providers/account_providers.dart';
 import '../providers/auth_provider.dart';
+import '../providers/documents_providers.dart';
+import '../providers/repository_providers.dart';
+import '../providers/update_providers.dart';
+import '../router.dart';
+import '../services/launch_route_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/sos_navigation.dart';
 import '../widgets/server_waking_banner.dart';
 import '../widgets/trip_form_sheet.dart';
+import '../widgets/update_banner.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key, required this.navigationShell});
@@ -22,12 +30,13 @@ class MainScreen extends ConsumerStatefulWidget {
   ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends ConsumerState<MainScreen> {
+class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final quickActions = const QuickActions();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     quickActions.setShortcutItems([
       const ShortcutItem(
         type: 'new_trip',
@@ -45,7 +54,14 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         icon: 'currency_converter',
       ),
     ]);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptRecoverySetup());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybePromptRecoverySetup();
+      _refreshReminders();
+      _startNotificationHandling();
+      _openPendingLaunchRoute();
+      // Once a day at most, after the first frame; nothing waits on it.
+      unawaited(ref.read(updateControllerProvider.notifier).checkOnLaunch());
+    });
     quickActions.initialize((type) {
       switch (type) {
         case 'new_trip':
@@ -56,6 +72,58 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           context.go('/translate');
       }
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkMissedCheckIn();
+  }
+
+  /// Starts the notification plugin so taps on the check-in alert are
+  /// handled, then looks at the notification that launched the app and at a
+  /// check-in that ran out while the app was closed.
+  Future<void> _startNotificationHandling() async {
+    final notifications = ref.read(notificationServiceProvider);
+    await notifications.handleLaunchTap();
+    await _checkMissedCheckIn();
+  }
+
+  /// A check-in whose time passed while the app could not show an alert (phone
+  /// off, alarm delayed) opens the SOS screen once, with its usual countdown.
+  Future<void> _checkMissedCheckIn() async {
+    if (await ref.read(notificationServiceProvider).consumeMissedCheckIn()) {
+      ref.read(pendingLaunchRouteProvider.notifier).request(sosLaunchRoute);
+    }
+  }
+
+  /// Opens the SOS screen for a pending tile, widget or check-in request. The
+  /// SOS screen runs its own countdown; this never places a call.
+  void _openPendingLaunchRoute() {
+    if (!mounted) return;
+    final route = ref.read(pendingLaunchRouteProvider.notifier).consume();
+    if (route != sosLaunchRoute) return;
+    // Already on the SOS screen: pushing another would start a second countdown.
+    final current = ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
+    if (current == '/sos') return;
+    navigateToSos(context);
+  }
+
+  /// Schedules the document expiry reminders again on every start, so they
+  /// stay right after an update or a changed time zone.
+  Future<void> _refreshReminders() async {
+    final userId = ref.read(authProvider).value?.id;
+    if (userId == null) return;
+    await refreshDocumentReminders(
+      documents: ref.read(documentsRepositoryProvider),
+      notifications: ref.read(notificationServiceProvider),
+      userId: userId,
+    );
   }
 
   /// Asks once per account (per install) to set up recovery codes, since
@@ -101,6 +169,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final index = widget.navigationShell.currentIndex;
+    ref.listen(pendingLaunchRouteProvider, (previous, next) {
+      if (next != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingLaunchRoute());
+    });
     return Scaffold(
       body: widget.navigationShell,
       floatingActionButton: (index == 2 || index == 3)
@@ -112,6 +183,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const ServerWakingBanner(),
+          const UpdateBanner(),
           Container(
             decoration: BoxDecoration(
               color: Theme.of(context).scaffoldBackgroundColor,

@@ -31,6 +31,32 @@ class ItineraryRepository {
     }
   }
 
+  /// Adds several activities, 50 per request (the server's limit). The
+  /// server rejects a whole request that would not fit, so a failure part way
+  /// leaves the earlier requests' items added.
+  Future<void> addItems({
+    required String userId,
+    required String tripId,
+    required List<({String text, DateTime date, int priority, String location})> items,
+  }) async {
+    const chunkSize = 50;
+    for (var i = 0; i < items.length; i += chunkSize) {
+      final chunk = items.sublist(i, i + chunkSize > items.length ? items.length : i + chunkSize);
+      final response = await _client.post(_base(userId, tripId), data: [
+        for (final item in chunk)
+          {
+            'text': item.text,
+            'date': toStoredDate(item.date).toIso8601String(),
+            'priority': item.priority,
+            'location': item.location,
+          },
+      ]);
+      if (response['success'] == false) {
+        throw AppException(response['message'] as String? ?? 'Error adding itinerary items');
+      }
+    }
+  }
+
   Future<void> updateItem({
     required String userId,
     required String tripId,

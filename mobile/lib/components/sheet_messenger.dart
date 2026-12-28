@@ -6,6 +6,10 @@ import 'global_snackbar.dart';
 /// A snackbar belongs to the page's Scaffold, which sits below a modal sheet,
 /// so the sheet hides it until it closes. Sheets built with this helper show
 /// errors in a banner at their top edge instead, through [SheetMessenger.show].
+///
+/// The sheet opens on the root navigator. The tabs live inside MainScreen's
+/// Scaffold, whose floating button would otherwise be drawn over a sheet
+/// opened from a tab (it covered "Create trip").
 Future<T?> showFormSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -14,6 +18,7 @@ Future<T?> showFormSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    useRootNavigator: true,
     builder: (sheetContext) => SheetMessenger(child: builder(sheetContext)),
   );
 }

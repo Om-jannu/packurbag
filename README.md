@@ -26,15 +26,18 @@ web/      Next.js marketing site
 
 - **Account**: change your password, reset a forgotten one with one-time recovery codes (no email needed), and delete your account and all its data from Profile
 - **Trips**: plan trips with destinations, dates, and a budget; viewable offline (a copy is kept on the phone)
-- **Itinerary**: day-by-day activities per trip, with priority and location
-- **Packing lists**: checklists with quick-apply templates (Beach, Hiking, Business, General)
-- **Budget tracking**: log expenses in any currency, converted automatically
-- **Travel documents vault**: passport/visa/ticket/insurance references, stored only on-device and encrypted (AES-256, key kept in Android's Keystore through secure storage); never uploaded and excluded from Android backups and phone-to-phone transfer. Receipt photos attached to expenses are encrypted the same way. Photos and PDFs preview in the app (a PDF shows its first page as a thumbnail); other files open in whichever app handles that type
+- **Itinerary**: day-by-day activities per trip, with priority and location. Tap a place to open it in any maps app (searched as "place, destination"). Share the itinerary as a printable PDF built on the phone with the bundled Plus Jakarta Sans font, which covers Latin scripts; if a title or place uses other characters (Devanagari, Chinese and so on) the app warns before sharing and offers plain text instead. Share it as text or a calendar (`.ics`, all-day events) file through any app, or send it in a chat with a nearby traveler as a card they can save as their own trip. "Plan with AI" drafts a day-by-day plan from the destination, dates, budget and interests you enter, and "Import booking" turns pasted booking text into itinerary items. Both are drafts you review; nothing is saved until you tap Add. Items have a date only, no time of day
+- **Packing lists**: checklists with quick-apply templates (Beach, Hiking, Business, General), and suggestions from the destination's weather by fixed rules (rain, cold, heat, snow). Trip days inside the 5-day forecast use the forecast; later days use today's weather and the card says "Based on current weather". Suggestions are only added when you tap them
+- **Budget tracking**: log expenses in any currency, converted automatically. "Scan receipt" reads a receipt photo on the phone (ML Kit text recognition, bundled Latin model) and fills in the shop, total, date and currency where you haven't typed anything; the photo is attached as a receipt
+- **Travel documents vault**: passport/visa/ticket/insurance references, stored only on-device and encrypted (AES-256, key kept in Android's Keystore through secure storage); never uploaded and excluded from Android backups and phone-to-phone transfer. Receipt photos attached to expenses are encrypted the same way. Photos and PDFs preview in the app (a PDF shows its first page as a thumbnail); other files open in whichever app handles that type. An entry can have an expiry date with a local reminder (default 30 days before, at 09:00); the notification shows only the entry's title and the date. When you add a photo, the app looks for an expiry date in it on the phone and offers it for you to confirm. Profile → Back up documents saves every entry and file into one password-protected `.pkbvault` file you keep yourself, and restores it on this or another phone (see [Document backup format](#document-backup-format))
 - **Destination weather** and a **home currency snapshot** on the dashboard
 - **Nearby Travelers**: opt-in discovery of other registered travelers by approximate location (about 1 km), with 1:1 chat, blocking and reporting
 - **AI Travel Assistant**: destination-aware trip advice
-- **Currency Converter** and **Language Translation**
-- **Emergency SOS**: countdown, slide-to-cancel, auto-dial your first emergency contact, then open a pre-filled SMS with your location once the call ends; one tap texts it to your other contacts
+- **Currency Converter** (with an offline cheat sheet from the last saved rates) and **Language Translation**
+- **Trip recap** (days, activities done, spending by category against the budget, from saved rates, works offline) and a per-trip **entry checklist** of prompts to check against official sources
+- **Update notice**: the app is only distributed on GitHub Releases, so it checks itself. At most once a day it asks the public GitHub API whether a newer release exists (GitHub sees the phone's IP address like any website visit; nothing else is sent) and shows a banner with What's new, Download, Later and Skip this version. Download opens the right APK for the phone's CPU in the browser; the app never installs anything itself. Profile → Check for updates does it on demand
+- **Safety tools** (Profile → Safety): an **emergency card** (blood type, allergies and similar, encrypted on the phone and never uploaded), a list of emergency numbers for a few countries from public listings (verify locally; the app does not contact emergency services), and a **safety check-in** timer that sounds an alert and opens the SOS screen if you don't tap "I'm OK". The check-in contacts no one by itself. Android battery saver, exact-alarm and full-screen limits can delay it
+- **Emergency SOS**: countdown, slide-to-cancel, auto-dial your first emergency contact, then open a pre-filled SMS with your location once the call ends; one tap texts it to your other contacts. You can also open the SOS screen from a Quick Settings tile or a home-screen widget; both only open the screen, whose countdown and slide-to-cancel still apply. Add the tile and widget yourself from Android's menus
 
 ## Getting started
 
@@ -65,6 +68,10 @@ Run it:
 npm run dev
 ```
 
+`GET /weather/forecast?city=<name>` (added in 1.4.0) returns up to five daily summaries (`date`, `minC`, `maxC`, `rainChance`, `rainMm`, `condition`) from OpenWeatherMap's free 5-day forecast, in the city's own calendar days. It uses the same `WEATHER_API_KEY`; the existing `GET /weather` is unchanged.
+
+`POST /trips` now also returns the new trip's id as `data._id`, and `POST /trips/:tripId/itinerary` accepts one item or an array of up to 50 (200 per trip). Messages can carry `type: "itinerary"` with a `payload` (an itinerary card, up to 40 KB and 100 items) next to the normal text; the server rebuilds the payload from a whitelist, and apps that don't know the type show the text.
+`POST /ai/plan-trip` (destination, dates up to 14 days, budget, currency, up to 8 interests; 5 an hour per user) and `POST /ai/parse-booking` (pasted text up to 6000 characters; 10 an hour per user) call Groq, on top of the existing 20 an hour limit on `/ai`, and return drafts only. Both need `GROQ_API_KEY` (503 without it). The pasted booking text is not stored or logged.
 `GET /health` reports service status and MongoDB connectivity, for uptime checks and deploy health checks. `GET /ping` is a lighter keep-alive endpoint that doesn't touch the database.
 
 #### Tests
@@ -140,6 +147,29 @@ Run the tests (no device or server needed; requests are answered by a fake HTTP 
 ```bash
 flutter test
 ```
+
+### Document backup format
+
+Profile → Back up documents writes a `.pkbvault` file (code: `mobile/lib/data/vault_backup.dart`). The phone's own vault key is never written into it: entries and files are decrypted on the phone and sealed again under a key derived from the backup password. Integers are big-endian.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | Magic `PKBV` |
+| 4 | 1 | Format version, `1` |
+| 5 | 1 | KDF id, `1` = PBKDF2-HMAC-SHA256 |
+| 6 | 4 | KDF iterations (written as 600000; readers accept 100000 to 5000000) |
+| 10 | 16 | Random salt |
+| 26 | 12 | Random AES-GCM nonce |
+| 38 | n | AES-256-GCM ciphertext |
+| 38+n | 16 | GCM tag |
+
+- Key: PBKDF2-HMAC-SHA256 over the UTF-8 bytes of the password with the salt and iteration count, 32 bytes.
+- The 38-byte header is the AES-GCM additional data, so changing any header byte fails authentication.
+- Plaintext: a 4-byte manifest length, the manifest JSON (UTF-8), then every file's bytes back to back in manifest order.
+- Manifest: `{"v":1,"createdAt":"<ISO 8601>","documents":[{"id","tripId","title","notes","expiryDate"?,"reminderLeadDays"?,"files":[{"name","mime","size"}]}]}`.
+- A new salt and nonce are drawn for every export. A wrong password and a damaged file both fail the GCM check, so the app reports both as "Wrong password or damaged file".
+- The whole file is encrypted in one piece in memory, so exports are limited to 64 MB of content and restores to 96 MB files.
+- Restore adds entries and never replaces one already on the phone (matched by entry id). Entries for trips that aren't on the account go into a trip you pick, or are skipped.
 
 ### Marketing site (`web/`)
 

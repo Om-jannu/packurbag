@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packurbag/data/ai_chat_storage.dart';
 import 'package:packurbag/data/api_client.dart';
+import 'package:packurbag/data/entry_checklist.dart';
+import 'package:packurbag/data/repositories/check_in_repository.dart';
+import 'package:packurbag/data/repositories/emergency_card_repository.dart';
 import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/providers/auth_provider.dart';
 import 'package:packurbag/providers/repository_providers.dart';
@@ -43,6 +46,38 @@ void main() {
     expect(prefs.containsKey(aiChatLastContextKey('u1')), isFalse);
     expect(prefs.getString(aiChatConversationsKey('u2')), '{}');
     expect(container.read(authProvider).value, isNull);
+  });
+
+  test("deleting the account removes its emergency card and entry checklists, not other accounts'", () async {
+    final paths = installFakePathProvider();
+    addTearDown(paths.dispose);
+    setUpStorage(
+      secure: storedTokens(),
+      prefs: {
+        'session_user': jsonEncode({'_id': 'u1', 'username': 'asha', 'userEmail': 'asha@example.com'}),
+        emergencyCardKey('u1'): 'enc1:AAAA',
+        emergencyCardKey('u2'): 'enc1:BBBB',
+        entryChecklistKey('u1', 't1'): '[]',
+        entryChecklistKey('u1', 't2'): '[]',
+        entryChecklistKey('u2', 't1'): '[]',
+      },
+    );
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(
+          ApiClient.forTesting(adapter: FakeAdapter((o) async => json(200, {'success': true}))),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    expect((await container.read(authProvider.future))?.id, 'u1');
+    await container.read(authProvider.notifier).deleteAccount(password: 'x');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey(emergencyCardKey('u1')), isFalse);
+    expect(prefs.containsKey(entryChecklistKey('u1', 't1')), isFalse);
+    expect(prefs.containsKey(entryChecklistKey('u1', 't2')), isFalse);
+    expect(prefs.getString(emergencyCardKey('u2')), 'enc1:BBBB');
+    expect(prefs.containsKey(entryChecklistKey('u2', 't1')), isTrue);
   });
 
   group('saved trips', () {
@@ -91,6 +126,22 @@ void main() {
       expect(cacheFile(paths, 'u2').existsSync(), isTrue);
     });
 
+    test('signing out and deleting the account clear the check-in timer', () async {
+      for (final delete in [false, true]) {
+        final (container, _) = await signedInAsU1();
+        SharedPreferences.setMockInitialValues({
+          ...{for (final k in (await SharedPreferences.getInstance()).getKeys()) k: (await SharedPreferences.getInstance()).get(k)!},
+          checkInPrefsKey: '{"deadlineMs":1,"startedMs":0,"minutes":15,"status":"active"}',
+        });
+        final n = container.read(authProvider.notifier);
+        if (delete) {
+          await n.deleteAccount(password: 'x');
+        } else {
+          await n.logout();
+        }
+        expect((await SharedPreferences.getInstance()).containsKey(checkInPrefsKey), isFalse);
+      }
+    });
     test('signing out keeps the saved trips for the next sign-in', () async {
       final (container, paths) = await signedInAsU1();
 

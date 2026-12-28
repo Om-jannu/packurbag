@@ -57,6 +57,8 @@ export interface SendMessageBody {
   senderId: string;
   receiverId: string;
   text: string;
+  type?: unknown;
+  payload?: unknown;
 }
 
 export interface AiChatBody {
@@ -93,6 +95,18 @@ export interface TranslateBody {
   to: string;
 }
 
+export interface OpenWeatherForecastResponse {
+  message?: string;
+  city?: { name?: string; timezone?: number };
+  list?: {
+    dt: number;
+    main?: { temp?: number; temp_min?: number; temp_max?: number };
+    weather?: { main?: string }[];
+    pop?: number;
+    rain?: { "3h"?: number };
+    snow?: { "3h"?: number };
+  }[];
+}
 export interface OpenWeatherResponse {
   message?: string;
   main?: { temp: number; feels_like: number };

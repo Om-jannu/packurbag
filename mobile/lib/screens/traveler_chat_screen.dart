@@ -8,6 +8,7 @@ import '../components/sheet_messenger.dart';
 import '../data/app_exception.dart';
 import '../data/repositories/safety_repository.dart';
 import '../models/nearby_traveler.dart';
+import '../models/shared_itinerary.dart';
 import '../providers/auth_provider.dart';
 import '../providers/discovery_providers.dart';
 import '../providers/repository_providers.dart';
@@ -16,6 +17,8 @@ import '../utils/chat_poll_controller.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/chat_bubble_tile.dart';
 import '../widgets/conversation_shimmer.dart';
+import '../widgets/itinerary_card_bubble.dart';
+import '../widgets/saved_itinerary_sheet.dart';
 import '../widgets/load_error_state.dart';
 import '../widgets/sub_screen_header.dart';
 
@@ -246,6 +249,19 @@ class _TravelerChatScreenState extends ConsumerState<TravelerChatScreen>
                           itemBuilder: (context, index) {
                             final message = messages[messages.length - 1 - index];
                             final isMe = message.senderId == userId;
+                            // A card whose payload doesn't check out (or a type
+                            // this version doesn't know) shows its text, which
+                            // is the plain-text version of the same itinerary.
+                            final itinerary = message.type == 'itinerary'
+                                ? SharedItinerary.tryParse(message.payload)
+                                : null;
+                            if (itinerary != null) {
+                              return ItineraryCardBubble(
+                                itinerary: itinerary,
+                                isMe: isMe,
+                                onView: () => showSharedItinerarySheet(context, itinerary),
+                              );
+                            }
                             return ChatBubbleTile(text: message.text, isMe: isMe);
                           },
                         );

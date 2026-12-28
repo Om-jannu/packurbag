@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../data/update_checker.dart';
 import '../providers/account_providers.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
+import '../providers/update_providers.dart';
 import '../theme/app_theme.dart';
+import '../widgets/update_banner.dart';
 
 // Every runtime permission a feature elsewhere in the app actually
 // requests: microphone (voice input for Translate), location (Nearby
@@ -188,6 +191,35 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     onTap: () => context.push('/account/recovery-codes'),
                   ),
                   const SizedBox(height: 20),
+                  _SectionLabel('Documents'),
+                  const SizedBox(height: 6),
+                  _NavTile(
+                    icon: LucideIcons.archive,
+                    label: 'Back up documents',
+                    onTap: () => context.push('/account/vault-backup'),
+                  ),
+                  const SizedBox(height: 20),
+                  _SectionLabel('Safety'),
+                  const SizedBox(height: 6),
+                  _NavTile(
+                    icon: LucideIcons.heartPulse,
+                    label: 'Emergency card',
+                    subtitle: 'Saved on this phone only',
+                    onTap: () => context.push('/safety/emergency-card'),
+                  ),
+                  const SizedBox(height: 8),
+                  _NavTile(
+                    icon: LucideIcons.timer,
+                    label: 'Safety check-in',
+                    onTap: () => context.push('/safety/check-in'),
+                  ),
+                  const SizedBox(height: 8),
+                  _NavTile(
+                    icon: LucideIcons.phone,
+                    label: 'Emergency numbers',
+                    onTap: () => context.push('/safety/emergency-numbers'),
+                  ),
+                  const SizedBox(height: 20),
                   _SectionLabel('Nearby Travelers'),
                   const SizedBox(height: 6),
                   _NavTile(
@@ -235,6 +267,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                       ],
                     ],
                   ),
+                  const SizedBox(height: 20),
+                  _SectionLabel('About'),
+                  const SizedBox(height: 6),
+                  const _UpdateCheckTile(),
                   const SizedBox(height: 28),
                   SizedBox(
                     width: double.infinity,
@@ -478,6 +514,57 @@ class _NavTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Manual "Check for updates": ignores the once-a-day limit, then says the app
+/// is up to date, opens the update sheet, or says GitHub could not be reached.
+class _UpdateCheckTile extends ConsumerStatefulWidget {
+  const _UpdateCheckTile();
+
+  @override
+  ConsumerState<_UpdateCheckTile> createState() => _UpdateCheckTileState();
+}
+
+class _UpdateCheckTileState extends ConsumerState<_UpdateCheckTile> {
+  bool _checking = false;
+
+  Future<void> _check() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    final result = await ref.read(updateControllerProvider.notifier).checkNow();
+    if (!mounted) return;
+    setState(() => _checking = false);
+    final offer = result.offer;
+    switch (result.outcome) {
+      case UpdateOutcome.available when offer != null:
+        await showUpdateSheet(context, ref, offer);
+      case UpdateOutcome.upToDate:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("You're up to date")),
+        );
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't reach GitHub right now. Try again later."),
+          ),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final version = ref.watch(installedVersionProvider).value;
+    return _NavTile(
+      icon: LucideIcons.download,
+      label: 'Check for updates',
+      subtitle: _checking
+          ? 'Checking…'
+          : version == null
+              ? null
+              : 'Version $version',
+      onTap: _check,
     );
   }
 }

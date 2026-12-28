@@ -2,6 +2,18 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Document expiry reminders: the permission is asked for (Android 13+)
+         only when the user sets a reminder, and the boot permission lets the
+         plugin schedule the reminders again after a restart. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Safety check-in timer: SCHEDULE_EXACT_ALARM is the one the user can
+         grant in system settings (USE_EXACT_ALARM is for alarm and calendar
+         apps and is not used). USE_FULL_SCREEN_INTENT lets the missed
+         check-in alert open the app; Android 14+ may need it allowed in
+         settings. Neither permission places a call. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- No SEND_SMS: the SOS screen opens the SMS app through an `sms:` link
@@ -29,6 +41,16 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="sms" />
+        </intent>
+        <!-- Lets url_launcher see a maps app (geo: links) and a browser
+             (https fallback) on Android 11+, for opening itinerary places. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
         </intent>
     </queries>
     <!-- allowBackup=false keeps travel document photos and notes out of
@@ -66,6 +88,49 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- flutter_local_notifications: fires scheduled reminders and
+             schedules them again after the phone restarts or the app updates. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <!-- Handles the "I'm OK" button on the check-in reminder without
+             opening the app. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+        <!-- Quick Settings tile and home-screen widget. Both only open the SOS
+             screen in the app; neither places a call. The user adds them
+             (Android does not allow adding a tile or widget silently). -->
+        <service
+            android:name=".PackurbagSosTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_sos_tile"
+            android:label="SOS"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".SosWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sos_widget_info" />
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

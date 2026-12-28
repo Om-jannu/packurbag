@@ -4,6 +4,7 @@ import 'package:csv/csv.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -25,6 +26,7 @@ import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
+import '../utils/maps_link.dart';
 import '../widgets/category_color.dart';
 import '../widgets/attachment_kind.dart';
 import '../widgets/document_form_sheet.dart';
@@ -35,8 +37,10 @@ import '../widgets/itinerary_item_form_sheet.dart';
 import '../widgets/list_row_shimmer.dart';
 import '../widgets/attachment_thumbnail.dart';
 import '../widgets/packing_item_form_sheet.dart';
+import '../widgets/packing_suggestions_card.dart';
 import '../widgets/photo_viewer_page.dart';
 import '../widgets/priority_badge.dart';
+import '../widgets/share_itinerary_sheet.dart';
 import '../widgets/trip_form_sheet.dart';
 
 class TripDetailScreen extends ConsumerStatefulWidget {
@@ -137,6 +141,26 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
                         tripToEdit: liveTrip,
                       ),
                     ),
+                  PopupMenuButton<String>(
+                    key: const Key('tripMenu'),
+                    tooltip: 'More',
+                    icon: Icon(
+                      LucideIcons.ellipsisVertical,
+                      color: AppTheme.textPrimary(context),
+                    ),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'recap':
+                          context.push('/trips/recap', extra: liveTrip);
+                        case 'checklist':
+                          context.push('/trips/checklist', extra: liveTrip);
+                      }
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'recap', child: Text('Trip recap')),
+                      PopupMenuItem(value: 'checklist', child: Text('Entry checklist')),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -308,13 +332,41 @@ class _ItineraryTab extends ConsumerWidget {
     }
   }
 
+  Future<void> _openInMaps(BuildContext context, ItineraryItem item) async {
+    final opened = await openPlace(item.location, trip.destination);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No maps app found')));
+    }
+  }
+
+  Widget _aiActions(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      children: [
+        TextButton.icon(
+          onPressed: () => context.push('/ai-planner', extra: trip),
+          icon: const Icon(LucideIcons.sparkles, size: 18),
+          label: const Text('Plan with AI'),
+        ),
+        TextButton.icon(
+          onPressed: () => context.push('/booking-import', extra: trip),
+          icon: const Icon(LucideIcons.ticket, size: 18),
+          label: const Text('Import booking'),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (trip.itinerary.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: LucideIcons.listChecks,
         title: 'No itinerary items yet',
         message: 'Tap the + button to plan your first activity.',
+        action: _aiActions(context),
       );
     }
 
@@ -328,6 +380,36 @@ class _ItineraryTab extends ConsumerWidget {
     }
     final dateKeys = grouped.keys.toList()..sort();
 
+    return Column(
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 8, top: 4),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              children: [
+                _aiActions(context),
+                TextButton.icon(
+                  onPressed: () => showShareItinerarySheet(context, trip),
+                  icon: const Icon(LucideIcons.share2, size: 18),
+                  label: const Text('Share itinerary'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(child: _buildList(context, ref, grouped, dateKeys)),
+      ],
+    );
+  }
+
+  Widget _buildList(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, List<ItineraryItem>> grouped,
+    List<String> dateKeys,
+  ) {
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 96),
       itemCount: dateKeys.length,
@@ -382,16 +464,36 @@ class _ItineraryTab extends ConsumerWidget {
                     PriorityBadge(priority: item.priority, compact: true),
                     if (item.location.isNotEmpty) ...[
                       const SizedBox(width: 8),
-                      Icon(
-                        LucideIcons.mapPin,
-                        size: 14,
-                        color: AppTheme.textMuted(context, opacity: 0.4),
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        item.location,
-                        style: AppTextStyles.caption(
-                          color: AppTheme.textMuted(context, opacity: 0.4),
+                      Flexible(
+                        child: InkWell(
+                          onTap: () => _openInMaps(context, item),
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  LucideIcons.mapPin,
+                                  size: 14,
+                                  color: color,
+                                ),
+                                const SizedBox(width: 2),
+                                Flexible(
+                                  child: Text(
+                                    item.location,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.caption(
+                                      color: AppTheme.textMuted(
+                                        context,
+                                        opacity: 0.7,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -506,6 +608,7 @@ class _PackingTabState extends ConsumerState<_PackingTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              PackingSuggestionsCard(userId: widget.userId, trip: trip),
               Text(
                 'Quick-apply a template',
                 style: AppTextStyles.label(
@@ -1104,6 +1207,11 @@ class _DocumentsTab extends ConsumerWidget {
                           if (!context.mounted) return;
                           ref.invalidate(documentsProvider(ids));
                           ref.invalidate(allDocumentsProvider(userId));
+                          refreshDocumentReminders(
+                            documents: ref.read(documentsRepositoryProvider),
+                            notifications: ref.read(notificationServiceProvider),
+                            userId: userId,
+                          );
                         }),
                   );
                 },
@@ -1155,6 +1263,10 @@ class _DocumentCard extends StatelessWidget {
       ),
     );
   }
+
+  Color _expiryColor(BuildContext context) => document.expiryNeedsAttention(todayDate())
+      ? AppTheme.coral
+      : AppTheme.textMuted(context, opacity: 0.7);
 
   Future<void> _confirmDelete(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -1252,6 +1364,28 @@ class _DocumentCard extends StatelessWidget {
                         ),
                       ),
               ),
+              if (document.expiryDate != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.calendarClock,
+                        size: 13,
+                        color: _expiryColor(context),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          'Expires ${DateFormat('d MMM yyyy').format(calendarDayOf(document.expiryDate!))}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption(color: _expiryColor(context)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 4, 4),
                 child: Row(

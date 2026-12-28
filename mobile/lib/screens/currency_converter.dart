@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../data/app_exception.dart';
@@ -490,6 +491,12 @@ class _CurrencyConverterState extends ConsumerState<CurrencyConverter> {
                     style: AppTextStyles.appBarTitle(
                       color: AppTheme.textPrimary(context),
                     ),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => context.push('/currency-converter/cheatsheet'),
+                    icon: const Icon(LucideIcons.table, size: 16),
+                    label: const Text('Cheat sheet'),
                   ),
                 ],
               ),

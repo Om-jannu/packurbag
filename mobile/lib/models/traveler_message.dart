@@ -12,6 +12,10 @@ abstract class TravelerMessage with _$TravelerMessage {
     required String receiverId,
     required String text,
     required DateTime createdAt,
+    // 'text' (also for messages from before 1.4.0, which have no type) or
+    // 'itinerary'. Unknown types are shown as their plain text.
+    @Default('text') String type,
+    Map<String, dynamic>? payload,
   }) = _TravelerMessage;
 
   factory TravelerMessage.fromJson(Map<String, dynamic> json) =>
