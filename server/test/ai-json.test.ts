@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { extractJson, validateBookings, validatePlan } from "../src/lib/ai-json";
+import { extractJson, validateBookings, validatePlan } from "../src/lib/ai-validate";
 
 const start = new Date("2026-03-10T00:00:00Z");
 
