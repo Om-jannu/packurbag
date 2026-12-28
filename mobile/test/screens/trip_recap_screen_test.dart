@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packurbag/data/api_client.dart';
+import 'package:packurbag/data/repositories/currency_repository.dart';
 import 'package:packurbag/models/expense.dart';
 import 'package:packurbag/models/itinerary_item.dart';
 import 'package:packurbag/models/trip.dart';
@@ -59,7 +61,9 @@ void main() {
     expect(find.text('Goa'), findsWidgets);
     expect(find.text('3'), findsOneWidget); // days
     expect(find.text('Spent 400 INR of 5,000 INR'), findsOneWidget);
-    expect(find.textContaining('Not included'), findsOneWidget);
+    expect(find.textContaining('Rates unavailable'), findsOneWidget);
+    expect(find.textContaining('5 EUR (not converted, no saved rate)'), findsOneWidget);
+    expect(find.text('No rate'), findsOneWidget);
     expect(find.textContaining('EUR'), findsWidgets);
     expect(find.text('1 of 3 days have something planned.'), findsOneWidget);
     expect(find.text('Food'), findsOneWidget);
@@ -83,5 +87,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('recapNoExpenses')), findsOneWidget);
     expect(find.text('Nothing planned in the itinerary.'), findsOneWidget);
+  });
+
+  testWidgets('with saved rates every figure is in the budget currency', (tester) async {
+    setUpStorage(secure: storedTokens(), prefs: {
+      storedRatesKey: jsonEncode({
+        'timestamp': DateTime(2026, 12, 12).millisecondsSinceEpoch,
+        'rates': {'USD': 1.0, 'INR': 80.0},
+      }),
+    });
+    final mixed = trip.copyWith(expenses: [
+      Expense(id: 'e1', title: 'Hike', amount: 100, currency: 'INR', category: 'Activities', date: start),
+      Expense(id: 'e2', title: 'Kayak', amount: 25, currency: 'USD', category: 'Activities', date: start),
+    ]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(_FakeAuth.new),
+          tripsProvider('u1').overrideWith(() => _FakeTrips('u1')),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: TripRecapScreen(trip: mixed)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Spent 2,100 INR of 5,000 INR'), findsOneWidget);
+    expect(find.text('2,100 INR'), findsOneWidget);
+    expect(find.text('100 INR + 25 USD'), findsOneWidget);
+    expect(find.textContaining('Rates unavailable'), findsNothing);
   });
 }

@@ -85,4 +85,32 @@ void main() {
     expect(recap.categories.first.converted, 800);
     expect(recap.categories.last.converted, 0);
   });
+
+  test('a category with INR and USD is one converted total, USD kept as entered', () {
+    final recap = computeRecap(
+      trip(expenses: [
+        expense('1', 100, 'INR', 'Activities'),
+        expense('2', 25, 'USD', 'Activities'),
+      ]),
+      usdRates: {'USD': 1, 'INR': 80},
+    );
+    final activities = recap.categories.single;
+    expect(activities.converted, 2100);
+    expect(activities.byCurrency, {'INR': 100, 'USD': 25});
+    expect(activities.unconverted, isEmpty);
+    expect(recap.totalSpent, 2100);
+    expect(recap.unconverted, isEmpty);
+  });
+
+  test('without rates a USD amount is never added to INR bars', () {
+    final recap = computeRecap(trip(expenses: [
+      expense('1', 100, 'INR', 'Activities'),
+      expense('2', 25, 'USD', 'Activities'),
+    ]));
+    final activities = recap.categories.single;
+    expect(activities.converted, 100);
+    expect(activities.unconverted, {'USD'});
+    expect(recap.totalSpent, 100);
+    expect(recap.unconverted, {'USD'});
+  });
 }

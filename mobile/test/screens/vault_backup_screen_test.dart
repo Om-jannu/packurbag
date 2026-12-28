@@ -93,6 +93,9 @@ void main() {
   late _FakeShare share;
   late _FakeRepo repo;
   Uint8List? pickedFile;
+  final saved = <({String name, Uint8List bytes})>[];
+  var saveCancelled = false;
+  Object? saveError;
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 20; i++) {
@@ -108,6 +111,9 @@ void main() {
     addTearDown(tester.view.reset);
     share = _FakeShare();
     repo = _FakeRepo();
+    saved.clear();
+    saveCancelled = false;
+    saveError = null;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -120,6 +126,12 @@ void main() {
           ),
           backupIterationsProvider.overrideWithValue(1000),
           backupMinIterationsProvider.overrideWithValue(1000),
+          backupFileSaverProvider.overrideWithValue((name, bytes) async {
+            if (saveError != null) throw saveError!;
+            if (saveCancelled) return false;
+            saved.add((name: name, bytes: bytes));
+            return true;
+          }),
           backupFilePickerProvider.overrideWithValue(() async => pickedFile),
         ],
         child: MaterialApp(theme: AppTheme.light(), home: const VaultBackupScreen()),
@@ -154,7 +166,7 @@ void main() {
     await tester.tap(find.text('Create and share backup'));
     await settle(tester);
     final file = share.shared.single;
-    expect(file.name, matches(RegExp(r'^packurbag-documents-\d{8}\.pkbvault$')));
+    expect(file.name, matches(RegExp(r'^packurbag-vault-\d{4}-\d{2}-\d{2}\.pkbvault$')));
     final decoded = await tester.runAsync(
       () => decodeBackup(file.bytes, 'long enough pw', minIterations: 1000),
     );
@@ -162,6 +174,51 @@ void main() {
     expect(find.textContaining('Backup created with 1 document'), findsOneWidget);
     // The password fields are cleared afterwards.
     expect(tester.widget<TextFormField>(fields.at(0)).controller!.text, isEmpty);
+  });
+
+  Future<void> fillExport(WidgetTester tester) async {
+    repo.toExport = [const BackupDocument(id: 'd1', tripId: 't1', title: 'Passport')];
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'long enough pw');
+    await tester.enterText(fields.at(1), 'long enough pw');
+  }
+
+  testWidgets('save to this phone writes only the encrypted bytes', (tester) async {
+    await open(tester);
+    await fillExport(tester);
+    await tester.tap(find.text('Save to this phone'));
+    await settle(tester);
+    final file = saved.single;
+    expect(file.name, matches(RegExp(r'^packurbag-vault-\d{4}-\d{2}-\d{2}\.pkbvault$')));
+    expect(share.shared, isEmpty);
+    expect(String.fromCharCodes(file.bytes), isNot(contains('Passport')));
+    final decoded = await tester.runAsync(
+      () => decodeBackup(file.bytes, 'long enough pw', minIterations: 1000),
+    );
+    expect(decoded!.documents.single.title, 'Passport');
+    expect(find.textContaining('Backup saved with 1 document'), findsOneWidget);
+  });
+
+  testWidgets('closing the save dialog shows no error and keeps the form', (tester) async {
+    await open(tester);
+    await fillExport(tester);
+    saveCancelled = true;
+    await tester.tap(find.text('Save to this phone'));
+    await settle(tester);
+    expect(saved, isEmpty);
+    expect(find.textContaining('Backup saved'), findsNothing);
+    expect(find.textContaining("Couldn't"), findsNothing);
+    expect(tester.widget<TextFormField>(find.byType(TextFormField).at(0)).controller!.text,
+        'long enough pw');
+  });
+
+  testWidgets('a failed save shows the generic error', (tester) async {
+    await open(tester);
+    await fillExport(tester);
+    saveError = StateError('disk full');
+    await tester.tap(find.text('Save to this phone'));
+    await settle(tester);
+    expect(find.text("Couldn't create the backup. Please try again."), findsOneWidget);
   });
 
   testWidgets('restore previews counts, then imports without overwriting', (tester) async {

@@ -39,8 +39,24 @@ final backupFilePickerProvider = Provider<Future<Uint8List?> Function()>((ref) =
 final backupIterationsProvider = Provider<int>((ref) => defaultBackupIterations);
 final backupMinIterationsProvider = Provider<int>((ref) => minBackupIterations);
 
+/// Opens the system "create document" dialog and writes the already
+/// encrypted [bytes] where the user chooses. Returns false when the user
+/// closes the dialog without saving. Nothing is written to a temp file.
+Future<bool> _saveBackupFile(String fileName, Uint8List bytes) async {
+  final saved = await FilePicker.saveFile(
+    fileName: fileName,
+    bytes: bytes,
+    mimeType: backupMimeType,
+    dialogTitle: 'Save backup',
+  );
+  return saved != null;
+}
+
+final backupFileSaverProvider =
+    Provider<Future<bool> Function(String fileName, Uint8List bytes)>((ref) => _saveBackupFile);
+
 String backupFileName(DateTime now) =>
-    'packurbag-documents-${DateFormat('yyyyMMdd').format(now)}.$backupFileExtension';
+    'packurbag-vault-${DateFormat('yyyy-MM-dd').format(now)}.$backupFileExtension';
 
 /// "Weak", "Fair" or "Strong", a rough hint while typing.
 String passwordStrength(String password) {
@@ -106,7 +122,7 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
 
   String? get _userId => ref.read(authProvider).value?.id;
 
-  Future<void> _export() async {
+  Future<void> _export({required bool save}) async {
     final userId = _userId;
     if (userId == null || !_exportForm.currentState!.validate()) return;
     setState(() {
@@ -124,16 +140,23 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
         _exportPassword.text,
         iterations: ref.read(backupIterationsProvider),
       );
-      await ref.read(shareServiceProvider).shareBytes(
-            fileName: backupFileName(DateTime.now()),
-            bytes: file,
-            mimeType: backupMimeType,
-          );
+      final fileName = backupFileName(DateTime.now());
+      if (save) {
+        final saved = await ref.read(backupFileSaverProvider)(fileName, file);
+        // The user closed the system dialog: not an error, nothing to report.
+        if (!saved) return;
+      } else {
+        await ref.read(shareServiceProvider).shareBytes(
+              fileName: fileName,
+              bytes: file,
+              mimeType: backupMimeType,
+            );
+      }
       _exportPassword.clear();
       _exportConfirm.clear();
       final count = read.documents.length;
       setState(() => _exportMessage = [
-            'Backup created with $count ${count == 1 ? 'document' : 'documents'}. Keep the file and the password somewhere safe.',
+            'Backup ${save ? 'saved' : 'created'} with $count ${count == 1 ? 'document' : 'documents'}. Keep the file and the password somewhere safe.',
             if (read.skipped > 0) '${read.skipped} could not be read on this phone and were left out.',
           ].join(' '));
     } on BackupException catch (error) {
@@ -257,7 +280,7 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
                       children: [
                         Text(
                           'Save all your travel documents and their photos in one '
-                          'password-protected file. Keep it in your own storage or send it '
+                          'password-protected file. Save it to a folder on this phone or share it '
                           'to yourself; Packurbag never uploads it.',
                           style: AppTextStyles.body(color: AppTheme.textPrimary(context)),
                         ),
@@ -309,7 +332,13 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
                         PrimaryButton(
                           label: 'Create and share backup',
                           busy: _exporting,
-                          onPressed: _exporting ? null : _export,
+                          onPressed: _exporting ? null : () => _export(save: false),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _exporting ? null : () => _export(save: true),
+                          icon: const Icon(LucideIcons.save),
+                          label: const Text('Save to this phone'),
                         ),
                         if (_exporting) ...[
                           const SizedBox(height: 8),

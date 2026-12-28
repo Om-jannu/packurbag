@@ -137,7 +137,7 @@ class _RecapBody extends StatelessWidget {
           if (recap.unconverted.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
-              'Not included (no saved rate): ${(recap.unconverted.toList()..sort()).join(', ')}.',
+              'Rates unavailable, not included in the total: ${(recap.unconverted.toList()..sort()).join(', ')}. Shown separately below.',
               key: const Key('recapUnconverted'),
               style: AppTextStyles.caption(color: AppTheme.textMuted(context)),
             ),
@@ -198,10 +198,19 @@ class _CategoryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = AppTheme.accent(context);
-    final original = [
+    final fmt = NumberFormat('#,##0.##');
+    final convertedAny = category.byCurrency.keys.any((c) => !category.unconverted.contains(c));
+    // Every figure names its currency. The bar and the figure at the right are
+    // in the budget currency; the amounts as entered are listed underneath
+    // whenever they differ from it, with the currencies that could not be
+    // converted named as such.
+    final headline = convertedAny ? '${fmt.format(category.converted ?? 0)} $currency' : 'No rate';
+    final entered = [
       for (final entry in (category.byCurrency.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
-        '${NumberFormat('#,##0.##').format(entry.value)} ${entry.key}',
-    ].join(' + ');
+        '${fmt.format(entry.value)} ${entry.key}'
+            '${category.unconverted.contains(entry.key) ? ' (not converted, no saved rate)' : ''}',
+    ];
+    final onlyBudgetCurrency = category.byCurrency.length == 1 && category.byCurrency.containsKey(currency);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -215,9 +224,14 @@ class _CategoryBar extends StatelessWidget {
                   style: AppTextStyles.label(color: AppTheme.textPrimary(context), weight: FontWeight.w700),
                 ),
               ),
-              Text(original, style: AppTextStyles.caption(color: AppTheme.textMuted(context))),
+              Text(headline, style: AppTextStyles.caption(color: AppTheme.textMuted(context))),
             ],
           ),
+          if (!onlyBudgetCurrency)
+            Text(
+              entered.join(' + '),
+              style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.6)),
+            ),
           const SizedBox(height: 4),
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
