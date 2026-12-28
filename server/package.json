@@ -33,7 +33,7 @@
     "hono": "^4.13.23",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
-    "openai": "^6.49.0"
+    "openai": "^7.82.1"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
