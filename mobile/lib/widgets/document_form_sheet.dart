@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -166,8 +165,9 @@ class _DocumentFormSheetState extends ConsumerState<DocumentFormSheet> {
       final found = suggestExpiry(lines, todayDate(), dayFirst: dayFirst);
       setState(() => _suggestions = found);
     } on Object catch (error) {
-      // Silent for the user; never log what was read.
-      if (kDebugMode) debugPrint('Expiry scan failed: ${error.runtimeType}');
+      // Never log what was read, only the error type.
+      debugPrint('Expiry scan failed: ${error.runtimeType}');
+      if (mounted) SheetMessenger.show(context, "Couldn't read the text from this photo.");
     } finally {
       if (mounted) setState(() => _scanning = false);
     }

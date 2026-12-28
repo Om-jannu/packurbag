@@ -242,4 +242,14 @@ void main() {
     expect(find.text('Not set'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a failing recognizer says so and the form stays usable', (tester) async {
+    await open(tester, recognizer: _FakeRecognizer(const [], fails: true));
+    await addPhoto(tester);
+    expect(find.text("Couldn't read the text from this photo."), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'Passport');
+    await tester.tap(find.text('Save entry'));
+    await tester.pumpAndSettle();
+    expect(repo.added.single.title, 'Passport');
+  });
 }

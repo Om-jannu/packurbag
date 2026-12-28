@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -250,7 +249,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     try {
       lines = await ref.read(textRecognizerProvider).recognizeLines(photo.path);
     } on Object catch (error) {
-      if (kDebugMode) debugPrint('Receipt scan failed: ${error.runtimeType}');
+      debugPrint('Receipt scan failed: ${error.runtimeType}');
       if (mounted) {
         setState(() => _scanning = false);
         SheetMessenger.show(context, "Couldn't read this receipt. Fill in the details yourself.");
