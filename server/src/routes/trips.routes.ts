@@ -47,8 +47,12 @@ tripsRoutes.post("/", async (c) => {
         400
       );
     }
-    await Trip.create({ ...definedOnly(input), userId });
-    return c.json({ success: true, message: "Trip added successfully" }, 201);
+    const created = await Trip.create({ ...definedOnly(input), userId });
+    // data is additive: apps that only read success/message are unaffected.
+    return c.json(
+      { success: true, message: "Trip added successfully", data: { _id: created._id } },
+      201
+    );
   } catch (error) {
     console.error("Error adding trip:", error);
     return c.json({ success: false, message: "Error adding trip" }, 500);

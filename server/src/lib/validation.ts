@@ -151,6 +151,7 @@ export const LIMITS = {
   packingPerTrip: 300,
   expensesPerTrip: 500,
   packingItemsPerRequest: 100,
+  itineraryItemsPerRequest: 50,
 };
 
 export interface TripInput {
@@ -205,6 +206,14 @@ export function parseItineraryItem(body: Body, partial: boolean): ItineraryInput
     priority: ifPresent(body, "priority", () => requiredInteger(body, "priority", "Priority", 0, 4)),
     location: ifPresent(body, "location", () => optionalString(body, "location", "Location", 200) ?? ""),
   };
+}
+
+/** Validates one itinerary item that is an element of an array body. */
+export function parseItineraryElement(raw: unknown): ItineraryInput {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ValidationError("Each itinerary item must be an object");
+  }
+  return parseItineraryItem(raw as Body, false);
 }
 
 export interface PackingInput {

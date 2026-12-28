@@ -254,3 +254,80 @@ describe("limits and concurrency", () => {
     assert.ok(items.every((x: { packed: boolean }) => x.packed === true));
   });
 });
+
+describe("trip creation response and bulk itinerary", () => {
+  const item = (text: string) => ({ text, date: "2026-12-02T00:00:00.000Z" });
+
+  it("returns the new trip id when creating a trip", async () => {
+    const r = await call(owner, "POST", "/trips", minimalTrip("With id"));
+    assert.equal(r.status, 201);
+    assert.equal(r.json.success, true);
+    assert.equal(r.json.message, "Trip added successfully");
+    const stored = (await call(owner, "GET", "/trips")).json.data.find(
+      (x: { title: string }) => x.title === "With id"
+    );
+    assert.equal(r.json.data._id, stored._id);
+  });
+
+  it("adds an array of itinerary items", async () => {
+    const tripId = await createTrip(owner, "Bulk add");
+    const r = await call(owner, "POST", `/trips/${tripId}/itinerary`, [
+      item("a"),
+      { ...item("b"), location: "Fort", priority: 2 },
+      item("c"),
+    ]);
+    assert.equal(r.status, 201);
+    const items = (await call(owner, "GET", `/trips/${tripId}/itinerary`)).json.data;
+    assert.deepEqual(items.map((x: { text: string }) => x.text), ["a", "b", "c"]);
+    assert.equal(items[1].location, "Fort");
+    assert.ok(items.every((x: { dateOfCreation?: string }) => x.dateOfCreation));
+  });
+
+  it("still accepts a single object", async () => {
+    const tripId = await createTrip(owner, "Single add");
+    const r = await call(owner, "POST", `/trips/${tripId}/itinerary`, item("solo"));
+    assert.equal(r.status, 201);
+    assert.equal(r.json.message, "Itinerary item added");
+    assert.equal((await call(owner, "GET", `/trips/${tripId}/itinerary`)).json.data.length, 1);
+  });
+
+  it("rejects more than 50 items in one request and an empty array", async () => {
+    const tripId = await createTrip(owner, "Bulk too many");
+    const path = `/trips/${tripId}/itinerary`;
+    const tooMany = Array.from({ length: 51 }, (_, i) => item(`s${i}`));
+    assert.equal((await call(owner, "POST", path, tooMany)).status, 400);
+    assert.equal((await call(owner, "POST", path, [])).status, 400);
+    assert.equal((await call(owner, "GET", path)).json.data.length, 0);
+  });
+
+  it("adds nothing when one element is invalid", async () => {
+    const tripId = await createTrip(owner, "Bulk invalid");
+    const path = `/trips/${tripId}/itinerary`;
+    for (const bad of [{ text: "", date: "2026-12-02" }, "nope", null, [1]]) {
+      const r = await call(owner, "POST", path, [item("ok"), bad]);
+      assert.equal(r.status, 400);
+    }
+    assert.equal((await call(owner, "GET", path)).json.data.length, 0);
+  });
+
+  it("adds nothing when the batch would pass 200 items per trip", async () => {
+    const tripId = await createTrip(owner, "Bulk cap");
+    const path = `/trips/${tripId}/itinerary`;
+    for (let batch = 0; batch < 3; batch++) {
+      const items = Array.from({ length: 50 }, (_, i) => item(`b${batch}-${i}`));
+      assert.equal((await call(owner, "POST", path, items)).status, 201);
+    }
+    const nextFifty = Array.from({ length: 50 }, (_, i) => item(`c${i}`));
+    assert.equal((await call(owner, "POST", path, nextFifty)).status, 201);
+    const r = await call(owner, "POST", path, [item("one"), item("two")]);
+    assert.equal(r.status, 400);
+    assert.equal(r.json.message, "A trip can have up to 200 activities");
+    assert.equal((await call(owner, "GET", path)).json.data.length, 200);
+  });
+
+  it("doesn't let another user add items in bulk", async () => {
+    const tripId = await createTrip(owner, "Bulk owner only");
+    const r = await call(other, "POST", `/trips/${tripId}/itinerary`, [item("x")]);
+    assert.equal(r.status, 404);
+  });
+});

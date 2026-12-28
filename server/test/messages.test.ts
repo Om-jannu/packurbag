@@ -137,6 +137,155 @@ describe("reading", () => {
   });
 });
 
+describe("itinerary cards", () => {
+  const payload = () => ({
+    v: 1,
+    title: "Goa trip",
+    destination: "Goa",
+    startDate: "2026-12-01",
+    endDate: "2026-12-05T00:00:00.000Z",
+    items: [
+      { text: "Beach", date: "2026-12-02T00:00:00.000Z", location: "Baga", priority: 2 },
+      { text: "Fort", date: "2026-12-03" },
+    ],
+  });
+  const card = (from: TestUser, to: string, body: Record<string, unknown>) =>
+    t.request("POST", "/messages", {
+      token: from.accessToken,
+      body: { receiverId: to, text: "Goa trip\n- Beach", type: "itinerary", ...body },
+    });
+  let carol: TestUser;
+  let dave: TestUser;
+  before(async () => {
+    carol = await t.registerUser("carol");
+    dave = await t.registerUser("dave");
+    for (const u of [carol, dave]) {
+      await t.request("PUT", "/users/location", {
+        token: u.accessToken,
+        body: { lat: 19.07, lng: 72.87, isDiscoverable: true },
+      });
+    }
+  });
+
+  it("stores and returns an itinerary card with its text fallback", async () => {
+    const r = await card(carol, dave.id, { payload: payload() });
+    assert.equal(r.status, 201);
+    assert.equal(r.json.data.type, "itinerary");
+    assert.equal(r.json.data.text, "Goa trip\n- Beach");
+    const got = (await conversation(dave, carol.id)).json.data;
+    const msg = got[got.length - 1];
+    assert.equal(msg.type, "itinerary");
+    assert.deepEqual(msg.payload, {
+      v: 1,
+      title: "Goa trip",
+      destination: "Goa",
+      startDate: "2026-12-01",
+      endDate: "2026-12-05",
+      items: [
+        { text: "Beach", date: "2026-12-02", location: "Baga", priority: 2 },
+        { text: "Fort", date: "2026-12-03" },
+      ],
+    });
+  });
+
+  it("keeps plain messages free of type and payload", async () => {
+    const r = await send(carol, dave.id, "just text");
+    assert.equal(r.status, 201);
+    assert.equal(r.json.data.type, undefined);
+    assert.equal(r.json.data.payload, undefined);
+    const explicit = await card(carol, dave.id, { type: "text", text: "explicit text" });
+    assert.equal(explicit.status, 201);
+    assert.equal(explicit.json.data.type, undefined);
+    assert.equal(explicit.json.data.text, "explicit text");
+  });
+
+  it("drops unknown keys instead of storing them", async () => {
+    const p = { ...payload(), secret: "x", items: [{ text: "A", date: "2026-12-02", budget: 99, id: "z" }] };
+    const r = await card(carol, dave.id, { payload: { ...p, extra: { a: 1 } } });
+    assert.equal(r.status, 201);
+    const stored = await t.models.Message.findById(r.json.data._id).lean();
+    assert.deepEqual(Object.keys(stored!.payload as object).sort(), [
+      "destination",
+      "endDate",
+      "items",
+      "startDate",
+      "title",
+      "v",
+    ]);
+    assert.deepEqual((stored!.payload as { items: object[] }).items, [{ text: "A", date: "2026-12-02" }]);
+  });
+
+  it("rejects invalid payloads", async () => {
+    const bad: unknown[] = [
+      undefined,
+      null,
+      "text",
+      [],
+      { ...payload(), v: 2 },
+      { ...payload(), items: [] },
+      { ...payload(), items: Array.from({ length: 101 }, () => ({ text: "x", date: "2026-12-02" })) },
+      { ...payload(), items: [{ text: "x".repeat(501), date: "2026-12-02" }] },
+      { ...payload(), items: [{ text: "x", date: "banana" }] },
+      { ...payload(), items: [{ text: "x", date: "2026-12-02", priority: 9 }] },
+      { ...payload(), items: ["nope"] },
+      { ...payload(), title: "t".repeat(101) },
+      { ...payload(), startDate: "0001-01-01" },
+      { ...payload(), startDate: "2026-12-09", endDate: "2026-12-05" },
+    ];
+    for (const p of bad) {
+      const r = await card(carol, dave.id, { payload: p });
+      assert.equal(r.status, 400, JSON.stringify(p)?.slice(0, 80));
+    }
+  });
+
+  it("rejects an oversized payload", async () => {
+    const items = Array.from({ length: 100 }, () => ({
+      text: "x".repeat(500),
+      date: "2026-12-02",
+      location: "y".repeat(200),
+    }));
+    const r = await card(carol, dave.id, { payload: { ...payload(), items } });
+    assert.equal(r.status, 400);
+    assert.equal(r.json.message, "Itinerary is too large to share");
+  });
+
+  it("rejects a payload on a text message and unknown types", async () => {
+    assert.equal((await card(carol, dave.id, { type: "text", payload: payload() })).status, 400);
+    assert.equal((await send(carol, dave.id, "hi")).status, 201);
+    const noType = await t.request("POST", "/messages", {
+      token: carol.accessToken,
+      body: { receiverId: dave.id, text: "hi", payload: payload() },
+    });
+    assert.equal(noType.status, 400);
+    assert.equal((await card(carol, dave.id, { type: "video", payload: payload() })).status, 400);
+  });
+
+  it("still requires the text fallback and enforces its length", async () => {
+    assert.equal((await card(carol, dave.id, { text: "", payload: payload() })).status, 400);
+    assert.equal((await card(carol, dave.id, { text: "x".repeat(1001), payload: payload() })).status, 400);
+  });
+
+  it("refuses cards between blocked travelers", async () => {
+    const erin = await t.registerUser("erin");
+    const frank = await t.registerUser("frank");
+    for (const u of [erin, frank]) {
+      await t.request("PUT", "/users/location", {
+        token: u.accessToken,
+        body: { lat: 19.07, lng: 72.87, isDiscoverable: true },
+      });
+    }
+    const block = await t.request("POST", "/users/blocks", {
+      token: frank.accessToken,
+      body: { userId: erin.id },
+    });
+    assert.ok(block.status < 300, `block returned ${block.status}`);
+    const r = await card(erin, frank.id, { payload: payload() });
+    assert.equal(r.status, 403);
+    const back = await card(frank, erin.id, { payload: payload() });
+    assert.equal(back.status, 403);
+    assert.equal(await t.models.Message.countDocuments({ senderId: erin.id }), 0);
+  });
+});
 describe("rate limit", () => {
   it("lets a fresh sender send 60 messages and refuses the 61st with Retry-After", async () => {
     const sender = await t.registerUser("chatty");

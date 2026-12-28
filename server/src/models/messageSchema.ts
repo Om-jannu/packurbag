@@ -11,6 +11,9 @@ export interface MessageDocument extends Document {
   senderId: Types.ObjectId;
   receiverId: Types.ObjectId;
   text: string;
+  // Absent on messages sent before 1.4.0; those are plain text.
+  type?: "text" | "itinerary";
+  payload?: unknown;
   createdAt: Date;
 }
 
@@ -31,6 +34,15 @@ const messageSchema = new Schema<MessageDocument>({
   text: {
     type: String,
     required: true,
+  },
+  // Only set for structured messages. Plain messages store neither field, so
+  // they look exactly like they always did.
+  type: {
+    type: String,
+    enum: ["text", "itinerary"],
+  },
+  payload: {
+    type: Schema.Types.Mixed,
   },
   createdAt: {
     type: Date,

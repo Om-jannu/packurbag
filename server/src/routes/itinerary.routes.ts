@@ -7,9 +7,11 @@ import type { AppEnv } from "../types/hono";
 import {
   definedOnly,
   LIMITS,
+  parseItineraryElement,
   parseItineraryItem,
   readJson,
   requiredBoolean,
+  ValidationError,
 } from "../lib/validation";
 export const itineraryRoutes = new Hono<AppEnv>();
 itineraryRoutes.use("*", requireAuth, prepareTrips);
@@ -31,16 +33,28 @@ itineraryRoutes.get("/:tripId/itinerary", async (c) => {
     return c.json({ success: false, message: "Error fetching itinerary" }, 500);
   }
 });
+// Accepts one item (as before) or an array of items (used when saving a
+// shared itinerary as a trip).
 itineraryRoutes.post("/:tripId/itinerary", async (c) => {
-  const input = definedOnly(parseItineraryItem(await readJson(c), false));
+  const body = await readJson<unknown>(c, { allowArray: true });
+  const rawItems = Array.isArray(body) ? body : [body];
+  if (rawItems.length === 0) {
+    throw new ValidationError("Add at least one activity");
+  }
+  if (rawItems.length > LIMITS.itineraryItemsPerRequest) {
+    throw new ValidationError(`Add at most ${LIMITS.itineraryItemsPerRequest} activities at once`);
+  }
+  const items = rawItems.map((raw) => definedOnly(parseItineraryElement(raw)));
   const filter = tripFilter(c);
   if (!filter) return tripNotFound(c);
   try {
-    // Only matches while the trip has fewer than the limit (no item at the
-    // last allowed index yet), so the check and the push can't race.
+    // Only matches while the whole batch still fits under the limit (no
+    // item yet at index limit - batch size), so the check and the push
+    // can't race.
+    const now = new Date();
     const { matchedCount } = await Trip.updateOne(
-      { ...filter, [`itinerary.${LIMITS.itineraryPerTrip - 1}`]: { $exists: false } },
-      { $push: { itinerary: { ...input, dateOfCreation: new Date() } } }
+      { ...filter, [`itinerary.${LIMITS.itineraryPerTrip - items.length}`]: { $exists: false } },
+      { $push: { itinerary: { $each: items.map((item) => ({ ...item, dateOfCreation: now })) } } }
     );
     if (matchedCount === 0) {
       if (!(await Trip.exists(filter))) return tripNotFound(c);
@@ -55,6 +69,7 @@ itineraryRoutes.post("/:tripId/itinerary", async (c) => {
     return c.json({ success: false, message: "Error adding itinerary item" }, 500);
   }
 });
+
 itineraryRoutes.put("/:tripId/itinerary/:itemId", async (c) => {
   // Only text/date/priority/location can change here; `completed` has its
   // own route and dateOfCreation never changes.
