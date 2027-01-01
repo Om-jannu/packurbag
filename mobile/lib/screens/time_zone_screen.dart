@@ -12,6 +12,7 @@ import '../providers/repository_providers.dart';
 import '../providers/time_zone_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils/jet_lag.dart';
+import '../utils/local_time_zone.dart';
 import '../utils/time_zones.dart';
 import '../widgets/sub_screen_header.dart';
 
@@ -31,6 +32,7 @@ class _TimeZoneScreenState extends ConsumerState<TimeZoneScreen> {
   Timer? _ticker;
   bool _loaded = false;
   String? _homeName;
+  LocalTimeZoneSource? _homeSource;
   String? _destinationName;
   bool _destinationGuessed = false;
   late DateTime _now;
@@ -54,7 +56,7 @@ class _TimeZoneScreenState extends ConsumerState<TimeZoneScreen> {
 
   Future<void> _load() async {
     final userId = (await ref.read(authProvider.future))?.id;
-    final home = await ref.read(localTimeZoneNameProvider)();
+    final homeZone = await ref.read(localTimeZoneProvider)();
     String? saved;
     if (userId != null) {
       saved = await ref.read(tripZoneRepositoryProvider).load(userId: userId, tripId: widget.trip.id);
@@ -62,7 +64,8 @@ class _TimeZoneScreenState extends ConsumerState<TimeZoneScreen> {
     final guessed = saved == null ? lookupZone(widget.trip.destination) : null;
     if (!mounted) return;
     setState(() {
-      _homeName = home != null && locationOrNull(home) != null ? home : null;
+      _homeName = homeZone.name;
+      _homeSource = homeZone.source;
       _destinationName = saved ?? guessed;
       _destinationGuessed = saved == null && guessed != null;
       _loaded = true;
@@ -91,7 +94,9 @@ class _TimeZoneScreenState extends ConsumerState<TimeZoneScreen> {
   @override
   Widget build(BuildContext context) {
     final muted = AppTextStyles.caption(color: AppTheme.textMuted(context));
-    final homeUnknown = _loaded && _homeName == null;
+    final homeSource = _homeSource;
+    final homeUnknown = _loaded && homeSource == LocalTimeZoneSource.utc;
+    final homeGuessed = _loaded && homeSource == LocalTimeZoneSource.offsetGuess;
     final home = locationOrNull(_homeName ?? 'UTC') ?? tz.UTC;
     final destinationName = _destinationName;
     final destination = destinationName == null ? null : locationOrNull(destinationName);
@@ -106,6 +111,16 @@ class _TimeZoneScreenState extends ConsumerState<TimeZoneScreen> {
                   : ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
+                        if (homeGuessed) ...[
+                          Text(
+                            "This phone's time zone name could not be read. $_homeName was picked "
+                            'because it has the same time offset as your phone. The clock is right; '
+                            'the city may differ.',
+                            key: const Key('homeGuessed'),
+                            style: muted,
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                         if (homeUnknown) ...[
                           Text(
                             "This phone's time zone could not be read, so UTC is used as home.",

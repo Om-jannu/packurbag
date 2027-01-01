@@ -1,12 +1,14 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/data/latest_10y.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../data/repositories/check_in_repository.dart';
 import '../models/travel_document.dart';
+import '../providers/time_zone_providers.dart';
+import '../utils/local_time_zone.dart';
+import '../utils/time_zones.dart';
 import '../utils.dart';
 
 // Local reminders only: everything is scheduled on the phone and nothing is
@@ -422,20 +424,18 @@ class NotificationService {
     NotificationBackend? backend,
     CheckInRepository? checkIns,
     tz.TZDateTime Function()? now,
-    Future<String> Function()? localTimeZone,
+    Future<String?> Function()? localTimeZone,
     bool? supported,
   })  : _backend = backend ?? PluginNotificationBackend(),
         _checkIns = checkIns ?? CheckInRepository(),
         _now = now,
-        _localTimeZone = localTimeZone ?? _platformTimeZone,
+        _localTimeZone = localTimeZone ?? readPluginTimeZoneName,
         _supported = supported ?? (!kIsWeb && Platform.isAndroid);
 
-  static Future<String> _platformTimeZone() async =>
-      (await FlutterTimezone.getLocalTimezone()).identifier;
 
   final NotificationBackend _backend;
   final CheckInRepository _checkIns;
-  final Future<String> Function() _localTimeZone;
+  final Future<String?> Function() _localTimeZone;
   final tz.TZDateTime Function()? _now;
   final bool _supported;
   Future<void>? _init;
@@ -456,11 +456,14 @@ class NotificationService {
   Future<void> _initialize() async {
     try {
       tzdata.initializeTimeZones();
-      try {
-        tz.setLocalLocation(tz.getLocation(await _localTimeZone()));
-      } on Object {
-        tz.setLocalLocation(tz.UTC);
-      }
+      // Same lookup and fallback chain as the time zone screen. Reminders at
+      // a fixed local hour use this zone.
+      final zone = await resolveLocalTimeZone(
+        readPlugin: _localTimeZone,
+        now: _now,
+        regionCode: deviceRegionCode(),
+      );
+      tz.setLocalLocation(locationOrNull(zone.name) ?? tz.UTC);
       await _backend.initialize(onTap: _handleTap);
     } on Object catch (error) {
       _init = null;

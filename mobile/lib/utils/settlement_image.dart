@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../data/split_models.dart';
+import 'share_name.dart';
 import '../models/trip.dart';
 import 'split_settlement.dart';
 
@@ -78,7 +79,7 @@ class SettlementCard {
     String? youName,
   }) {
     final currency = summary.currency;
-    String who(SplitPerson p) => p.isYou ? (youName ?? youPersonName) : p.name;
+    String who(SplitPerson p) => p.isYou ? (youName ?? shareFallbackName) : p.name;
 
     final notes = <SettlementRow>[
       if (summary.missingRates.isNotEmpty)

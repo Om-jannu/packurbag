@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../data/split_models.dart';
+import 'share_name.dart';
 import '../models/trip.dart';
 import '../utils.dart';
 import 'itinerary_pdf.dart';
@@ -95,7 +96,7 @@ ExpenseStory computeStory(
   TripSplit? split,
   SplitSummary? summary,
   Map<String, double>? usdRates,
-  String youName = youPersonName,
+  String youName = shareFallbackName,
 }) {
   final rates = usdRates ?? const <String, double>{};
   final recap = computeRecap(trip, usdRates: rates);

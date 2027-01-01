@@ -394,4 +394,54 @@ void main() {
       expect(summary.transfers.length, lessThanOrEqualTo(30));
     });
   });
+
+  group('settle-up line order', () {
+    // You paid nothing; Asha paid 100 and Ravi paid 30, all shared by You, Asha and Ravi
+    // unequally so that the greedy pairing depends on the amounts.
+    TripSplit split({List<Settlement> settlements = const []}) => TripSplit(
+          people: const [SplitPerson.you, _asha, _ravi],
+          splits: {
+            'e1': _s('e1', 'a', {'you': 1, 'a': 1}),
+            'e2': _s('e2', 'r', {'you': 1, 'r': 1}),
+          },
+          settlements: settlements,
+        );
+
+    List<String> order(SplitSummary s) => [for (final t in s.transfers) '${t.from.id}>${t.to.id}'];
+
+    test('lines are ordered by who pays, then who receives, not by amount', () {
+      final summary = computeSettlement(trip: _trip([_e('e1', 100), _e('e2', 30)]), split: split(), usdRates: const {});
+      // You owe Asha 50 and Ravi 15: the larger line first or last must not matter.
+      expect(order(summary), ['you>a', 'you>r']);
+    });
+
+    test('a partial payment on the larger line does not move any line', () {
+      final before = computeSettlement(trip: _trip([_e('e1', 100), _e('e2', 30)]), split: split(), usdRates: const {});
+      // After paying Asha 40, Asha is owed 10 and Ravi 15, so Ravi is now the larger line.
+      final after = computeSettlement(
+        trip: _trip([_e('e1', 100), _e('e2', 30)]),
+        split: split(settlements: [
+          Settlement(id: 's1', fromId: 'you', toId: 'a', amountMinor: 4000, currency: 'INR', date: DateTime.utc(2030, 1, 3)),
+        ]),
+        usdRates: const {},
+      );
+      expect(order(after), order(before));
+      expect(after.transfers.map((t) => t.amount), [10.0, 15.0]);
+    });
+
+    test('the order is the same for the same people however the amounts fall', () {
+      for (final paid in [0, 1000, 4999, 5000]) {
+        final summary = computeSettlement(
+          trip: _trip([_e('e1', 100), _e('e2', 30)]),
+          split: split(settlements: [
+            if (paid > 0)
+              Settlement(id: 's', fromId: 'you', toId: 'a', amountMinor: paid, currency: 'INR', date: DateTime.utc(2030, 1, 3)),
+          ]),
+          usdRates: const {},
+        );
+        final ids = order(summary);
+        expect(ids, [...ids]..sort(), reason: 'paid $paid');
+      }
+    });
+  });
 }

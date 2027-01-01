@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../data/split_models.dart';
+import 'share_name.dart';
 import '../models/trip.dart';
 import 'split_settlement.dart';
 import 'upi_id.dart';
@@ -50,9 +51,9 @@ String _tripLabel(Trip trip) {
 }
 
 /// "Asha pays Ravi INR 1,250". [youName] replaces "You" because other people
-/// read the text.
+/// read the text; without it the user is "Me".
 String transferShareLine(Transfer t, String currency, {String? youName}) {
-  String who(SplitPerson p) => p.isYou ? (youName ?? 'You') : p.name;
+  String who(SplitPerson p) => p.isYou ? (youName ?? shareFallbackName) : p.name;
   return '${who(t.from)} pays ${who(t.to)} $currency ${formatShareAmount(t.amount)}';
 }
 
@@ -67,7 +68,7 @@ String? upiLinkForTransfer(
   if (!t.to.isYou) return null;
   return buildUpiLink(
     upiId: upiId,
-    payeeName: youName,
+    payeeName: youName == shareFallbackName ? null : youName,
     amount: t.amount,
     currency: currency,
     note: _tripLabel(trip),
@@ -98,7 +99,7 @@ String splitSummaryText({
   String? youName,
 }) {
   final currency = summary.currency;
-  String who(SplitPerson p) => p.isYou ? (youName ?? 'You') : p.name;
+  String who(SplitPerson p) => p.isYou ? (youName ?? shareFallbackName) : p.name;
   final buffer = StringBuffer()
     ..writeln('${_tripLabel(trip)}: who paid what and who owes whom')
     ..writeln('Amounts in $currency');

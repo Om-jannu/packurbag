@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../data/repositories/currency_repository.dart';
-import '../data/split_models.dart';
+import '../utils/share_name.dart';
 import '../models/trip.dart';
 import '../providers/auth_provider.dart';
 import '../providers/repository_providers.dart';
@@ -67,7 +67,7 @@ class _TripRecapScreenState extends ConsumerState<TripRecapScreen> {
                     split: split,
                     summary: summary,
                     usdRates: rates,
-                    youName: ref.watch(authProvider).value?.username ?? youPersonName,
+                    youName: shareNameFor(ref.watch(authProvider).value),
                   );
                   return _RecapBody(trip: trip, recap: recap, ratesAt: snapshot.data?.timestamp, story: story);
                 },

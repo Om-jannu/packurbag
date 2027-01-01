@@ -53,7 +53,7 @@ void main() {
 
   /// Asha paid 100, shared by You and Asha (You owe Asha 50); Ravi paid 30
   /// shared by Ravi and You (You owe Ravi 15).
-  Future<void> open(WidgetTester tester, {String currency = 'INR', String? ashaUpi}) async {
+  Future<void> open(WidgetTester tester, {String currency = 'INR', String? ashaUpi, bool viaPush = false}) async {
     setUpStorage(secure: storedTokens());
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
@@ -112,10 +112,29 @@ void main() {
             return launchResult;
           })),
         ],
-        child: MaterialApp(theme: AppTheme.light(), home: TripSplitScreen(trip: trip)),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: viaPush
+              ? Builder(
+                  builder: (context) => Scaffold(
+                    body: TextButton(
+                      key: const Key('goSplit'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => TripSplitScreen(trip: trip)),
+                      ),
+                      child: const Text('Go'),
+                    ),
+                  ),
+                )
+              : TripSplitScreen(trip: trip),
+        ),
       ),
     );
     await tester.pumpAndSettle();
+    if (viaPush) {
+      await tester.tap(find.byKey(const Key('goSplit')));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<TripSplit> saved() => SplitRepository().load(userId: 'u1', tripId: 't1');
@@ -150,6 +169,90 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You owe Asha 50.00 INR'), findsOneWidget);
     expect((await saved()).settlements, isEmpty);
+  });
+
+  testWidgets('the Payment recorded bar times out, can be swiped, and is not persistent', (tester) async {
+    await open(tester);
+    await tapKey(tester, Key('markPaid_${youPersonId}_$ashaId'));
+    await tapKey(tester, const Key('paySave'));
+    final bar = tester.widget<SnackBar>(find.byType(SnackBar));
+    expect(bar.persist, isFalse);
+    expect(bar.duration, const Duration(seconds: 6));
+    expect(bar.dismissDirection, DismissDirection.horizontal);
+    expect(find.text('Payment recorded'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Payment recorded'), findsNothing);
+  });
+
+  testWidgets('the Payment recorded bar can be swiped away', (tester) async {
+    await open(tester);
+    await tapKey(tester, Key('markPaid_${youPersonId}_$ashaId'));
+    await tapKey(tester, const Key('paySave'));
+    await tester.drag(find.text('Payment recorded'), const Offset(600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Payment recorded'), findsNothing);
+  });
+
+  testWidgets('a new bar replaces the old one instead of queueing behind it', (tester) async {
+    await open(tester);
+    await tapKey(tester, Key('markPaid_${youPersonId}_$ashaId'));
+    await tester.enterText(find.byKey(const Key('payAmount')), '10');
+    await tapKey(tester, const Key('paySave'));
+    await tapKey(tester, Key('markPaid_${youPersonId}_$ashaId'));
+    await tester.enterText(find.byKey(const Key('payAmount')), '5');
+    await tapKey(tester, const Key('paySave'));
+    expect(find.text('Payment recorded'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Payment recorded'), findsNothing);
+  });
+
+  testWidgets('deleting the payment clears its Payment recorded bar', (tester) async {
+    await open(tester);
+    await tapKey(tester, Key('markPaid_${youPersonId}_$ashaId'));
+    await tapKey(tester, const Key('paySave'));
+    expect(find.text('Payment recorded'), findsOneWidget);
+    final id = (await saved()).settlements.single.id;
+    await tapKey(tester, Key('deleteSettlement_$id'));
+    await tester.tap(find.byKey(const Key('confirmDeleteSettlement')));
+    await tester.pumpAndSettle();
+    expect(find.text('Payment recorded'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('Undo closes the bar', (tester) async {
+    await open(tester);
+    await tapKey(tester, Key('markPaid_${youPersonId}_$ashaId'));
+    await tapKey(tester, const Key('paySave'));
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Payment recorded'), findsNothing);
+  });
+
+  testWidgets('leaving the split screen clears the Payment recorded bar', (tester) async {
+    await open(tester, viaPush: true);
+    await tapKey(tester, Key('markPaid_${youPersonId}_$ashaId'));
+    await tapKey(tester, const Key('paySave'));
+    expect(find.text('Payment recorded'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Go'), findsOneWidget);
+    expect(find.text('Payment recorded'), findsNothing);
+  });
+
+  testWidgets('a partial payment on the larger line keeps the lines in the same order', (tester) async {
+    await open(tester);
+    double y(Key k) => tester.getTopLeft(find.byKey(k)).dy;
+    final asha = Key('transfer_${youPersonId}_$ashaId');
+    final ravi = Key('transfer_${youPersonId}_$raviId');
+    expect(y(asha), lessThan(y(ravi)));
+    await tapKey(tester, Key('markPaid_${youPersonId}_$ashaId'));
+    await tester.enterText(find.byKey(const Key('payAmount')), '40');
+    await tapKey(tester, const Key('paySave'));
+    expect(find.text('You owe Asha 10.00 INR'), findsOneWidget);
+    expect(find.text('You owe Ravi 15.00 INR'), findsOneWidget);
+    expect(y(asha), lessThan(y(ravi)));
   });
 
   testWidgets('deleting a record asks first and brings the line back', (tester) async {

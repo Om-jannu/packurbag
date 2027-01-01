@@ -579,20 +579,47 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                 ),
                 const SizedBox(height: 12),
               ],
-              FilledButton(
-                onPressed: _isSubmitting ? null : _submit,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isEditing ? 'Save changes' : 'Add expense'),
-              ),
+              if (_splitDraft != null)
+                ListenableBuilder(
+                  listenable: Listenable.merge([_splitDraft!, _amountController]),
+                  builder: (context, _) {
+                    final problem = _splitDraft!.validate(total: parseAmount(_amountController.text));
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (problem != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              problem,
+                              key: const Key('splitProblem'),
+                              style: AppTextStyles.caption(color: Theme.of(context).colorScheme.error),
+                            ),
+                          ),
+                        _submitButton(enabled: problem == null),
+                      ],
+                    );
+                  },
+                )
+              else
+                _submitButton(enabled: true),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _submitButton({required bool enabled}) {
+    return FilledButton(
+      onPressed: _isSubmitting || !enabled ? null : _submit,
+      child: _isSubmitting
+          ? const SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Text(_isEditing ? 'Save changes' : 'Add expense'),
     );
   }
 }

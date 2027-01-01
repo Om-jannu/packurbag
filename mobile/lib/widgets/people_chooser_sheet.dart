@@ -3,14 +3,21 @@ import '../data/split_models.dart';
 import '../theme/app_theme.dart';
 import 'expense_split_section.dart';
 
-Future<T?> _showSheet<T>(BuildContext context, WidgetBuilder builder) {
-  return showModalBottomSheet<T>(
+/// Opens a bottom sheet over the expense form with no field focused. Closing a
+/// route gives focus back to the field that had it, which reopened the
+/// keyboard behind the chooser. The form's fields are left unfocused before
+/// the sheet opens and again once it has closed, so nothing is focused after.
+Future<T?> _showSheet<T>(BuildContext context, WidgetBuilder builder) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  final result = await showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     builder: builder,
   );
+  FocusManager.instance.primaryFocus?.unfocus();
+  return result;
 }
 
 /// Opens the searchable "Split with" sheet for [draft]. Done applies the
@@ -309,6 +316,7 @@ class _PeopleChooserSheetState extends State<PeopleChooserSheet> {
     final primary = AppTheme.textPrimary(context);
     final muted = AppTheme.textMuted(context, opacity: 0.6);
     final total = _draft.people.length;
+    final searching = _search.text.trim().isNotEmpty;
     final result = _result;
     final chips = _draft.people.where((p) => _selected.contains(p.id)).toList();
     final status = _except
@@ -369,7 +377,7 @@ class _PeopleChooserSheetState extends State<PeopleChooserSheet> {
                     _selected.add(p.id);
                   }
                 }),
-                child: const Text('Select all'),
+                child: Text(searching ? 'Select shown' : 'Select all'),
               ),
               TextButton(
                 key: const Key('clearAll'),
@@ -382,7 +390,7 @@ class _PeopleChooserSheetState extends State<PeopleChooserSheet> {
                     }
                   }
                 }),
-                child: const Text('Clear'),
+                child: Text(searching ? 'Clear shown' : 'Clear'),
               ),
             ],
           ),
@@ -502,6 +510,8 @@ class _CustomShareSheet extends StatelessWidget {
           listenable: draft,
           builder: (context, _) {
             final people = payers ? draft.people : draft.people.where((p) => draft.chosen.contains(p.id)).toList();
+            // Done is blocked until the numbers add up, with the reason shown.
+            final problem = payers ? draft.payersProblem(total: amount()) : draft.sharesProblem(total: amount());
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -547,11 +557,20 @@ class _CustomShareSheet extends StatelessWidget {
                           ),
                   ),
                 ),
+                if (problem != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Text(
+                      problem,
+                      key: const Key('customProblem'),
+                      style: AppTextStyles.caption(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: FilledButton(
                     key: const Key('customDone'),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: problem == null ? () => Navigator.pop(context) : null,
                     child: const Text('Done'),
                   ),
                 ),

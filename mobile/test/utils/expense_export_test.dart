@@ -36,7 +36,7 @@ void main() {
     final row = out.expenses[2];
     expect(row[0], '2026-03-03');
     expect(cell(row[3]), '1000.00');
-    expect(row.sublist(5).map(cell), ['Asha', 'Equal', 'You 333.34; Asha 333.33; Ravi 333.33']);
+    expect(row.sublist(5).map(cell), ['Asha', 'Equal', 'Me 333.34; Asha 333.33; Ravi 333.33']);
     expect(out.expenses[1].sublist(5).map(cell), ['', 'Not split', '']);
   });
 
@@ -64,9 +64,9 @@ void main() {
       trip: tripOf([exp('e1', 'A', 1000, 1), exp('e2', 'B', 100, 2), exp('e3', 'C', 90, 3)]),
       split: split,
     );
-    expect(out.expenses[1].sublist(5).map(cell), ['Asha 600.00; You 400.00', 'Percent', 'You 500.00; Asha 500.00']);
-    expect(out.expenses[2].sublist(5).map(cell), ['You', 'Exact amounts', 'You 30.00; Asha 70.00']);
-    expect(out.expenses[3].sublist(5).map(cell), ['You', 'Shares', 'You 60.00; Asha 30.00']);
+    expect(out.expenses[1].sublist(5).map(cell), ['Asha 600.00; Me 400.00', 'Percent', 'Me 500.00; Asha 500.00']);
+    expect(out.expenses[2].sublist(5).map(cell), ['Me', 'Exact amounts', 'Me 30.00; Asha 70.00']);
+    expect(out.expenses[3].sublist(5).map(cell), ['Me', 'Shares', 'Me 60.00; Asha 30.00']);
   });
 
   test('a removed person keeps their name and youName replaces You', () {
@@ -99,8 +99,8 @@ void main() {
     );
     final out = buildExpenseExport(trip: tripOf([]), split: split);
     expect(out.payments.first, paymentsHeader);
-    expect(out.payments[1].map(cell), ['2026-03-02', 'You', 'Asha', '10.00', 'INR', 'Marked by you after paying with UPI', '']);
-    expect(out.payments[2].map(cell), ['2026-03-04', 'Asha', 'You', '25.00', 'INR', 'Recorded by you', 'cash']);
+    expect(out.payments[1].map(cell), ['2026-03-02', 'Me', 'Asha', '10.00', 'INR', 'Marked by you after paying with UPI', '']);
+    expect(out.payments[2].map(cell), ['2026-03-04', 'Asha', 'Me', '25.00', 'INR', 'Recorded by you', 'cash']);
   });
 
   test('exports never contain UPI ids', () {

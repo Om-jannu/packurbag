@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../components/action_snack_bar.dart';
 import '../data/split_models.dart';
 import '../models/trip.dart';
 import '../providers/auth_provider.dart';
@@ -14,6 +15,7 @@ import '../providers/split_request_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils/settlement_actions.dart';
+import '../utils/share_name.dart';
 import '../utils/split_settlement.dart';
 import '../utils/split_share.dart';
 import '../utils/upi_pay_flow.dart';
@@ -41,8 +43,19 @@ class _TripSplitScreenState extends ConsumerState<TripSplitScreen> {
   String? _upiError;
   bool _upiLoaded = false;
 
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
   @override
   void dispose() {
+    // "Payment recorded / Undo" and "Request sent" belong to this screen. The
+    // app's messenger would otherwise carry them onto the next screen.
+    _messenger?.clearSnackBars();
     _name.dispose();
     _upi.dispose();
     super.dispose();
@@ -332,7 +345,7 @@ class _SettleUpCard extends ConsumerWidget {
     final primary = AppTheme.textPrimary(context);
     final rates = ref.watch(usdRatesProvider);
     final user = ref.watch(authProvider).value;
-    final youName = user?.username;
+    final youName = shareNameFor(user);
     final upiId = user == null ? null : ref.watch(splitUpiIdProvider(user.id)).value;
 
     Widget header(String text) => Text(text, style: AppTextStyles.sectionTitle(color: primary));
@@ -478,13 +491,12 @@ class _SettleUpCard extends ConsumerWidget {
                                   currency: summary.currency,
                                 );
                                 if (sent == null || !context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                  content: Text('Request sent to ${sent.travelerName}'),
-                                  action: SnackBarAction(
-                                    label: 'View requests',
-                                    onPressed: () => context.push('/split-requests'),
-                                  ),
-                                ));
+                                showActionSnackBar(
+                                  ScaffoldMessenger.of(context),
+                                  message: 'Request sent to ${sent.travelerName}',
+                                  actionLabel: 'View requests',
+                                  onAction: () => context.push('/split-requests'),
+                                );
                               },
                               child: const Text('Send request'),
                             ),
@@ -604,6 +616,7 @@ class _LedgerCard extends ConsumerWidget {
   Future<void> _delete(BuildContext context, WidgetRef ref, Settlement x) async {
     final userId = ref.read(authProvider).value?.id;
     if (userId == null) return;
+    final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -620,6 +633,8 @@ class _LedgerCard extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
+    // An earlier "Payment recorded / Undo" bar would point at a record that is gone.
+    messenger.clearSnackBars();
     await ref.read(splitRepositoryProvider).removeSettlement(userId: userId, tripId: trip.id, settlementId: x.id);
     ref.invalidate(tripSplitProvider((userId: userId, tripId: trip.id)));
   }
