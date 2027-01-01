@@ -16,7 +16,7 @@ const steps = [
   },
   {
     title: "Open Packurbag",
-    body: "Create an account and start a trip. You can switch Allow from this source back off in Settings once it is installed.",
+    body: "Create an account and start a trip. You can switch Allow from this source back off in Settings once it is installed. Later, the app tells you when a newer version is out. If you allow installs from Packurbag, it can download the update, check its checksum and signature, and hand it to Android, which asks you to confirm. Nothing installs by itself.",
   },
 ];
 
@@ -43,8 +43,8 @@ export default function InstallGuide() {
             Download for Android
           </a>
           <p className="mt-5 max-w-[44ch] text-sm leading-relaxed text-ink-soft">
-            The download is the 64-bit ARM build, which fits almost every
-            Android phone from the last eight years or so. An older 32-bit phone
+            The download is the 64-bit ARM build (about 19 MB in 1.7.0), which
+            fits almost every Android phone from the last eight years or so. An older 32-bit phone
             needs <code className="font-semibold">packurbag-armeabi-v7a.apk</code> from the{" "}
             <a
               href={RELEASES_URL}

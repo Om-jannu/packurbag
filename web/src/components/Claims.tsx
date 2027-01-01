@@ -1,4 +1,5 @@
 import { Check, CloudOff, FileText, KeyRound, Lock, Smartphone, Wifi } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { SPONSOR_URL } from "@/lib/links";
 
@@ -121,17 +122,67 @@ export default function Claims() {
             <Tick>Encrypted with AES-256. The key sits in Android&apos;s Keystore.</Tick>
             <Tick>Left out of Android backups and phone-to-phone transfer.</Tick>
             <Tick>Receipt photos you attach to expenses are encrypted the same way.</Tick>
+            <Tick>
+              Add an expiry date and get a reminder at 9:00. It shows only the
+              title and the date.
+            </Tick>
+            <Tick>
+              Back up to one password-protected file that you keep yourself, and
+              restore it on this or another phone. It is not uploaded, and there
+              is no way to open it without the password.
+            </Tick>
           </ul>
           <p className="mt-5 max-w-[56ch] text-base leading-relaxed text-ink-soft">
-            The trade-off: with no copy anywhere else, a lost or wiped phone
-            takes the vault with it. Keep your originals.
+            The trade-off: there is no copy on our side. If you lose or wipe the
+            phone and have no backup file, the vault goes with it. Keep your
+            originals.
+          </p>
+        </Row>
+        <Row
+          id="onphone-title"
+          title="Stays on your phone."
+          lead="Reading and splitting happen on the device. A few features do send text out, and each one says so."
+        >
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="rounded-2xl border-2 border-teal bg-white p-6">
+              <h3 className="flex items-center gap-2 text-lg font-extrabold text-teal-dark">
+                <Smartphone size={20} aria-hidden="true" /> Only on your phone
+              </h3>
+              <ul className="mt-4 space-y-3 text-base text-ink">
+                <li>Documents and receipt photos</li>
+                <li>Reading receipts, UPI screenshots and expiry dates</li>
+                <li>Your split, recorded payments and friends&apos; UPI IDs</li>
+                <li>Emergency card and lost-phone card</li>
+              </ul>
+            </div>
+            <div className="rounded-2xl border-2 border-dashed border-ink-soft/50 p-6">
+              <h3 className="flex items-center gap-2 text-lg font-extrabold text-teal-dark">
+                <Wifi size={20} aria-hidden="true" /> Sent when you use it
+              </h3>
+              <ul className="mt-4 space-y-3 text-base text-ink">
+                <li>
+                  AI assistant, AI trip planner and booking import: the text you
+                  enter goes to our server and the AI provider. Opt-in
+                </li>
+                <li>Translator text</li>
+                <li>Chat messages and requests to nearby travelers</li>
+                <li>A once-a-day check with GitHub for a newer version</li>
+              </ul>
+            </div>
+          </div>
+          <p className="mt-5 max-w-[56ch] text-base leading-relaxed text-ink-soft">
+            The{" "}
+            <Link href="/privacy" className="font-bold text-teal underline underline-offset-4 hover:text-teal-dark">
+              privacy page
+            </Link>{" "}
+            has the full list.
           </p>
         </Row>
 
         <Row
           id="offline-title"
           title="Offline, with the limits stated."
-          lead="Some of the app works with no signal. The parts that need the internet are listed here, so nothing surprises you at the airport."
+          lead="Some of the app works with no signal. Edits to a trip need a connection. The parts that need the internet are listed here, so nothing surprises you at the airport."
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="rounded-2xl border-2 border-teal bg-white p-6">
@@ -141,6 +192,9 @@ export default function Claims() {
               <ul className="mt-4 space-y-3 text-base text-ink">
                 <li>Trips you have opened, from the copy kept on your phone</li>
                 <li>The document vault</li>
+                <li>Phrasebook in eight languages</li>
+                <li>Emergency card and emergency numbers</li>
+                <li>Checklists, trip recap and the currency cheat sheet (from the last saved rates)</li>
               </ul>
             </div>
             <div className="rounded-2xl border-2 border-dashed border-ink-soft/50 p-6">
@@ -152,7 +206,8 @@ export default function Claims() {
                 <li>Currency conversion</li>
                 <li>Translation</li>
                 <li>AI travel assistant</li>
-                <li>Nearby travelers and chat</li>
+                <li>Nearby travelers, chat and split requests</li>
+                <li>AI trip planner and booking import</li>
               </ul>
             </div>
           </div>

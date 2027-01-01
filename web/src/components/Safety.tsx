@@ -24,8 +24,16 @@ export default function Safety() {
               sends it to your other contacts.
             </p>
             <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-mist">
-              It uses your phone&apos;s own calling and texting, so it needs
-              signal like any call. See the{" "}
+              Open SOS from a Quick Settings tile or a home-screen widget that
+              you add yourself. The countdown and slide to cancel still apply.
+              An emergency card and a lost-phone card are encrypted on your
+              phone, and a check-in timer opens SOS if you do not confirm.
+              The timer contacts no one, and Android battery settings can delay it.
+            </p>
+            <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-mist">
+              SOS is not connected to emergency services. It uses your
+              phone&apos;s own calling and texting, so it needs signal like any
+              call. See the{" "}
               <Link href="/privacy" className="font-bold text-amber underline underline-offset-4">
                 privacy page
               </Link>{" "}
