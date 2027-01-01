@@ -80,6 +80,39 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <H2>Split requests</H2>
+        <p className="mt-2">
+          In a split screen you can ask a nearby traveler you can chat with to pay you their share.
+          A request contains your username and theirs, the amount and currency, an optional note
+          and trip name you choose to include, and, only if you switch it on, your UPI ID (INR
+          requests only). It appears as a card in your chat. Only the two people involved can see
+          it. Your UPI ID is stored with the request and is not put in the chat message.
+        </p>
+        <p className="mt-2">
+          Only the person who asked can confirm that the money arrived, or cancel the request.
+          The person asked can say they paid, or decline. Saying &ldquo;I paid&rdquo; is not
+          proof, and Packurbag does not check it. No payment data passes through Packurbag: we
+          don&apos;t handle, see or process any payment, and we never send a UPI collect request.
+          Packurbag only opens a UPI payment link in the UPI app on your own phone, which you
+          choose, and you enter your own PIN there. We can&apos;t tell whether a payment went
+          through.
+        </p>
+        <p className="mt-2">
+          A request is kept for 90 days after it is settled (confirmed, declined or cancelled),
+          or 90 days after it was created if it is never settled, and is then deleted
+          automatically, together with its chat card. Deleting your account deletes your requests
+          on both sides. If you report a traveler, the copy of the last 20 messages can include a
+          request card&apos;s text.
+        </p>
+        <p className="mt-2">
+          Friends&apos; UPI IDs you save for Pay with UPI, and the payments you record in the
+          settle-up list, stay on your phone and are not uploaded. Alerts about requests are
+          notifications made by the app on your phone, and they appear only while the app is
+          open.
+        </p>
+      </section>
+
+      <section>
         <H2>Travel documents</H2>
         <p className="mt-2">
           Passport, visa, ticket, and insurance references you save, and any photos attached to

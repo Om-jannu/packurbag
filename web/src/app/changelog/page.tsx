@@ -23,6 +23,19 @@ const ANDROID_APK_URL =
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "1.6.0",
+    date: "December 2026",
+    highlights: [
+      "Mark payments as paid in your split. Balances shrink as people pay, partial payments work, and you can undo or delete a record. These records are your own notes: Packurbag does not check or confirm any payment.",
+      "More ways to split an expense: equally, by shares, by percent or by exact amounts, and you can say that several people paid.",
+      "Pay with UPI: if you owe a friend in INR and saved their UPI ID, one tap opens your own UPI app with the payee, amount and note filled in. You enter your PIN there, then tell Packurbag whether you paid. Friends' UPI IDs stay on your phone.",
+      "Clearer colours and signs for who is owed and who owes, so you do not rely on colour alone.",
+      "Share who owes whom as an image, export the expenses as a CSV or PDF file, and share a spending story for the trip as text or PDF.",
+      "Ask a nearby traveler to pay their share. The request shows up as a card in your chat. They can pay in their own UPI app, say they paid, or decline, and only you can confirm the money arrived. Requests are deleted 90 days after they are settled, or 90 days after they were made if never settled. Older app versions see the request as plain text.",
+      "Request alerts are notifications made by the app on your phone, and they only appear while the app is open. Packurbag does not run in the background, so a closed app shows nothing until you open it.",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "December 2026",
     highlights: [
