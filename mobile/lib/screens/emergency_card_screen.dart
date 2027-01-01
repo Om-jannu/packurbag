@@ -265,6 +265,12 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
           label: 'Safety check-in',
           onTap: () => context.push('/safety/check-in'),
         ),
+        const SizedBox(height: 8),
+        _LinkTile(
+          icon: LucideIcons.smartphone,
+          label: 'Lost-phone card',
+          onTap: () => context.push('/safety/lost-phone'),
+        ),
       ],
     );
   }

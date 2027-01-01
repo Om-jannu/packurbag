@@ -8,6 +8,7 @@ import '../components/global_snackbar.dart';
 import '../data/app_exception.dart';
 import '../models/trip.dart';
 import '../providers/auth_provider.dart';
+import '../providers/budget_alert_provider.dart';
 import '../providers/currency_providers.dart';
 import '../providers/documents_providers.dart';
 import '../providers/repository_providers.dart';
@@ -55,6 +56,18 @@ class TripsScreen extends ConsumerWidget {
                     .deleteDocumentsForTrip(userId: userId, tripId: trip.id);
                 await ref
                     .read(entryChecklistRepositoryProvider)
+                    .deleteForTrip(userId: userId, tripId: trip.id);
+                await ref
+                    .read(splitRepositoryProvider)
+                    .deleteForTrip(userId: userId, tripId: trip.id);
+                await ref
+                    .read(budgetAlertStoreProvider)
+                    .deleteForTrip(userId: userId, tripId: trip.id);
+                await ref
+                    .read(leaveChecklistRepositoryProvider)
+                    .deleteForTrip(userId: userId, tripId: trip.id);
+                await ref
+                    .read(tripZoneRepositoryProvider)
                     .deleteForTrip(userId: userId, tripId: trip.id);
                 await refreshDocumentReminders(
                   documents: ref.read(documentsRepositoryProvider),

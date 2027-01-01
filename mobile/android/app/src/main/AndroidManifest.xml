@@ -22,6 +22,12 @@
          SOS screen — without this the plugin can never get the permission
          granted, and the auto-dial-emergency-contact call silently fails. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Used only by the in-app update: after the user taps Install, the app
+         checks the downloaded file and hands it to Android's installer.
+         Android asks the user to allow this once (Install unknown apps) and
+         shows its own confirmation for every install. The app never installs
+         anything by itself. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
@@ -87,6 +93,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share -> Packurbag for a payment screenshot. Only images are
+                 accepted; ShareIntake copies content:// streams only. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
         <!-- flutter_local_notifications: fires scheduled reminders and
              schedules them again after the phone restarts or the app updates. -->
@@ -108,6 +121,11 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+        <!-- Receives the result of an in-app update install session. Not
+             exported: only the PendingIntent the app created reaches it. -->
+        <receiver
+            android:name=".InstallResultReceiver"
+            android:exported="false" />
         <!-- Quick Settings tile and home-screen widget. Both only open the SOS
              screen in the app; neither places a call. The user adds them
              (Android does not allow adding a tile or widget silently). -->
@@ -130,6 +148,22 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/sos_widget_info" />
+        </receiver>
+        <!-- Trip countdown and "Add expense" widget. It shows the trip name and
+             days only. Its buttons open screens in the app; the user adds it
+             from Android (nothing adds it for them). DATE_CHANGED and
+             TIMEZONE_CHANGED keep the day count right at midnight. -->
+        <receiver
+            android:name=".TripWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/trip_widget_info" />
         </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

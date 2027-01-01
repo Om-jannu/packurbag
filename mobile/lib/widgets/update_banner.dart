@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../data/update_checker.dart';
 import '../providers/update_providers.dart';
 import '../theme/app_theme.dart';
+import 'update_install_button.dart';
 
 /// Opens the offer's download link, with a short message if it cannot open.
 Future<void> downloadUpdate(
@@ -62,10 +63,18 @@ Future<void> showUpdateSheet(
                 ),
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => downloadUpdate(sheetContext, ref, offer),
-                child: const Text('Download'),
-              ),
+              if (offer.apkAsset != null) ...[
+                UpdateInstallButton(offer: offer),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () => downloadUpdate(sheetContext, ref, offer),
+                  child: const Text('Download'),
+                ),
+              ] else
+                FilledButton(
+                  onPressed: () => downloadUpdate(sheetContext, ref, offer),
+                  child: const Text('Download'),
+                ),
             ],
           ),
         ),
@@ -103,6 +112,7 @@ class UpdateBanner extends ConsumerWidget {
               ),
             ],
           ),
+          if (offer.apkAsset != null) UpdateInstallButton(offer: offer),
           Wrap(
             spacing: 4,
             children: [

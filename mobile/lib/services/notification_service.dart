@@ -39,6 +39,40 @@ int documentNotificationId(String documentId) {
 
 bool isDocumentNotificationId(int id) => id >= documentIdBase && id <= documentIdBase + _documentIdMask;
 
+/// Budget alert ids live in [budgetIdBase, budgetIdBase + 2^28): one per trip,
+/// so a second alert for the same trip replaces the first on screen. The range
+/// stays below the check-in ids (0x20000001 and up).
+const budgetIdBase = 0x10000000;
+const _budgetIdMask = 0x0FFFFFFF;
+const budgetAlertChannelId = 'budget_alerts';
+
+int budgetNotificationId(String tripId) {
+  var hash = 0x811C9DC5;
+  for (final unit in tripId.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xFFFFFFFF;
+  }
+  return budgetIdBase + (hash & _budgetIdMask);
+}
+
+bool isBudgetNotificationId(int id) => id >= budgetIdBase && id <= budgetIdBase + _budgetIdMask;
+
+/// The text of a budget alert: trip title and the two amounts, nothing else.
+({String title, String body}) budgetAlertText({
+  required String tripTitle,
+  required int percent,
+  required double spent,
+  required double budget,
+  required String currency,
+  required bool partial,
+}) {
+  final fmt = NumberFormat('#,##0.##');
+  final title = percent >= 100 ? 'Trip budget reached' : 'Trip budget $percent% used';
+  final body = '$tripTitle: ${fmt.format(spent)} of ${fmt.format(budget)} $currency'
+      '${partial ? ' (some currencies not counted)' : ''}';
+  return (title: title, body: body);
+}
+
 /// When the reminder for [expiry] (a calendar day) with [leadDays] should
 /// fire, or null when there is nothing left to remind about.
 ///
@@ -160,7 +194,20 @@ abstract class NotificationBackend {
   Future<bool> requestPermission();
   Future<bool> areEnabled();
   Future<List<int>> pendingIds();
+
+  /// Ids of notifications currently shown in the shade.
+  Future<List<int>> activeIds();
   Future<void> cancel(int id);
+
+  /// Shows a notification now (budget alerts).
+  Future<void> show({
+    required int id,
+    required String channelId,
+    required String channelName,
+    required String title,
+    required String body,
+    required bool private,
+  });
   Future<void> schedule({
     required int id,
     required String title,
@@ -178,6 +225,15 @@ mixin NoCheckInBackend {
   Future<bool> requestExactAlarms() async => false;
   Future<bool> requestFullScreenIntent() async => false;
   Future<void> scheduleCheckIn(CheckInNotification notification) async {}
+  Future<List<int>> activeIds() async => const [];
+  Future<void> show({
+    required int id,
+    required String channelId,
+    required String channelName,
+    required String title,
+    required String body,
+    required bool private,
+  }) async {}
 }
 
 class PluginNotificationBackend implements NotificationBackend {
@@ -283,7 +339,35 @@ class PluginNotificationBackend implements NotificationBackend {
       [for (final request in await _plugin.pendingNotificationRequests()) request.id];
 
   @override
+  Future<List<int>> activeIds() async =>
+      [for (final n in await _plugin.getActiveNotifications()) ?n.id];
+
+  @override
   Future<void> cancel(int id) => _plugin.cancel(id: id);
+
+  @override
+  Future<void> show({
+    required int id,
+    required String channelId,
+    required String channelName,
+    required String title,
+    required String body,
+    required bool private,
+  }) {
+    return _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          channelId,
+          channelName,
+          channelDescription: 'Tells you when a trip has used most of its budget',
+          visibility: private ? NotificationVisibility.private : NotificationVisibility.public,
+        ),
+      ),
+    );
+  }
 
   @override
   Future<void> schedule({
@@ -420,6 +504,57 @@ class NotificationService {
     await init();
     try {
       await _cancelDocumentReminders();
+    } on Object {
+      // Nothing to do if the plugin is unavailable.
+    }
+  }
+
+  /// Shows the 80% or 100% budget alert for a trip. The text holds the trip
+  /// title and the two amounts only, and is marked private so the amounts do
+  /// not show on a locked screen. Returns false when it could not be shown.
+  Future<bool> showBudgetAlert({
+    required String tripId,
+    required String tripTitle,
+    required int percent,
+    required double spent,
+    required double budget,
+    required String currency,
+    required bool partial,
+  }) async {
+    if (!_supported) return false;
+    await init();
+    try {
+      final text = budgetAlertText(
+        tripTitle: tripTitle,
+        percent: percent,
+        spent: spent,
+        budget: budget,
+        currency: currency,
+        partial: partial,
+      );
+      await _backend.show(
+        id: budgetNotificationId(tripId),
+        channelId: budgetAlertChannelId,
+        channelName: 'Budget alerts',
+        title: text.title,
+        body: text.body,
+        private: true,
+      );
+      return true;
+    } on Object catch (error) {
+      if (kDebugMode) debugPrint('Could not show the budget alert: ${error.runtimeType}');
+      return false;
+    }
+  }
+
+  /// Removes shown budget alerts (account deletion).
+  Future<void> cancelAllBudgetAlerts() async {
+    if (!_supported) return;
+    await init();
+    try {
+      for (final id in await _backend.activeIds()) {
+        if (isBudgetNotificationId(id)) await _backend.cancel(id);
+      }
     } on Object {
       // Nothing to do if the plugin is unavailable.
     }

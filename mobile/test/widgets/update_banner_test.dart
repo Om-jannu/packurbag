@@ -114,10 +114,30 @@ void main() {
     await tester.tap(find.text("What's new"));
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.widgetWithText(FilledButton, 'Download'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Download'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     expect(opened, [Uri.parse(_apk)]);
+  });
+
+  testWidgets('the banner and the sheet offer Install next to Download', (tester) async {
+    await showBanner(tester);
+    expect(find.widgetWithText(FilledButton, 'Install'), findsOneWidget);
+    await tester.tap(find.text("What's new"));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Install'), findsNWidgets(2));
+    expect(find.widgetWithText(OutlinedButton, 'Download'), findsOneWidget);
+  });
+
+  testWidgets('without a matching APK only Download is offered', (tester) async {
+    await pumpBanner(tester);
+    container.read(updateControllerProvider.notifier).state = UpdateOffer(
+      release: ReleaseInfo.tryParse(_release())!,
+      downloadUrl: releasesPageUrl,
+    );
+    await tester.pump();
+    expect(find.text('Install'), findsNothing);
+    expect(find.text('Download'), findsOneWidget);
   });
 
   testWidgets('a link on another host is never opened', (tester) async {

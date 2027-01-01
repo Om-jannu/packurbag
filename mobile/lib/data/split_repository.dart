@@ -1,0 +1,180 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'split_models.dart';
+
+String tripSplitKey(String userId, String tripId) => 'tripSplit_${userId}_$tripId';
+
+/// Expense splits live on the phone only, one per account and trip (names and
+/// ratios, no contact data). Deleted with the trip and with the account.
+class SplitRepository {
+  int _counter = 0;
+
+  /// The saved split, or an empty one when none is saved (or it is damaged).
+  Future<TripSplit> load({required String userId, required String tripId}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(tripSplitKey(userId, tripId));
+    if (raw == null) return const TripSplit();
+    try {
+      return TripSplit.fromJson(jsonDecode(raw));
+    } on Object {
+      return const TripSplit();
+    }
+  }
+
+  Future<void> _save(String userId, String tripId, TripSplit split) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (split.people.isEmpty && split.splits.isEmpty) {
+      await prefs.remove(tripSplitKey(userId, tripId));
+      return;
+    }
+    await prefs.setString(tripSplitKey(userId, tripId), jsonEncode(split.toJson()));
+  }
+
+  /// Adds a person. A blank name, a name already used (any letter case) and a
+  /// 13th person are ignored; the unchanged split is returned.
+  Future<TripSplit> addPerson({
+    required String userId,
+    required String tripId,
+    required String name,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    final clean = cleanSplitName(name);
+    if (clean == null || current.people.length >= maxSplitPeople) return current;
+    if (current.people.any((p) => p.name.toLowerCase() == clean.toLowerCase())) return current;
+    final id = 'p${DateTime.now().microsecondsSinceEpoch}_${_counter++}';
+    final next = TripSplit(
+      people: [...current.people, SplitPerson(id: id, name: clean)],
+      splits: current.splits,
+    );
+    await _save(userId, tripId, next);
+    return next;
+  }
+
+  Future<TripSplit> renamePerson({
+    required String userId,
+    required String tripId,
+    required String personId,
+    required String name,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    final clean = cleanSplitName(name);
+    if (clean == null) return current;
+    if (current.people.any((p) => p.id != personId && p.name.toLowerCase() == clean.toLowerCase())) {
+      return current;
+    }
+    final next = TripSplit(
+      people: [for (final p in current.people) p.id == personId ? p.copyWith(name: clean) : p],
+      splits: current.splits,
+    );
+    await _save(userId, tripId, next);
+    return next;
+  }
+
+  /// Removes a person and takes them out of every split. A split they paid
+  /// for, or one nobody is left in, is deleted.
+  Future<TripSplit> removePerson({
+    required String userId,
+    required String tripId,
+    required String personId,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    final splits = <String, ExpenseSplit>{};
+    for (final entry in current.splits.entries) {
+      final split = entry.value;
+      if (split.paidById == personId) continue;
+      final shares = {
+        for (final s in split.shares.entries)
+          if (s.key != personId) s.key: s.value,
+      };
+      if (shares.isEmpty) continue;
+      splits[entry.key] = ExpenseSplit(
+        expenseId: split.expenseId,
+        paidById: split.paidById,
+        shares: shares,
+      );
+    }
+    final next = TripSplit(
+      people: [for (final p in current.people) if (p.id != personId) p],
+      splits: splits,
+    );
+    await _save(userId, tripId, next);
+    return next;
+  }
+
+  /// Saves how [expenseId] is split. Shares are clamped to 0.01..1000 and
+  /// unknown people are ignored; an invalid split (unknown payer, nobody
+  /// taking part) is not saved and the unchanged split is returned.
+  Future<TripSplit> setSplit({
+    required String userId,
+    required String tripId,
+    required String expenseId,
+    required String paidById,
+    required Map<String, double> shares,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    final ids = {for (final p in current.people) p.id};
+    final clean = {
+      for (final e in shares.entries)
+        if (ids.contains(e.key) && e.value.isFinite && e.value > 0) e.key: clampSplitShare(e.value),
+    };
+    if (!ids.contains(paidById) || clean.isEmpty || expenseId.isEmpty) return current;
+    final next = TripSplit(
+      people: current.people,
+      splits: {
+        ...current.splits,
+        expenseId: ExpenseSplit(expenseId: expenseId, paidById: paidById, shares: clean),
+      },
+    );
+    await _save(userId, tripId, next);
+    return next;
+  }
+
+  Future<TripSplit> clearSplit({
+    required String userId,
+    required String tripId,
+    required String expenseId,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    if (!current.splits.containsKey(expenseId)) return current;
+    final next = TripSplit(
+      people: current.people,
+      splits: {...current.splits}..remove(expenseId),
+    );
+    await _save(userId, tripId, next);
+    return next;
+  }
+
+  /// Drops splits of expenses that no longer exist.
+  Future<TripSplit> pruneExpenses({
+    required String userId,
+    required String tripId,
+    required Set<String> existingExpenseIds,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    final kept = {
+      for (final e in current.splits.entries)
+        if (existingExpenseIds.contains(e.key)) e.key: e.value,
+    };
+    if (kept.length == current.splits.length) return current;
+    final next = TripSplit(people: current.people, splits: kept);
+    await _save(userId, tripId, next);
+    return next;
+  }
+
+  /// Called when a trip is deleted.
+  Future<void> deleteForTrip({required String userId, required String tripId}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(tripSplitKey(userId, tripId));
+  }
+
+  /// Called when the account is deleted: every split of [userId].
+  Future<void> deleteAllForUser({required String userId}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final prefix = 'tripSplit_${userId}_';
+    for (final key in prefs.getKeys().where((k) => k.startsWith(prefix)).toList()) {
+      await prefs.remove(key);
+    }
+  }
+}

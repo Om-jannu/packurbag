@@ -1,6 +1,7 @@
 import '../widgets/pulse_glow.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -10,6 +11,7 @@ import '../data/api_client.dart';
 import '../data/app_exception.dart';
 import '../data/repositories/translation_repository.dart';
 import '../theme/app_theme.dart';
+import '../utils/tts_locale.dart';
 
 // Mirrors server/src/routes/translate.routes.ts MAX_TEXT_LENGTH.
 const _maxTranslateTextLength = 2000;
@@ -212,22 +214,6 @@ class _TranslationPageState extends State<TranslationPage> {
     if (mounted) setState(() {});
   }
 
-  /// Finds the best-matching installed tag for [languageCode] (a bare code
-  /// like "fr") among [available] tags — an exact match first, then any
-  /// regional variant (e.g. "fr-FR" or "fr_FR"). Returns null if this
-  /// device has nothing for that language at all.
-  String? _resolveLocale(String languageCode, List<String> available) {
-    final lower = languageCode.toLowerCase();
-    for (final tag in available) {
-      if (tag.toLowerCase() == lower) return tag;
-    }
-    for (final tag in available) {
-      final tagLower = tag.toLowerCase();
-      if (tagLower.startsWith('$lower-') || tagLower.startsWith('${lower}_')) return tag;
-    }
-    return null;
-  }
-
   void _showSnack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -240,7 +226,7 @@ class _TranslationPageState extends State<TranslationPage> {
     if (_ttsVoices.isEmpty) {
       _ttsVoices = await _fetchTtsVoices();
     }
-    final locale = _resolveLocale(languageCode, _ttsVoices);
+    final locale = resolveTtsLocale(languageCode, _ttsVoices);
     if (locale == null) {
       _showSnack("Voice for ${_getLanguageName(languageCode)} isn't available on this device.");
       return;
@@ -408,7 +394,7 @@ class _TranslationPageState extends State<TranslationPage> {
         pauseFor: const Duration(seconds: 3),
         // Without this, recognition always uses the device's system
         // locale regardless of which source language is selected here.
-        localeId: _resolveLocale(_sourceLanguage, _sttLocales.map((l) => l.localeId).toList()),
+        localeId: resolveTtsLocale(_sourceLanguage, _sttLocales.map((l) => l.localeId).toList()),
       ),
     );
     setState(() {});
@@ -450,9 +436,18 @@ class _TranslationPageState extends State<TranslationPage> {
               ),
               child: Row(
                 children: [
-                  Text(
-                    'Language Translation',
-                    style: AppTextStyles.appBarTitle(color: AppTheme.textPrimary(context)),
+                  Expanded(
+                    child: Text(
+                      'Language Translation',
+                      style: AppTextStyles.appBarTitle(color: AppTheme.textPrimary(context)),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('openPhrasebook'),
+                    tooltip: 'Phrasebook',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => context.push('/translate/phrasebook'),
+                    icon: Icon(LucideIcons.bookOpen, color: AppTheme.textPrimary(context)),
                   ),
                 ],
               ),

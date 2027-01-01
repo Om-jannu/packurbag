@@ -1,0 +1,195 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:packurbag/data/split_models.dart';
+import 'package:packurbag/models/expense.dart';
+import 'package:packurbag/models/trip.dart';
+import 'package:packurbag/utils/split_settlement.dart';
+
+const _asha = SplitPerson(id: 'a', name: 'Asha');
+const _ravi = SplitPerson(id: 'r', name: 'Ravi');
+const _mina = SplitPerson(id: 'm', name: 'Mina');
+
+Expense _e(String id, double amount, {String currency = 'INR'}) => Expense(
+      id: id,
+      title: id,
+      amount: amount,
+      currency: currency,
+      date: DateTime.utc(2030, 1, 2),
+    );
+
+Trip _trip(List<Expense> expenses, {String currency = 'INR'}) => Trip(
+      id: 't',
+      title: 'T',
+      destination: 'D',
+      startDate: DateTime.utc(2030, 1, 1),
+      endDate: DateTime.utc(2030, 1, 5),
+      budgetCurrency: currency,
+      expenses: expenses,
+    );
+
+ExpenseSplit _s(String id, String payer, Map<String, double> shares) =>
+    ExpenseSplit(expenseId: id, paidById: payer, shares: shares);
+
+double _sum(SplitSummary s) => s.balances.fold(0.0, (a, b) => a + b.balance);
+
+double _balance(SplitSummary s, String id) => s.balances.firstWhere((b) => b.person.id == id).balance;
+
+void main() {
+  test('equal 3-way split of 100.00 sums to zero and nobody loses a cent', () {
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 100)]),
+      split: TripSplit(
+        people: const [_asha, _ravi, _mina],
+        splits: {'e1': _s('e1', 'a', {'a': 1, 'r': 1, 'm': 1})},
+      ),
+      usdRates: const {},
+    );
+    expect(_sum(summary).abs(), lessThan(1e-9));
+    // The odd cent is charged to the first person taking part (Asha, who paid).
+    expect(_balance(summary, 'a'), 66.66);
+    expect(_balance(summary, 'r'), -33.33);
+    expect(_balance(summary, 'm'), -33.33);
+    final paid = summary.transfers.fold(0.0, (a, t) => a + t.amount);
+    expect(paid, closeTo(66.66, 1e-9));
+    expect(summary.transfers.every((t) => t.to == _asha), isTrue);
+    expect(summary.totalSplit, 100);
+  });
+
+  test('custom shares 2:1:1', () {
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 100)]),
+      split: TripSplit(
+        people: const [_asha, _ravi, _mina],
+        splits: {'e1': _s('e1', 'r', {'a': 2, 'r': 1, 'm': 1})},
+      ),
+      usdRates: const {},
+    );
+    expect(_balance(summary, 'a'), -50);
+    expect(_balance(summary, 'r'), 75);
+    expect(_balance(summary, 'm'), -25);
+    expect(summary.transfers.map((t) => '${t.from.name}>${t.to.name}:${t.amount}'),
+        ['Asha>Ravi:50.0', 'Mina>Ravi:25.0']);
+  });
+
+  test('two payers net out', () {
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 100), _e('e2', 60)]),
+      split: TripSplit(
+        people: const [_asha, _ravi],
+        splits: {
+          'e1': _s('e1', 'a', {'a': 1, 'r': 1}),
+          'e2': _s('e2', 'r', {'a': 1, 'r': 1}),
+        },
+      ),
+      usdRates: const {},
+    );
+    expect(_balance(summary, 'a'), 20);
+    expect(_balance(summary, 'r'), -20);
+    expect(summary.transfers.single.from, _ravi);
+    expect(summary.transfers.single.amount, 20);
+  });
+
+  test('multi-currency conversion uses the recap maths', () {
+    // 10 USD at 80 INR per USD = 800 INR.
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 10, currency: 'USD')]),
+      split: TripSplit(
+        people: const [_asha, _ravi],
+        splits: {'e1': _s('e1', 'a', {'a': 1, 'r': 1})},
+      ),
+      usdRates: const {'USD': 1.0, 'INR': 80.0},
+    );
+    expect(_balance(summary, 'a'), 400);
+    expect(summary.currency, 'INR');
+    expect(summary.missingRates, isEmpty);
+  });
+
+  test('an expense with no rate is excluded and reported with its count', () {
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 10, currency: 'JPY'), _e('e2', 20, currency: 'JPY'), _e('e3', 100)]),
+      split: TripSplit(
+        people: const [_asha, _ravi],
+        splits: {
+          'e1': _s('e1', 'a', {'a': 1, 'r': 1}),
+          'e2': _s('e2', 'a', {'a': 1, 'r': 1}),
+          'e3': _s('e3', 'a', {'a': 1, 'r': 1}),
+        },
+      ),
+      usdRates: const {'USD': 1.0, 'INR': 80.0},
+    );
+    expect(summary.missingRates, {'JPY': 2});
+    expect(_balance(summary, 'a'), 50);
+    expect(summary.totalSplit, 100);
+  });
+
+  test('single person and settled groups have no transfers', () {
+    final one = computeSettlement(
+      trip: _trip([_e('e1', 100)]),
+      split: TripSplit(people: const [_asha], splits: {'e1': _s('e1', 'a', {'a': 1})}),
+      usdRates: const {},
+    );
+    expect(one.transfers, isEmpty);
+    expect(one.isSettled, isTrue);
+    expect(_balance(one, 'a'), 0);
+    final even = computeSettlement(
+      trip: _trip([_e('e1', 50), _e('e2', 50)]),
+      split: TripSplit(
+        people: const [_asha, _ravi],
+        splits: {
+          'e1': _s('e1', 'a', {'a': 1, 'r': 1}),
+          'e2': _s('e2', 'r', {'a': 1, 'r': 1}),
+        },
+      ),
+      usdRates: const {},
+    );
+    expect(even.isSettled, isTrue);
+  });
+
+  test('expenses without a split are counted and ignored', () {
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 100), _e('e2', 40), _e('e3', 5)]),
+      split: TripSplit(
+        people: const [_asha, _ravi],
+        splits: {'e1': _s('e1', 'a', {'a': 1, 'r': 1})},
+      ),
+      usdRates: const {},
+    );
+    expect(summary.unsplitCount, 2);
+    expect(summary.totalSplit, 100);
+  });
+
+  test('rounding never creates or loses a cent and transfers are at most n-1', () {
+    final people = [for (var i = 0; i < 7; i++) SplitPerson(id: 'p$i', name: 'P$i')];
+    final expenses = [for (var i = 0; i < 9; i++) _e('e$i', 10.01 + i * 3.37)];
+    final splits = {
+      for (var i = 0; i < 9; i++)
+        'e$i': _s('e$i', 'p${i % 7}', {
+          for (var j = 0; j < 7; j++)
+            if ((i + j) % 3 != 0) 'p$j': 1.0 + (j % 3) * 0.5,
+        }),
+    };
+    final summary = computeSettlement(
+      trip: _trip(expenses),
+      split: TripSplit(people: people, splits: splits),
+      usdRates: const {},
+    );
+    expect(_sum(summary).abs(), lessThan(1e-9));
+    expect(summary.transfers.length, lessThanOrEqualTo(people.length - 1));
+    // Applying the transfers settles everyone.
+    final after = {for (final b in summary.balances) b.person.id: b.balance};
+    for (final t in summary.transfers) {
+      after[t.from.id] = after[t.from.id]! + t.amount;
+      after[t.to.id] = after[t.to.id]! - t.amount;
+    }
+    expect(after.values.every((v) => v.abs() < 1e-9), isTrue);
+  });
+
+  test('a split whose payer is unknown is skipped', () {
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 100)]),
+      split: TripSplit(people: const [_asha], splits: {'e1': _s('e1', 'gone', {'a': 1})}),
+      usdRates: const {},
+    );
+    expect(summary.totalSplit, 0);
+    expect(_balance(summary, 'a'), 0);
+  });
+}

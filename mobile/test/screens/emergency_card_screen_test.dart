@@ -99,4 +99,9 @@ void main() {
     await tester.tap(find.byKey(const Key('number_GB_Emergency')));
     expect(opened, ['999']);
   });
+
+  testWidgets('has a link row to the lost-phone card', (tester) async {
+    await open(tester, const EmergencyCardScreen());
+    expect(find.text('Lost-phone card'), findsOneWidget);
+  });
 }
