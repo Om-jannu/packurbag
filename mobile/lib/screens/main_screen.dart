@@ -15,6 +15,12 @@ import '../providers/repository_providers.dart';
 import '../providers/update_providers.dart';
 import '../router.dart';
 import '../services/launch_route_service.dart';
+import '../services/share_intake_service.dart';
+import '../services/trip_widget_service.dart';
+import '../services/widget_action_service.dart';
+import '../utils/trip_pick.dart';
+import '../widgets/expense_form_sheet.dart';
+import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils/sos_navigation.dart';
 import '../widgets/server_waking_banner.dart';
@@ -59,6 +65,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
       _refreshReminders();
       _startNotificationHandling();
       _openPendingLaunchRoute();
+      _openPendingSharedImage();
+      _openPendingWidgetAction();
       // Once a day at most, after the first frame; nothing waits on it.
       unawaited(ref.read(updateControllerProvider.notifier).checkOnLaunch());
     });
@@ -112,6 +120,53 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     final current = ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
     if (current == '/sos') return;
     navigateToSos(context);
+  }
+
+  /// Opens "Add expense from screenshot" for an image shared to the app. On
+  /// the SOS screen the share is discarded instead: an emergency screen is
+  /// never covered.
+  void _openPendingSharedImage() {
+    if (!mounted) return;
+    final path = ref.read(pendingSharedImageProvider.notifier).consume();
+    if (path == null) return;
+    final current = ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
+    if (!canOpenSharedImageOver(current)) {
+      ref.read(sharedImageDeleterProvider)(path);
+      return;
+    }
+    context.push('/expenses/from-screenshot', extra: path);
+  }
+
+  /// Acts on a trip-widget button: "Add expense" opens the add-expense form
+  /// for the current or next trip, the lost-phone button opens the card. Never
+  /// over the SOS screen, and never starts anything but a screen.
+  Future<void> _openPendingWidgetAction() async {
+    if (!mounted) return;
+    final action = ref.read(pendingWidgetActionProvider.notifier).consume();
+    if (action == null) return;
+    final current = ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
+    if (!canOpenWidgetActionOver(current)) return;
+    if (action == widgetActionLostPhone) {
+      context.push('/safety/lost-phone');
+      return;
+    }
+    final userId = ref.read(authProvider).value?.id;
+    if (userId == null) return;
+    final trips = await ref.read(tripsProvider(userId).future);
+    if (!mounted) return;
+    final trip = currentOrNextTrip(trips, DateTime.now());
+    if (trip == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Create a trip first, then add expenses to it.')),
+      );
+      return;
+    }
+    await showExpenseFormSheet(
+      context,
+      userId: userId,
+      tripId: trip.id,
+      defaultCurrency: trip.budgetCurrency,
+    );
   }
 
   /// Schedules the document expiry reminders again on every start, so they
@@ -171,6 +226,14 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     final index = widget.navigationShell.currentIndex;
     ref.listen(pendingLaunchRouteProvider, (previous, next) {
       if (next != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingLaunchRoute());
+    });
+    ref.listen(pendingWidgetActionProvider, (previous, next) {
+      if (next != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingWidgetAction());
+    });
+    // Keeps the home-screen widget's trip current (title and two day numbers).
+    ref.watch(tripWidgetSyncProvider);
+    ref.listen(pendingSharedImageProvider, (previous, next) {
+      if (next != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingSharedImage());
     });
     return Scaffold(
       body: widget.navigationShell,

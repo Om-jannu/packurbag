@@ -3,7 +3,10 @@ import 'package:image_picker/image_picker.dart';
 
 import '../data/api_client.dart';
 import '../data/entry_checklist.dart';
+import '../data/leave_checklist.dart';
 import '../data/local_vault.dart';
+import '../data/split_repository.dart';
+import '../data/trip_zone.dart';
 import '../data/repositories/account_repository.dart';
 import '../data/repositories/ai_repository.dart';
 import '../data/repositories/auth_repository.dart';
@@ -14,6 +17,7 @@ import '../data/repositories/emergency_card_repository.dart';
 import '../data/repositories/expense_receipts_repository.dart';
 import '../data/repositories/expense_repository.dart';
 import '../data/repositories/itinerary_repository.dart';
+import '../data/repositories/lost_phone_card_repository.dart';
 import '../data/repositories/message_repository.dart';
 import '../data/repositories/packing_repository.dart';
 import '../data/repositories/safety_repository.dart';
@@ -119,3 +123,18 @@ final emergencyCardRepositoryProvider = Provider<EmergencyCardRepository>(
 
 final entryChecklistRepositoryProvider =
     Provider<EntryChecklistRepository>((ref) => EntryChecklistRepository());
+
+/// Named people and who-owes-whom per trip, kept on the phone only.
+final splitRepositoryProvider = Provider<SplitRepository>((ref) => SplitRepository());
+
+/// "Before you leave" lists per trip, kept on the phone only.
+final leaveChecklistRepositoryProvider =
+    Provider<LeaveChecklistRepository>((ref) => LeaveChecklistRepository());
+
+/// The destination time zone picked per trip, kept on the phone only.
+final tripZoneRepositoryProvider = Provider<TripZoneRepository>((ref) => TripZoneRepository());
+
+/// The lost-phone card: contact details, encrypted, on the phone only.
+final lostPhoneCardRepositoryProvider = Provider<LostPhoneCardRepository>(
+  (ref) => LostPhoneCardRepository(ref.watch(localVaultProvider)),
+);

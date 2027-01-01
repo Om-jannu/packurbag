@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../data/app_exception.dart';
 import '../data/local_vault.dart';
 import '../data/packing_templates.dart';
+import '../data/split_models.dart';
 import '../data/trip_edits.dart';
 import '../models/expense.dart';
 import '../models/itinerary_item.dart';
@@ -23,6 +24,7 @@ import '../providers/currency_providers.dart';
 import '../providers/documents_providers.dart';
 import '../providers/expense_receipts_providers.dart';
 import '../providers/repository_providers.dart';
+import '../providers/split_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
@@ -154,11 +156,20 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
                           context.push('/trips/recap', extra: liveTrip);
                         case 'checklist':
                           context.push('/trips/checklist', extra: liveTrip);
+                        case 'split':
+                          context.push('/trips/split', extra: liveTrip);
+                        case 'leave':
+                          context.push('/trips/before-you-leave', extra: liveTrip);
+                        case 'zone':
+                          context.push('/trips/time-zone', extra: liveTrip);
                       }
                     },
                     itemBuilder: (context) => const [
                       PopupMenuItem(value: 'recap', child: Text('Trip recap')),
                       PopupMenuItem(value: 'checklist', child: Text('Entry checklist')),
+                      PopupMenuItem(value: 'split', child: Text('Split expenses')),
+                      PopupMenuItem(value: 'leave', child: Text('Before you leave')),
+                      PopupMenuItem(value: 'zone', child: Text('Time zone & jet lag')),
                     ],
                   ),
                 ],
@@ -854,6 +865,8 @@ class _BudgetTab extends ConsumerWidget {
             ],
           ),
         ],
+        const SizedBox(height: 12),
+        _SplitCard(userId: userId, trip: trip),
         const SizedBox(height: 16),
         if (trip.expenses.isEmpty)
           const Padding(
@@ -870,6 +883,7 @@ class _BudgetTab extends ConsumerWidget {
           ]..sort((a, b) => b.date.compareTo(a.date)))
             _ExpenseTile(
               userId: userId,
+              tripId: trip.id,
               expense: expense,
               onTap: () => showExpenseFormSheet(
                 context,
@@ -976,6 +990,12 @@ class _BudgetTab extends ConsumerWidget {
       ref.invalidate(
         expenseReceiptsProvider((userId: userId, expenseId: expenseId)),
       );
+      await ref.read(splitRepositoryProvider).clearSplit(
+            userId: userId,
+            tripId: tripId,
+            expenseId: expenseId,
+          );
+      ref.invalidate(tripSplitProvider((userId: userId, tripId: tripId)));
     } on AppException catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(
@@ -987,14 +1007,64 @@ class _BudgetTab extends ConsumerWidget {
 }
 
 
+/// "Split with friends" on the Budget tab: the people on this trip and a
+/// button to the settle-up screen. Local only.
+class _SplitCard extends ConsumerWidget {
+  const _SplitCard({required this.userId, required this.trip});
+
+  final String userId;
+  final Trip trip;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final split = ref.watch(tripSplitProvider((userId: userId, tripId: trip.id))).value;
+    final people = split?.people.length ?? 0;
+    return Container(
+      key: const Key('splitCard'),
+      decoration: AppTheme.flatCard(context, radius: AppTheme.radiusMd),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Icon(LucideIcons.users, color: AppTheme.textMuted(context, opacity: 0.6)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Split with friends',
+                  style: AppTextStyles.bodyBold(color: AppTheme.textPrimary(context)),
+                ),
+                Text(
+                  people == 0
+                      ? 'Add the people you travel with. Saved on this phone only.'
+                      : '$people ${people == 1 ? 'person' : 'people'}',
+                  style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.6)),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            key: const Key('settleUp'),
+            onPressed: () => context.push('/trips/split', extra: trip),
+            child: Text(people == 0 ? 'Set up' : 'Settle up'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ExpenseTile extends ConsumerWidget {
   const _ExpenseTile({
     required this.userId,
+    required this.tripId,
     required this.expense,
     required this.onTap,
     required this.onDelete,
   });
   final String userId;
+  final String tripId;
   final Expense expense;
   final VoidCallback onTap;
   final VoidCallback onDelete;
@@ -1043,6 +1113,8 @@ class _ExpenseTile extends ConsumerWidget {
       expenseReceiptsProvider((userId: userId, expenseId: expense.id)),
     );
     final photos = receiptsAsync.value ?? const <String>[];
+    final split = ref.watch(tripSplitProvider((userId: userId, tripId: tripId))).value;
+    final splitLine = split == null ? null : _splitCaption(split, expense.id);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: AppTheme.flatCard(context, radius: AppTheme.radiusMd),
@@ -1114,7 +1186,8 @@ class _ExpenseTile extends ConsumerWidget {
             ),
           ),
           subtitle: Text(
-            '${expense.category} · ${DateFormat('d MMM').format(expense.date)}',
+            '${expense.category} · ${DateFormat('d MMM').format(expense.date)}'
+            '${splitLine == null ? '' : '\n$splitLine'}',
             style: AppTextStyles.caption(
               color: AppTheme.textMuted(context, opacity: 0.4),
             ),
@@ -1430,4 +1503,15 @@ class _DocumentCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Paid by Asha · split 3 ways", or null when the expense has no split.
+String? _splitCaption(TripSplit split, String expenseId) {
+  final entry = split.splits[expenseId];
+  if (entry == null) return null;
+  final payer = split.person(entry.paidById)?.name;
+  if (payer == null) return null;
+  final ways = entry.shares.length;
+  return 'Paid by $payer · split $ways ${ways == 1 ? 'way' : 'ways'}'
+      '${entry.isEqual ? '' : ' (custom shares)'}';
 }

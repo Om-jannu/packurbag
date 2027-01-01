@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:packurbag/data/repositories/trips_cache_repository.dart';
+import 'package:packurbag/data/split_repository.dart';
+import 'package:packurbag/models/expense.dart';
+import 'package:packurbag/models/trip.dart';
+import 'package:packurbag/models/user.dart';
+import 'package:packurbag/providers/auth_provider.dart';
+import 'package:packurbag/providers/currency_providers.dart';
+import 'package:packurbag/providers/repository_providers.dart';
+import 'package:packurbag/providers/trip_providers.dart';
+import 'package:packurbag/screens/trip_split_screen.dart';
+import 'package:packurbag/theme/app_theme.dart';
+import 'package:packurbag/utils/share_service.dart';
+
+import '../helpers/fake_api.dart';
+
+class _SignedIn extends AuthNotifier {
+  @override
+  Future<User?> build() async => const User(id: 'u1', username: 'asha', userEmail: 'a@b.c');
+}
+
+class _Trips extends TripsNotifier {
+  _Trips(this.list) : super('u1');
+  final List<Trip> list;
+  @override
+  Future<List<Trip>> build() async => list;
+}
+
+class _NoCache extends TripsCacheRepository {
+  @override
+  Future<void> write(String userId, List<Trip> trips, {DateTime? now}) async {}
+}
+
+class _Share extends ShareService {
+  final texts = <String>[];
+  @override
+  Future<void> shareText(String text, {String? subject}) async => texts.add(text);
+}
+
+Expense _e(String id, double amount, {String currency = 'INR'}) => Expense(
+      id: id,
+      title: id,
+      amount: amount,
+      currency: currency,
+      date: DateTime.utc(2030, 1, 2),
+    );
+
+Trip _trip(List<Expense> expenses) => Trip(
+      id: 't1',
+      title: 'Goa',
+      destination: 'Goa',
+      startDate: DateTime.utc(2030, 1, 1),
+      endDate: DateTime.utc(2030, 1, 5),
+      budgetCurrency: 'INR',
+      expenses: expenses,
+    );
+
+void main() {
+  late _Share share;
+  late int ratesCalls;
+  late Map<String, double> rates;
+
+  /// Opens the screen. [splitIds] are expenses Asha paid and split equally
+  /// with Ravi, saved before the screen opens.
+  Future<void> open(
+    WidgetTester tester, {
+    List<Expense> expenses = const [],
+    Set<String> splitIds = const {},
+  }) async {
+    setUpStorage(secure: storedTokens());
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    share = _Share();
+    ratesCalls = 0;
+    if (splitIds.isNotEmpty) {
+      final repo = SplitRepository();
+      await repo.addPerson(userId: 'u1', tripId: 't1', name: 'Asha');
+      final s = await repo.addPerson(userId: 'u1', tripId: 't1', name: 'Ravi');
+      final a = s.people[0].id;
+      final r = s.people[1].id;
+      for (final id in splitIds) {
+        await repo.setSplit(userId: 'u1', tripId: 't1', expenseId: id, paidById: a, shares: {a: 1, r: 1});
+      }
+    }
+    final trip = _trip(expenses);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(_SignedIn.new),
+          tripsProvider('u1').overrideWith(() => _Trips([trip])),
+          tripsCacheRepositoryProvider.overrideWithValue(_NoCache()),
+          usdRatesProvider.overrideWith((ref) async {
+            ratesCalls++;
+            return rates;
+          }),
+          shareServiceProvider.overrideWithValue(share),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: TripSplitScreen(trip: trip)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  setUp(() => rates = const {'USD': 1, 'INR': 80});
+
+  Future<void> addPerson(WidgetTester tester, String name) async {
+    await tester.enterText(find.byKey(const Key('addPersonField')), name);
+    await tester.tap(find.byKey(const Key('addPersonButton')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('adds and removes people and says names stay on the phone', (tester) async {
+    await open(tester);
+    expect(find.text('Add the people you travel with. Names stay on this phone.'), findsOneWidget);
+    await addPerson(tester, 'Asha');
+    await addPerson(tester, 'Ravi');
+    expect(find.text('Asha'), findsOneWidget);
+    expect(find.text('Ravi'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remove Ravi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ravi'), findsNothing);
+    expect(find.text('Add at least two people to split expenses.'), findsOneWidget);
+  });
+
+  testWidgets('shows balances, the transfer and the budget currency', (tester) async {
+    await open(tester, expenses: [_e('e1', 100), _e('e2', 60)], splitIds: {'e1', 'e2'});
+    expect(find.text('Amounts are in INR, the trip budget currency.'), findsOneWidget);
+    expect(find.text('gets back 80.00 INR'), findsOneWidget);
+    expect(find.text('owes 80.00 INR'), findsOneWidget);
+    expect(find.text('Ravi pays Asha 80.00 INR'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shareSettlement')));
+    await tester.pump();
+    expect(share.texts.single, contains('Ravi pays Asha 80.00 INR'));
+  });
+
+  testWidgets('a missing rate is named with its count and retry asks for rates again', (tester) async {
+    await open(
+      tester,
+      expenses: [_e('e1', 100), _e('e2', 10, currency: 'JPY'), _e('e3', 20, currency: 'JPY')],
+      splitIds: {'e1', 'e2', 'e3'},
+    );
+    expect(
+      find.text('Not included: 2 expenses in JPY (no exchange rate right now)'),
+      findsOneWidget,
+    );
+    final before = ratesCalls;
+    rates = const {'USD': 1, 'INR': 80, 'JPY': 150};
+    await tester.tap(find.byKey(const Key('retryRates')));
+    await tester.pumpAndSettle();
+    expect(ratesCalls, greaterThan(before));
+    expect(find.byKey(const Key('missingRates')), findsNothing);
+  });
+
+  testWidgets('expenses without a split are counted', (tester) async {
+    await open(tester, expenses: [_e('e1', 100), _e('e2', 40), _e('e3', 5)], splitIds: {'e1'});
+    expect(find.text('2 expenses are not split'), findsOneWidget);
+  });
+
+  testWidgets('settled groups say so', (tester) async {
+    await open(tester, expenses: [_e('e1', 100)], splitIds: {});
+    await addPerson(tester, 'Asha');
+    await addPerson(tester, 'Ravi');
+    expect(find.text('No expenses are split yet. Choose who paid when you add an expense.'), findsOneWidget);
+  });
+}

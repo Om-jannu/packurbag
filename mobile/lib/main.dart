@@ -7,10 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/api_client.dart';
 import 'providers/auth_provider.dart';
+import 'providers/forced_update_provider.dart';
 import 'providers/retry.dart';
 import 'providers/theme_provider.dart';
+import 'providers/update_providers.dart';
 import 'router.dart';
 import 'services/launch_route_service.dart';
+import 'services/share_intake_service.dart';
+import 'services/widget_action_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -37,9 +41,18 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
+    // Asks our server for the minimum supported version, without waiting for
+    // the answer. Fails open: if it cannot be read, nothing is blocked.
+    ref.watch(forcedUpdateProvider);
+    // Removes update files an earlier run left in the private cache.
+    ref.watch(updateCacheSweepProvider);
     // Starts listening for the SOS tile, widget and check-in alert once the
     // router exists. They only open the SOS screen.
     ref.watch(launchRouteServiceProvider);
+    // Starts listening for images shared to the app (payment screenshots).
+    ref.watch(shareIntakeServiceProvider);
+    // Starts listening for the trip widget's buttons (add expense, lost phone).
+    ref.watch(widgetActionServiceProvider);
 
     // A refresh call failing (dead/revoked refresh token) fires from deep
     // inside a background API call, with no BuildContext to navigate with —

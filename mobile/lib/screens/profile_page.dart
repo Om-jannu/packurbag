@@ -219,6 +219,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     label: 'Emergency numbers',
                     onTap: () => context.push('/safety/emergency-numbers'),
                   ),
+                  const SizedBox(height: 8),
+                  _NavTile(
+                    icon: LucideIcons.smartphone,
+                    label: 'Lost-phone card',
+                    subtitle: 'Saved on this phone only',
+                    onTap: () => context.push('/safety/lost-phone'),
+                  ),
                   const SizedBox(height: 20),
                   _SectionLabel('Nearby Travelers'),
                   const SizedBox(height: 6),

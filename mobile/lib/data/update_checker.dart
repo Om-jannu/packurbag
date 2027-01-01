@@ -77,12 +77,28 @@ bool isAllowedDownloadUrl(String? url) {
   return host == 'github.com' || host.endsWith('.githubusercontent.com');
 }
 
+/// A file attached to a release. [size] and [sha256] come from GitHub's
+/// release asset data; [sha256] is lower-case hex without the `sha256:`
+/// prefix. A `digest` that is present but not exactly `sha256:` plus 64
+/// lower-case hex digits sets [sha256Invalid], and such an asset is never
+/// installed in the app.
 class ReleaseAsset {
-  const ReleaseAsset({required this.name, required this.url});
+  const ReleaseAsset({
+    required this.name,
+    required this.url,
+    this.size,
+    this.sha256,
+    this.sha256Invalid = false,
+  });
 
   final String name;
   final String url;
+  final int? size;
+  final String? sha256;
+  final bool sha256Invalid;
 }
+
+final _digestPattern = RegExp(r'^sha256:([0-9a-f]{64})$');
 
 /// The parts of a GitHub release the update notice uses. [notes] is untrusted
 /// text from the release; show it as plain text only.
@@ -116,7 +132,16 @@ class ReleaseInfo {
         final name = asset['name'];
         final url = asset['browser_download_url'];
         if (name is String && url is String) {
-          assets.add(ReleaseAsset(name: name, url: url));
+          final size = asset['size'];
+          final digest = asset['digest'];
+          final match = digest is String ? _digestPattern.firstMatch(digest) : null;
+          assets.add(ReleaseAsset(
+            name: name,
+            url: url,
+            size: size is int && size > 0 ? size : null,
+            sha256: match?.group(1),
+            sha256Invalid: digest != null && match == null,
+          ));
         }
       }
     }
@@ -131,17 +156,21 @@ class ReleaseInfo {
 
   /// The link the Download button opens: the APK for the first of [abis] that
   /// the release has, otherwise the release page.
-  String downloadUrl(List<String> abis) {
+  String downloadUrl(List<String> abis) => assetFor(abis)?.url ?? pageUrl;
+
+  /// The APK asset for the first of [abis] that the release has (and whose
+  /// link passes [isAllowedDownloadUrl]), or null.
+  ReleaseAsset? assetFor(List<String> abis) {
     for (final abi in abis) {
       final wanted = apkNameByAbi[abi];
       if (wanted == null) continue;
       for (final asset in assets) {
         if (asset.name == wanted && isAllowedDownloadUrl(asset.url)) {
-          return asset.url;
+          return asset;
         }
       }
     }
-    return pageUrl;
+    return null;
   }
 }
 
@@ -160,10 +189,18 @@ String _tidyNotes(Object? body) {
 
 /// A newer release, with the link its Download button opens.
 class UpdateOffer {
-  const UpdateOffer({required this.release, required this.downloadUrl});
+  const UpdateOffer({
+    required this.release,
+    required this.downloadUrl,
+    this.apkAsset,
+  });
 
   final ReleaseInfo release;
   final String downloadUrl;
+
+  /// The APK the in-app Install button would download, or null when the
+  /// release has none for this phone (only the Download button shows).
+  final ReleaseAsset? apkAsset;
 }
 
 enum UpdateOutcome { available, upToDate, unreachable }
@@ -243,7 +280,11 @@ class UpdateChecker {
     final abis = await _supportedAbis();
     return UpdateResult(
       UpdateOutcome.available,
-      UpdateOffer(release: release, downloadUrl: release.downloadUrl(abis)),
+      UpdateOffer(
+        release: release,
+        downloadUrl: release.downloadUrl(abis),
+        apkAsset: release.assetFor(abis),
+      ),
     );
   }
 

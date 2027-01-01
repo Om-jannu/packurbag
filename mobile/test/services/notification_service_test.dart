@@ -71,6 +71,20 @@ class _FakeBackend implements NotificationBackend {
 
   @override
   Future<List<int>> pendingIds() async => List.of(pending);
+  final active = <int>[];
+  final shown = <({int id, String channelId, String title, String body, bool private})>[];
+  @override
+  Future<List<int>> activeIds() async => List.of(active);
+  @override
+  Future<void> show({
+    required int id,
+    required String channelId,
+    required String channelName,
+    required String title,
+    required String body,
+    required bool private,
+  }) async =>
+      shown.add((id: id, channelId: channelId, title: title, body: body, private: private));
 
   @override
   Future<void> cancel(int id) async => cancelled.add(id);
@@ -257,6 +271,81 @@ void main() {
       expect(await unsupported.requestPermissionIfNeeded(), isFalse);
       expect(backend.scheduled, isEmpty);
       expect(backend.initialized, 0);
+    });
+  });
+
+  group('budget alerts', () {
+    final fixedNow = tz.TZDateTime(kolkata, 2030, 1, 1, 12);
+    late _FakeBackend backend;
+    late NotificationService service;
+    setUp(() {
+      backend = _FakeBackend();
+      service = NotificationService(backend: backend, now: () => fixedNow, supported: true);
+    });
+
+    test('ids stay in the budget range and are stable per trip', () {
+      final id = budgetNotificationId('trip-1');
+      expect(isBudgetNotificationId(id), isTrue);
+      expect(id, budgetNotificationId('trip-1'));
+      expect(isDocumentNotificationId(id), isFalse);
+      expect(id, isNot(checkInReminderId));
+      expect(id, lessThan(checkInReminderId));
+      expect(id, isNot(budgetNotificationId('trip-2')));
+    });
+
+    test('shows a private notification on the budget channel with only title and amounts', () async {
+      final shown = await service.showBudgetAlert(
+        tripId: 't1',
+        tripTitle: 'Goa',
+        percent: 80,
+        spent: 8000,
+        budget: 10000,
+        currency: 'INR',
+        partial: false,
+      );
+      expect(shown, isTrue);
+      final n = backend.shown.single;
+      expect(n.channelId, 'budget_alerts');
+      expect(n.private, isTrue);
+      expect(n.title, 'Trip budget 80% used');
+      expect(n.body, 'Goa: 8,000 of 10,000 INR');
+    });
+
+    test('100 percent title and partial note', () {
+      final text = budgetAlertText(
+        tripTitle: 'Goa',
+        percent: 100,
+        spent: 10500.5,
+        budget: 10000,
+        currency: 'INR',
+        partial: true,
+      );
+      expect(text.title, 'Trip budget reached');
+      expect(text.body, 'Goa: 10,500.5 of 10,000 INR (some currencies not counted)');
+    });
+
+    test('unsupported platform shows nothing', () async {
+      final off = NotificationService(backend: backend, now: () => fixedNow, supported: false);
+      expect(
+        await off.showBudgetAlert(
+          tripId: 't',
+          tripTitle: 'x',
+          percent: 80,
+          spent: 1,
+          budget: 1,
+          currency: 'INR',
+          partial: false,
+        ),
+        isFalse,
+      );
+      expect(backend.shown, isEmpty);
+    });
+
+    test('cancelAllBudgetAlerts removes only budget notifications', () async {
+      final budgetId = budgetNotificationId('t1');
+      backend.active.addAll([budgetId, documentNotificationId('d1'), checkInAlertId]);
+      await service.cancelAllBudgetAlerts();
+      expect(backend.cancelled, [budgetId]);
     });
   });
 

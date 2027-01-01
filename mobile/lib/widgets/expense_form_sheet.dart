@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -8,8 +10,10 @@ import '../data/app_exception.dart';
 import '../data/trip_edits.dart';
 import '../models/expense.dart';
 import '../models/trip.dart';
+import '../providers/budget_alert_provider.dart';
 import '../providers/expense_receipts_providers.dart';
 import '../providers/repository_providers.dart';
+import '../providers/split_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
@@ -17,9 +21,10 @@ import '../utils/date_text_parser.dart';
 import '../utils/receipt_parser.dart';
 import '../components/sheet_messenger.dart';
 import 'app_text_field.dart';
+import 'expense_split_section.dart';
 import 'multi_photo_picker.dart';
 
-const _expenseCategories = [
+const expenseCategories = [
   'Lodging',
   'Food',
   'Transport',
@@ -82,6 +87,9 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   DateTime? _receiptDate;
   late final String _initialCurrency;
 
+  /// Named people for splitting; the section shows only with two or more.
+  ExpenseSplitDraft? _splitDraft;
+
   bool get _isEditing => widget.expenseToEdit != null;
 
   @override
@@ -97,7 +105,8 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       text: editing?.currency ?? widget.defaultCurrency,
     );
     _initialCurrency = _currencyController.text;
-    _category = editing?.category ?? _expenseCategories.first;
+    _category = editing?.category ?? expenseCategories.first;
+    _loadSplit();
     if (editing != null) {
       ref
           .read(expenseReceiptsRepositoryProvider)
@@ -108,8 +117,46 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     }
   }
 
+  Future<void> _loadSplit() async {
+    try {
+      final split = await ref
+          .read(splitRepositoryProvider)
+          .load(userId: widget.userId, tripId: widget.tripId);
+      if (!mounted || split.people.length < 2) return;
+      final existing = widget.expenseToEdit == null ? null : split.splits[widget.expenseToEdit!.id];
+      setState(() => _splitDraft = ExpenseSplitDraft(split.people, existing: existing));
+    } on Object {
+      // Splitting is optional; the form works without it.
+    }
+  }
+
+  /// Saves who paid and how it is shared, after the expense itself is saved.
+  Future<void> _saveSplit(String expenseId) async {
+    final draft = _splitDraft;
+    if (draft == null) return;
+    final repo = ref.read(splitRepositoryProvider);
+    final shares = draft.result();
+    try {
+      if (shares == null) {
+        await repo.clearSplit(userId: widget.userId, tripId: widget.tripId, expenseId: expenseId);
+      } else {
+        await repo.setSplit(
+          userId: widget.userId,
+          tripId: widget.tripId,
+          expenseId: expenseId,
+          paidById: draft.paidById!,
+          shares: shares,
+        );
+      }
+      ref.invalidate(tripSplitProvider((userId: widget.userId, tripId: widget.tripId)));
+    } on Object {
+      // Local-only data: never fail the expense because of it.
+    }
+  }
+
   @override
   void dispose() {
+    _splitDraft?.dispose();
     _titleController.dispose();
     _amountController.dispose();
     _currencyController.dispose();
@@ -118,6 +165,11 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final splitProblem = _splitDraft?.validate();
+    if (splitProblem != null) {
+      SheetMessenger.show(context, splitProblem);
+      return;
+    }
     setState(() => _isSubmitting = true);
     final repo = ref.read(expenseRepositoryProvider);
     final receiptsRepo = ref.read(expenseReceiptsRepositoryProvider);
@@ -182,15 +234,25 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           receiptError = 'Expense saved, but attaching photos failed.';
         }
       }
+      await _saveSplit(expenseId);
       if (!mounted) return;
       ref.read(tripsProvider(widget.userId).notifier).updateTripLocally(widget.tripId, patch);
       ref.invalidate(
         expenseReceiptsProvider((userId: widget.userId, expenseId: expenseId)),
       );
+      final messenger = ScaffoldMessenger.of(context);
       if (receiptError != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(receiptError)));
+        messenger.showSnackBar(SnackBar(content: Text(receiptError)));
       }
+      final alerts = ref.read(budgetAlertServiceProvider);
       Navigator.pop(context);
+      // Budget alerts (80% and 100%) after the sheet closed; never blocks or
+      // fails the save.
+      unawaited(alerts.checkAndAnnounce(
+        userId: widget.userId,
+        tripId: widget.tripId,
+        messenger: messenger,
+      ));
     } on AppException catch (error) {
       if (!mounted) return;
       SheetMessenger.show(context, saveErrorMessage(error));
@@ -322,6 +384,13 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       ref.invalidate(
         expenseReceiptsProvider((userId: widget.userId, expenseId: expenseId)),
       );
+      await ref.read(splitRepositoryProvider).clearSplit(
+            userId: widget.userId,
+            tripId: widget.tripId,
+            expenseId: expenseId,
+          );
+      ref.invalidate(tripSplitProvider((userId: widget.userId, tripId: widget.tripId)));
+      if (!mounted) return;
       Navigator.pop(context);
     } on AppException catch (error) {
       if (!mounted) return;
@@ -387,7 +456,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: _expenseCategories.map((category) {
+                children: expenseCategories.map((category) {
                   return ChoiceChip(
                     label: Text(category),
                     selected: category == _category,
@@ -396,6 +465,15 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                 }).toList(),
               ),
               const SizedBox(height: 16),
+              if (_splitDraft != null) ...[
+                ExpenseSplitSection(
+                  draft: _splitDraft!,
+                  refresh: _amountController,
+                  amount: () => parseAmount(_amountController.text),
+                  currency: () => _currencyController.text.trim().toUpperCase(),
+                ),
+                const SizedBox(height: 16),
+              ],
               if (_filledFromReceipt) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

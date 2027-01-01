@@ -7,6 +7,8 @@ import '../data/ai_chat_storage.dart';
 import '../data/token_storage.dart';
 import '../models/user.dart';
 import 'account_providers.dart';
+import '../services/trip_widget_service.dart';
+import 'budget_alert_provider.dart';
 import 'repository_providers.dart';
 
 const _sessionPrefsKey = 'session_user';
@@ -72,9 +74,18 @@ class AuthNotifier extends AsyncNotifier<User?> {
     final refreshToken = await TokenStorage.instance.refreshToken;
     await ref.read(authRepositoryProvider).logout(refreshToken);
     await _cancelCheckInQuietly();
+    await _clearWidgetQuietly();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sessionPrefsKey);
     state = const AsyncData(null);
+  }
+
+  /// The home-screen widget shows a trip title, so it is cleared when the
+  /// account signs out (it then reads "Open Packurbag").
+  Future<void> _clearWidgetQuietly() async {
+    try {
+      await ref.read(tripWidgetServiceProvider).clear();
+    } catch (_) {}
   }
 
   /// The check-in timer is device-level, so it must not outlive the account
@@ -106,6 +117,12 @@ class AuthNotifier extends AsyncNotifier<User?> {
         () => ref.read(notificationServiceProvider).cancelCheckIn(),
         () => ref.read(emergencyCardRepositoryProvider).delete(user.id),
         () => ref.read(entryChecklistRepositoryProvider).deleteAllForUser(userId: user.id),
+        () => ref.read(splitRepositoryProvider).deleteAllForUser(userId: user.id),
+        () => ref.read(budgetAlertStoreProvider).deleteAllForUser(userId: user.id),
+        () => ref.read(notificationServiceProvider).cancelAllBudgetAlerts(),
+        () => ref.read(leaveChecklistRepositoryProvider).deleteAllForUser(userId: user.id),
+        () => ref.read(tripZoneRepositoryProvider).deleteAllForUser(userId: user.id),
+        () => ref.read(lostPhoneCardRepositoryProvider).delete(user.id),
         () async {
           final prefs = await SharedPreferences.getInstance();
           await prefs.remove(recoveryPromptShownKey(user.id));
@@ -126,6 +143,7 @@ class AuthNotifier extends AsyncNotifier<User?> {
   /// dead (expired, revoked, or reused) — clears local session state
   /// without another round-trip, since there's nothing valid left to revoke.
   Future<void> clearSessionLocally() async {
+    await _clearWidgetQuietly();
     await TokenStorage.instance.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sessionPrefsKey);
