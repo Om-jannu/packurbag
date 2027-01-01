@@ -33,6 +33,7 @@ const ENTRIES: ChangelogEntry[] = [
       "Share who owes whom as an image, export the expenses as a CSV or PDF file, and share a spending story for the trip as text or PDF.",
       "Ask a nearby traveler to pay their share. The request shows up as a card in your chat. They can pay in their own UPI app, say they paid, or decline, and only you can confirm the money arrived. Requests are deleted 90 days after they are settled, or 90 days after they were made if never settled. Older app versions see the request as plain text.",
       "Request alerts are notifications made by the app on your phone, and they only appear while the app is open. Packurbag does not run in the background, so a closed app shows nothing until you open it.",
+      "Fixed the time zone on some phones, for example those set to India. The time zone and jet-lag screen now shows your real home time, and document expiry reminders arrive at 9:00 in your own time zone instead of 9:00 UTC. Reminders you already set move to the right time the next time you open the app.",
     ],
   },
   {
