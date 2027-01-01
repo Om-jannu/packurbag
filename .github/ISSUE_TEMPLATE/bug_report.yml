@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in Packurbag is broken or behaves wrongly.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy reminder:** do not post travel documents, passwords, recovery codes or real emergency contacts, in text or in screenshots. Blur or crop anything personal.
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: In the app, open Profile > About.
+      placeholder: "1.5.0"
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version
+      placeholder: "Android 14"
+    validations:
+      required: true
+  - type: input
+    id: phone-model
+    attributes:
+      label: Phone model
+      placeholder: "Pixel 7"
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Which screen?
+      placeholder: "Trip > Expenses"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+    validations:
+      required: true
+  - type: dropdown
+    id: offline
+    attributes:
+      label: Does it also happen offline?
+      options:
+        - "Yes"
+        - "No"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here if they help. Remember to hide personal information.

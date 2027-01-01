@@ -13,10 +13,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch/PR makes older runs pointless.
+# A newer push to the same pull request makes older runs pointless. Runs on
+# branches, main and tags are never cancelled, so every commit keeps its result.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # Keep in sync with release.yml.
@@ -84,3 +85,12 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+  release-notes:
+    name: Release notes script (test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: node --test .github/scripts/*.test.mjs
