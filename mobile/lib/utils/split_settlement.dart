@@ -27,6 +27,10 @@ class SplitSummary {
     required this.missingRates,
     required this.totalSplit,
     this.paid = const {},
+    this.settlements = const [],
+    this.totalSettled = 0,
+    this.owedShare = const {},
+    this.missingSettlementRates = const {},
   });
 
   /// The trip's budget currency; every amount here is in it.
@@ -48,6 +52,21 @@ class SplitSummary {
   /// [currency]. Only people who paid something are listed.
   final Map<String, double> paid;
 
+  /// The payments the user recorded, newest first. They are already netted
+  /// into [balances] and [transfers].
+  final List<Settlement> settlements;
+
+  /// Total of the counted [settlements] in [currency].
+  final double totalSettled;
+
+  /// Each person's share of the cost of the split expenses, by person id, in
+  /// [currency]. Adds up to [totalSplit].
+  final Map<String, double> owedShare;
+
+  /// Recorded payments left out because no exchange rate was available:
+  /// currency code to number of payments.
+  final Map<String, int> missingSettlementRates;
+
   bool get isSettled => transfers.isEmpty;
 }
 
@@ -56,10 +75,11 @@ class SplitSummary {
 /// Each split expense is converted to the trip's budget currency with the same
 /// `amount / fromRate * toRate` as the recap and the Budget tab. One without a
 /// rate is left out and reported in [SplitSummary.missingRates]. Everything is
-/// counted in whole hundredths so totals are exact: the payer is credited the
-/// whole amount, each person taking part is charged their share, and the
-/// rounding remainder goes to the largest fractional parts, so the balances
-/// always add up to zero.
+/// counted in whole hundredths so totals are exact: the payers are credited
+/// what they paid, each person taking part is charged their share (both with
+/// [allocateCents], the rounding remainder going to the largest fractional
+/// parts), so the balances always add up to zero. Recorded payments are then
+/// netted: a payment raises the payer's balance and lowers the receiver's.
 SplitSummary computeSettlement({
   required Trip trip,
   required TripSplit split,
@@ -71,6 +91,7 @@ SplitSummary computeSettlement({
   var unsplit = 0;
   var totalCents = 0;
   final paidCents = <String, int>{};
+  final owedCents = <String, int>{};
 
   for (final expense in trip.expenses) {
     final entry = split.splits[expense.id];
@@ -89,36 +110,46 @@ SplitSummary computeSettlement({
       for (final p in split.everyone)
         if ((entry.shares[p.id] ?? 0) > 0) p.id,
     ];
-    if (participants.isEmpty || !cents.containsKey(entry.paidById)) continue;
-
+    final multi = entry.payers;
+    final payerWeights = <String, double>{
+      for (final p in split.everyone)
+        if (multi == null ? p.id == entry.paidById : (multi[p.id] ?? 0) > 0) p.id: multi == null ? 1.0 : multi[p.id]!,
+    };
+    if (participants.isEmpty || payerWeights.isEmpty) continue;
     totalCents += total;
-    cents[entry.paidById] = cents[entry.paidById]! + total;
-    paidCents[entry.paidById] = (paidCents[entry.paidById] ?? 0) + total;
-    final shareSum = participants.fold<double>(0, (sum, id) => sum + entry.shares[id]!);
-    final owed = <String, int>{};
-    final fractions = <String, double>{};
-    var assigned = 0;
-    for (final id in participants) {
-      final exact = total * entry.shares[id]! / shareSum;
-      final whole = exact.floor();
-      owed[id] = whole;
-      fractions[id] = exact - whole;
-      assigned += whole;
+    for (final e in allocateCents(total, payerWeights).entries) {
+      cents[e.key] = cents[e.key]! + e.value;
+      paidCents[e.key] = (paidCents[e.key] ?? 0) + e.value;
     }
-    final order = {for (var i = 0; i < participants.length; i++) participants[i]: i};
-    final byFraction = [...participants]..sort((a, b) {
-        final c = fractions[b]!.compareTo(fractions[a]!);
-        return c != 0 ? c : order[a]!.compareTo(order[b]!);
-      });
-    for (var i = 0; i < total - assigned; i++) {
-      final id = byFraction[i % byFraction.length];
-      owed[id] = owed[id]! + 1;
-    }
-    for (final id in participants) {
-      cents[id] = cents[id]! - owed[id]!;
+    final owed = allocateCents(total, {for (final id in participants) id: entry.shares[id]!});
+    for (final e in owed.entries) {
+      cents[e.key] = cents[e.key]! - e.value;
+      owedCents[e.key] = (owedCents[e.key] ?? 0) + e.value;
     }
   }
-
+  // Recorded payments: paying moves the payer's balance toward zero; paying
+  // more than owed flips the direction.
+  final missingSettlements = <String, int>{};
+  var settledCents = 0;
+  for (final x in split.settlements) {
+    if (!cents.containsKey(x.fromId) || !cents.containsKey(x.toId)) continue;
+    final converted = _convert(x.amount, x.currency, currency, usdRates);
+    if (converted == null) {
+      missingSettlements[x.currency] = (missingSettlements[x.currency] ?? 0) + 1;
+      continue;
+    }
+    final amount = (converted * 100).round();
+    if (amount <= 0) continue;
+    cents[x.fromId] = cents[x.fromId]! + amount;
+    cents[x.toId] = cents[x.toId]! - amount;
+    settledCents += amount;
+  }
+  // Newest first; on the same day the one recorded last comes first.
+  final order = {for (var i = 0; i < split.settlements.length; i++) split.settlements[i]: i};
+  final newestFirst = [...split.settlements]..sort((a, b) {
+      final c = b.date.compareTo(a.date);
+      return c != 0 ? c : order[b]!.compareTo(order[a]!);
+    });
   return SplitSummary(
     currency: currency,
     balances: [
@@ -131,7 +162,42 @@ SplitSummary computeSettlement({
     missingRates: missing,
     totalSplit: totalCents / 100,
     paid: {for (final e in paidCents.entries) e.key: e.value / 100},
+    settlements: newestFirst,
+    totalSettled: settledCents / 100,
+    owedShare: {for (final e in owedCents.entries) e.key: e.value / 100},
+    missingSettlementRates: missingSettlements,
   );
+}
+
+/// Splits [totalCents] between the keys of [weights] (each above 0) in
+/// proportion to their weights. Everything is whole cents: each part is
+/// rounded down and the leftover cents go to the largest fractional parts
+/// (ties to the earlier key), so the parts always add up to [totalCents].
+/// Settle-up and the expense form's preview both use it.
+Map<String, int> allocateCents(int totalCents, Map<String, double> weights) {
+  final ids = weights.keys.toList();
+  if (ids.isEmpty || totalCents <= 0) return {for (final id in ids) id: 0};
+  final weightSum = weights.values.fold<double>(0, (sum, w) => sum + w);
+  final owed = <String, int>{};
+  final fractions = <String, double>{};
+  var assigned = 0;
+  for (final id in ids) {
+    final exact = totalCents * weights[id]! / weightSum;
+    final whole = exact.floor();
+    owed[id] = whole;
+    fractions[id] = exact - whole;
+    assigned += whole;
+  }
+  final order = {for (var i = 0; i < ids.length; i++) ids[i]: i};
+  final byFraction = [...ids]..sort((a, b) {
+      final c = fractions[b]!.compareTo(fractions[a]!);
+      return c != 0 ? c : order[a]!.compareTo(order[b]!);
+    });
+  for (var i = 0; i < totalCents - assigned; i++) {
+    final id = byFraction[i % byFraction.length];
+    owed[id] = owed[id]! + 1;
+  }
+  return owed;
 }
 
 /// Greedy settle-up: the person who owes most pays the person owed most, until

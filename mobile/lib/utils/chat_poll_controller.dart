@@ -6,7 +6,7 @@ const chatPollDelays = [
   Duration(seconds: 4),
   Duration(seconds: 8),
   Duration(seconds: 15),
-  Duration(seconds: 30),
+  Duration(seconds: 60),
 ];
 
 /// Runs the chat screen's polling. Each poll is scheduled only after the
@@ -21,7 +21,7 @@ class ChatPollController {
   /// Returns whether new messages arrived, or null when the poll was
   /// skipped (e.g. the first load is still running). A skipped poll doesn't
   /// count as quiet: on a cold server the first load can take a minute, and
-  /// counting it would leave a 30 s wait just as a reply is most likely.
+  /// counting it would leave a 60 s wait just as a reply is most likely.
   final Future<bool?> Function() poll;
   final List<Duration> delays;
 

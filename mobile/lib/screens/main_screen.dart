@@ -12,6 +12,7 @@ import '../providers/account_providers.dart';
 import '../providers/auth_provider.dart';
 import '../providers/documents_providers.dart';
 import '../providers/repository_providers.dart';
+import '../providers/split_request_providers.dart';
 import '../providers/update_providers.dart';
 import '../router.dart';
 import '../services/launch_route_service.dart';
@@ -69,6 +70,9 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
       _openPendingWidgetAction();
       // Once a day at most, after the first frame; nothing waits on it.
       unawaited(ref.read(updateControllerProvider.notifier).checkOnLaunch());
+      // One light look for payment requests (at most every 10 minutes). It
+      // only runs while the app is open, so it can only notify then.
+      unawaited(ref.read(splitRequestRefreshProvider.notifier).refresh());
     });
     quickActions.initialize((type) {
       switch (type) {
@@ -90,7 +94,10 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _checkMissedCheckIn();
+    if (state == AppLifecycleState.resumed) {
+      _checkMissedCheckIn();
+      unawaited(ref.read(splitRequestRefreshProvider.notifier).refresh());
+    }
   }
 
   /// Starts the notification plugin so taps on the check-in alert are

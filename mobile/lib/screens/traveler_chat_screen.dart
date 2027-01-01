@@ -9,9 +9,12 @@ import '../data/app_exception.dart';
 import '../data/repositories/safety_repository.dart';
 import '../models/nearby_traveler.dart';
 import '../models/shared_itinerary.dart';
+import '../models/split_request_card.dart';
+import '../models/traveler_message.dart';
 import '../providers/auth_provider.dart';
 import '../providers/discovery_providers.dart';
 import '../providers/repository_providers.dart';
+import '../providers/split_request_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils/chat_poll_controller.dart';
 import '../widgets/app_text_field.dart';
@@ -19,13 +22,14 @@ import '../widgets/chat_bubble_tile.dart';
 import '../widgets/conversation_shimmer.dart';
 import '../widgets/itinerary_card_bubble.dart';
 import '../widgets/saved_itinerary_sheet.dart';
+import '../widgets/split_request_card_bubble.dart';
 import '../widgets/load_error_state.dart';
 import '../widgets/sub_screen_header.dart';
 
 /// 1:1 chat with a nearby traveler. Polls the conversation while open rather
 /// than using a websocket, consistent with the rest of the app's plain-REST
 /// data layer. To save data and battery, each poll only downloads new
-/// messages, the wait grows from 4 to 30 seconds while the chat is quiet
+/// messages, the wait grows from 4 to 60 seconds while the chat is quiet
 /// (ChatPollController), and polling stops while the app is in the
 /// background. A natural candidate for a future real-time upgrade if
 /// polling ever feels laggy.
@@ -54,6 +58,33 @@ class _TravelerChatScreenState extends ConsumerState<TravelerChatScreen>
     );
   }
 
+  ConversationRequestsNotifier? get _requests {
+    final id = _userId;
+    if (id == null) return null;
+    return ref.read(
+      conversationRequestsProvider((userId: id, otherUserId: widget.traveler.userId)).notifier,
+    );
+  }
+
+  /// The ids of the payment request cards in [messages].
+  static Set<String> _cardIds(List<TravelerMessage> messages) => {
+        for (final m in messages)
+          if (m.type == 'split_request')
+            if (SplitRequestCard.tryParse(m.payload) case final card?) card.requestId,
+      };
+
+  /// Loads the live state of the request cards on screen. Does nothing (and
+  /// makes no request) unless a card hasn't loaded yet or is still open.
+  Future<bool?> _refreshRequests() async {
+    final userId = _userId;
+    if (userId == null) return null;
+    final messages = ref
+        .read(conversationProvider((userId: userId, otherUserId: widget.traveler.userId)))
+        .value;
+    if (messages == null) return null;
+    return _requests?.refreshIfNeeded(_cardIds(messages));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -61,7 +92,11 @@ class _TravelerChatScreenState extends ConsumerState<TravelerChatScreen>
     _poller = ChatPollController(poll: () async {
       final conversation = _conversation;
       // Not `?? false`: null means skipped, which mustn't count as quiet.
-      return conversation == null ? false : await conversation.poll();
+      final gotNew = conversation == null ? false : await conversation.poll();
+      // The same poll also refreshes open request cards (one more call, only
+      // when such a card is on screen). A changed card counts as activity.
+      final requestsChanged = await _refreshRequests();
+      return requestsChanged == true ? true : gotNew;
     })
       ..start();
   }
@@ -166,6 +201,16 @@ class _TravelerChatScreenState extends ConsumerState<TravelerChatScreen>
         userId == null ? null : (userId: userId, otherUserId: widget.traveler.userId);
     final conversationAsync =
         conversationIds == null ? null : ref.watch(conversationProvider(conversationIds));
+    if (conversationIds != null) {
+      // Keeps the request state alive for as long as the chat is open.
+      ref.listen(conversationRequestsProvider(conversationIds), (_, _) {});
+      // Cards that arrive with the first load or a later poll load their
+      // state right away instead of waiting for the next poll.
+      ref.listen(conversationProvider(conversationIds), (previous, next) {
+        final messages = next.value;
+        if (messages != null) _requests?.refreshIfNeeded(_cardIds(messages));
+      });
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -260,6 +305,24 @@ class _TravelerChatScreenState extends ConsumerState<TravelerChatScreen>
                                 itinerary: itinerary,
                                 isMe: isMe,
                                 onView: () => showSharedItinerarySheet(context, itinerary),
+                              );
+                            }
+                            // A payment request card shows its live state; a
+                            // card that doesn't check out, or an app without
+                            // cards, shows the text.
+                            final requestCard = message.type == 'split_request'
+                                ? SplitRequestCard.tryParse(message.payload)
+                                : null;
+                            if (requestCard != null) {
+                              final live = ref.watch(conversationRequestsProvider(
+                                  (userId: userId!, otherUserId: widget.traveler.userId)));
+                              return SplitRequestCardBubble(
+                                card: requestCard,
+                                request: live.byId[requestCard.requestId],
+                                removed: live.removed.contains(requestCard.requestId),
+                                isMe: isMe,
+                                userId: userId,
+                                onChanged: (_) => _poller.reset(),
                               );
                             }
                             return ChatBubbleTile(text: message.text, isMe: isMe);

@@ -349,6 +349,56 @@ void main() {
     });
   });
 
+  group('split request notices', () {
+    final fixedNow = tz.TZDateTime(kolkata, 2030, 1, 1, 12);
+    late _FakeBackend backend;
+    late NotificationService service;
+    setUp(() {
+      backend = _FakeBackend();
+      service = NotificationService(backend: backend, now: () => fixedNow, supported: true);
+    });
+
+    test('ids stay in their own range, stable per request', () {
+      final id = splitRequestNotificationId('0123456789abcdef01234567');
+      expect(isSplitRequestNotificationId(id), isTrue);
+      expect(id, splitRequestNotificationId('0123456789abcdef01234567'));
+      expect(id, isNot(splitRequestNotificationId('0123456789abcdef01234568')));
+      expect(isBudgetNotificationId(id), isFalse);
+      expect(isDocumentNotificationId(id), isFalse);
+      expect(id, greaterThan(budgetIdBase + 0x0FFFFFFF));
+      expect(id, greaterThan(checkInReminderId));
+      expect(id, greaterThan(checkInAlertId));
+      expect(id, lessThan(documentIdBase));
+    });
+
+    test('shows a private notification on the split_requests channel', () async {
+      final shown = await service.showSplitRequestNotice(
+        requestId: 'r1',
+        title: 'Payment request from Asha',
+        body: 'INR 1,250.00',
+      );
+      expect(shown, isTrue);
+      final n = backend.shown.single;
+      expect(n.channelId, 'split_requests');
+      expect(n.private, isTrue);
+      expect(n.title, 'Payment request from Asha');
+      expect(n.body, 'INR 1,250.00');
+    });
+
+    test('unsupported platform shows nothing', () async {
+      final off = NotificationService(backend: backend, now: () => fixedNow, supported: false);
+      expect(await off.showSplitRequestNotice(requestId: 'r', title: 't', body: 'b'), isFalse);
+      expect(backend.shown, isEmpty);
+    });
+
+    test('cancelAllSplitRequestNotices removes only payment request notices', () async {
+      final id = splitRequestNotificationId('r1');
+      backend.active.addAll([id, budgetNotificationId('t1'), documentNotificationId('d1')]);
+      await service.cancelAllSplitRequestNotices();
+      expect(backend.cancelled, [id]);
+    });
+  });
+
   group('safety check-in', () {
     late _FakeBackend backend;
     late NotificationService service;

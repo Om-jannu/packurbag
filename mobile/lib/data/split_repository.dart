@@ -58,7 +58,7 @@ class SplitRepository {
 
   Future<void> _save(String userId, String tripId, TripSplit split) async {
     final prefs = await SharedPreferences.getInstance();
-    if (split.addedCount == 0 && split.splits.isEmpty) {
+    if (split.addedCount == 0 && split.splits.isEmpty && split.settlements.isEmpty) {
       await prefs.remove(tripSplitKey(userId, tripId));
       return;
     }
@@ -167,7 +167,9 @@ class SplitRepository {
     if (personId == youPersonId) return current;
     final leaving = current.people.where((p) => p.id == personId).toList();
     if (leaving.isEmpty) return current;
-    final used = current.splits.values.any((s) => s.paidById == personId || s.shares.containsKey(personId));
+    final used =
+        current.splits.values.any((s) => s.payerIds.contains(personId) || s.shares.containsKey(personId)) ||
+            current.settlements.any((x) => x.fromId == personId || x.toId == personId);
     final keep = used ? [...current.former, ...leaving] : current.former;
     final next = current.copyWith(
       people: [for (final p in current.people) if (p.id != personId) p],
@@ -179,13 +181,17 @@ class SplitRepository {
 
   /// Saves how [expenseId] is split. Shares are clamped to 0.01..1000 and
   /// unknown people are ignored; an invalid split (unknown payer, nobody
-  /// taking part) is not saved and the unchanged split is returned.
+  /// taking part, several payers that do not add up to 100 percent) is not
+  /// saved and the unchanged split is returned. With [payers] (person id to
+  /// percent of the total) [paidById] is replaced by the largest payer.
   Future<TripSplit> setSplit({
     required String userId,
     required String tripId,
     required String expenseId,
     required String paidById,
     required Map<String, double> shares,
+    SplitMode? mode,
+    Map<String, double>? payers,
   }) async {
     final current = await load(userId: userId, tripId: tripId);
     final ids = {for (final p in current.everyone) p.id};
@@ -193,12 +199,101 @@ class SplitRepository {
       for (final e in shares.entries)
         if (ids.contains(e.key) && e.value.isFinite && e.value > 0) e.key: clampSplitShare(e.value),
     };
-    if (!ids.contains(paidById) || clean.isEmpty || expenseId.isEmpty) return current;
+    var payer = paidById;
+    Map<String, double>? cleanPayers;
+    if (payers != null) {
+      cleanPayers = ExpenseSplit.cleanPayers(payers, ids);
+      if (cleanPayers == null) return current;
+      payer = ExpenseSplit.largestPayer(cleanPayers);
+    }
+    if (!ids.contains(payer) || clean.isEmpty || expenseId.isEmpty) return current;
     final next = current.copyWith(
       splits: {
         ...current.splits,
-        expenseId: ExpenseSplit(expenseId: expenseId, paidById: paidById, shares: clean),
+        expenseId: ExpenseSplit(
+          expenseId: expenseId,
+          paidById: payer,
+          shares: clean,
+          mode: mode,
+          payers: cleanPayers,
+        ),
       },
+    );
+    await _save(userId, tripId, next);
+    return next;
+  }
+
+  /// Saves a person's UPI id on this phone, or removes it when [upi] is null
+  /// or blank. An invalid id, an unknown person or 'You' returns the
+  /// unchanged split.
+  Future<TripSplit> setPersonUpi({
+    required String userId,
+    required String tripId,
+    required String personId,
+    required String? upi,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    if (personId == youPersonId || !current.people.any((p) => p.id == personId)) return current;
+    final blank = upi == null || upi.trim().isEmpty;
+    final clean = blank ? null : normalizeUpiId(upi);
+    if (!blank && clean == null) return current;
+    final next = current.copyWith(
+      people: [
+        for (final p in current.people)
+          if (p.id != personId) p else if (clean == null) p.copyWith(clearUpi: true) else p.copyWith(upi: clean),
+      ],
+    );
+    await _save(userId, tripId, next);
+    return next;
+  }
+
+  /// Records that [fromId] paid [toId]. Returns the new split and the record,
+  /// or the unchanged split and no record when the row is invalid (the same
+  /// person twice, someone unknown, an amount outside 1..100000000000
+  /// hundredths, a bad currency) or the trip already has [maxSettlements].
+  Future<({TripSplit split, Settlement? settlement})> addSettlement({
+    required String userId,
+    required String tripId,
+    required String fromId,
+    required String toId,
+    required int amountMinor,
+    required String currency,
+    required DateTime date,
+    String? note,
+    SettlementSource source = SettlementSource.manual,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    if (current.settlements.length >= maxSettlements) return (split: current, settlement: null);
+    final ids = {for (final p in current.everyone) p.id};
+    final record = Settlement.fromJson(
+      {
+        'id': 's${DateTime.now().microsecondsSinceEpoch}_${_counter++}',
+        'from': fromId,
+        'to': toId,
+        'amount': amountMinor,
+        'cur': currency,
+        'date': clampSettlementDate(date).toIso8601String(),
+        'note': ?note,
+        'src': source.name,
+      },
+      ids,
+    );
+    if (record == null) return (split: current, settlement: null);
+    final next = current.copyWith(settlements: [...current.settlements, record]);
+    await _save(userId, tripId, next);
+    return (split: next, settlement: record);
+  }
+
+  /// Deletes one recorded payment (Undo and the delete button).
+  Future<TripSplit> removeSettlement({
+    required String userId,
+    required String tripId,
+    required String settlementId,
+  }) async {
+    final current = await load(userId: userId, tripId: tripId);
+    if (!current.settlements.any((x) => x.id == settlementId)) return current;
+    final next = current.copyWith(
+      settlements: [for (final x in current.settlements) if (x.id != settlementId) x],
     );
     await _save(userId, tripId, next);
     return next;

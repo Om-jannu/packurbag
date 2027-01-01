@@ -387,8 +387,8 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Ravi').last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('customShares')));
-      await tester.tap(find.byKey(const Key('customShares')));
+      await tester.ensureVisible(find.byKey(const Key('mode_shares')));
+      await tester.tap(find.byKey(const Key('mode_shares')));
       await tester.pumpAndSettle();
       final people = (await SplitRepository().load(userId: 'u1', tripId: 't1')).people;
       await tester.enterText(find.byKey(Key('share_${people[0].id}')), '2');
@@ -403,8 +403,8 @@ void main() {
 
     testWidgets('with more than 6 people custom shares open in a scrollable sheet', (tester) async {
       await open(tester, names: [for (var i = 1; i <= 9; i++) 'P$i']);
-      await tester.ensureVisible(find.byKey(const Key('customShares')));
-      await tester.tap(find.byKey(const Key('customShares')));
+      await tester.ensureVisible(find.byKey(const Key('mode_shares')));
+      await tester.tap(find.byKey(const Key('mode_shares')));
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNWidgets(3)); // title, amount, currency only
       await tester.ensureVisible(find.byKey(const Key('customizeAmounts')));
@@ -487,11 +487,165 @@ void main() {
       await tester.pumpAndSettle();
       expect(notifications.alerts, isEmpty);
     });
+
+    Future<List<SplitPerson>> typeAmountAndMode(WidgetTester tester, String mode) async {
+      await tester.enterText(find.byType(TextFormField).at(1), '300');
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(Key('mode_$mode')));
+      await tester.tap(find.byKey(Key('mode_$mode')));
+      await tester.pumpAndSettle();
+      return (await SplitRepository().load(userId: 'u1', tripId: 't1')).people;
+    }
+
+    Future<void> tapAdd(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextFormField).at(0), 'Dinner');
+      await tester.ensureVisible(find.text('Add expense').last);
+      await tester.tap(find.text('Add expense').last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('percent: fields start equal, the left line is live, a wrong sum blocks saving', (tester) async {
+      await open(tester, people: _people.take(2).toList());
+      final people = await typeAmountAndMode(tester, 'percent');
+      expect(find.text('All 100% assigned'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('percent_$youPersonId')), '50');
+      await tester.enterText(find.byKey(Key('percent_${people[1].id}')), '30');
+      await tester.pump();
+      expect(find.byKey(const Key('leftToAssign')), findsOneWidget);
+      expect(find.text('13.33% too much'), findsOneWidget);
+      await tapAdd(tester);
+      expect(find.text('Percentages add up to 113.33. They need to add up to 100.'), findsOneWidget);
+      expect(adapter.to('/trips/t1/expenses'), isEmpty);
+      await tester.enterText(find.byKey(Key('percent_${people[2].id}')), '20');
+      await tester.pump();
+      expect(find.text('All 100% assigned'), findsOneWidget);
+      await tapAdd(tester);
+      final entry = (await SplitRepository().load(userId: 'u1', tripId: 't1')).splits['e9']!;
+      expect(entry.mode, SplitMode.percent);
+      expect(entry.shares, {youPersonId: 50.0, people[1].id: 30.0, people[2].id: 20.0});
+    });
+
+    testWidgets('exact: amounts must add up to the total, saved as percentages of it', (tester) async {
+      await open(tester, people: _people.take(2).toList());
+      final people = await typeAmountAndMode(tester, 'exact');
+      expect(find.text('All 300.00 INR assigned'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('exact_$youPersonId')), '150');
+      await tester.enterText(find.byKey(Key('exact_${people[2].id}')), '40');
+      await tester.pump();
+      expect(find.text('10.00 INR left to assign'), findsOneWidget);
+      await tapAdd(tester);
+      expect(
+        find.text('Amounts add up to 290.00 but this expense is 300.00 (10.00 left to assign).'),
+        findsOneWidget,
+      );
+      expect(adapter.to('/trips/t1/expenses'), isEmpty);
+      await tester.enterText(find.byKey(Key('exact_${people[2].id}')), '50');
+      await tester.pump();
+      await tapAdd(tester);
+      final entry = (await SplitRepository().load(userId: 'u1', tripId: 't1')).splits['e9']!;
+      expect(entry.mode, SplitMode.exact);
+      expect(entry.shares[youPersonId], 50);
+      expect(entry.shares[people[1].id], closeTo(33.333333, 1e-6));
+      expect(entry.shares[people[2].id], closeTo(16.666667, 1e-6));
+    });
+
+    testWidgets('several payers: amounts must add up, saved as parts with the largest as paidBy', (tester) async {
+      await open(tester, people: _people.take(2).toList());
+      await tester.enterText(find.byType(TextFormField).at(1), '300');
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('severalPayers')));
+      await tester.tap(find.byKey(const Key('severalPayers')));
+      await tester.pumpAndSettle();
+      final people = (await SplitRepository().load(userId: 'u1', tripId: 't1')).people;
+      expect(find.text('Several people'), findsOneWidget);
+      expect(find.text('All 300.00 INR accounted for'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('payer_$youPersonId')), '100');
+      await tester.pump();
+      expect(find.text('200.00 INR left to assign'), findsOneWidget);
+      await tapAdd(tester);
+      expect(
+        find.text('The amounts paid add up to 100.00 but this expense is 300.00 (200.00 left to assign).'),
+        findsOneWidget,
+      );
+      await tester.enterText(find.byKey(Key('payer_${people[1].id}')), '200');
+      await tester.pump();
+      await tapAdd(tester);
+      final entry = (await SplitRepository().load(userId: 'u1', tripId: 't1')).splits['e9']!;
+      expect(entry.paidById, people[1].id);
+      expect(entry.payers![youPersonId], closeTo(33.333333, 1e-6));
+      expect(entry.payers![people[1].id], closeTo(66.666667, 1e-6));
+    });
   });
 
   test('prefs of a split are keyed by account and trip', () async {
     setUpStorage();
     await SplitRepository().addPerson(userId: 'u1', tripId: 't1', name: 'A');
     expect((await SharedPreferences.getInstance()).containsKey(tripSplitKey('u1', 't1')), isTrue);
+  });
+  group('ExpenseSplitDraft modes', () {
+    const people = [SplitPerson.you, SplitPerson(id: 'a', name: 'Asha'), SplitPerson(id: 'r', name: 'Ravi')];
+
+    test('an old single-payer expense opens as Equal or Shares exactly as before', () {
+      final equal = ExpenseSplitDraft(
+        people,
+        existing: const ExpenseSplit(expenseId: 'e', paidById: 'a', shares: {'a': 1, 'r': 1}),
+      );
+      expect(equal.mode, SplitMode.equal);
+      expect(equal.custom, isFalse);
+      expect(equal.severalPayers, isFalse);
+      final shares = ExpenseSplitDraft(
+        people,
+        existing: const ExpenseSplit(expenseId: 'e', paidById: 'a', shares: {'a': 2, 'r': 1}),
+      );
+      expect(shares.mode, SplitMode.shares);
+      expect(shares.result(), {'a': 2.0, 'r': 1.0});
+      expect(shares.build()!.payers, isNull);
+    });
+
+    test('an exact split and several payers reopen as amounts of the current total', () {
+      final draft = ExpenseSplitDraft(
+        people,
+        existing: const ExpenseSplit(
+          expenseId: 'e',
+          paidById: 'a',
+          shares: {'a': 25, 'r': 75},
+          mode: SplitMode.exact,
+          payers: {'a': 60, youPersonId: 40},
+        ),
+        total: 200,
+      );
+      expect(draft.mode, SplitMode.exact);
+      expect(draft.typedOf('a'), 50);
+      expect(draft.typedOf('r'), 150);
+      expect(draft.severalPayers, isTrue);
+      expect(draft.payerAmountOf('a'), 120);
+      expect(draft.payerAmountOf(youPersonId), 80);
+      expect(draft.validate(total: 200), isNull);
+    });
+
+    test('a percent split reopens with its percentages', () {
+      final draft = ExpenseSplitDraft(
+        people,
+        existing: const ExpenseSplit(expenseId: 'e', paidById: 'a', shares: {'a': 70, 'r': 30}, mode: SplitMode.percent),
+      );
+      expect(draft.typedOf('a'), 70);
+      expect(draft.typedOf('r'), 30);
+      expect(draft.leftToAssignText(), 'All 100% assigned');
+    });
+
+    test('exact mode without an amount asks for it first', () {
+      final draft = ExpenseSplitDraft(people, defaultToYou: true)..setMode(SplitMode.exact);
+      expect(draft.validate(), 'Enter the expense amount first.');
+    });
+
+    test('turning several payers off keeps the largest payer', () {
+      final draft = ExpenseSplitDraft(people, defaultToYou: true)
+        ..setSeveralPayers(true, total: 100)
+        ..setPayerAmount(youPersonId, 30)
+        ..setPayerAmount('r', 70)
+        ..setSeveralPayers(false);
+      expect(draft.paidById, 'r');
+      expect(draft.build(total: 100)!.payers, isNull);
+    });
   });
 }

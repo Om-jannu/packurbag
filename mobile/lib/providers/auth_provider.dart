@@ -120,6 +120,8 @@ class AuthNotifier extends AsyncNotifier<User?> {
         () => ref.read(splitRepositoryProvider).deleteAllForUser(userId: user.id),
         () => ref.read(budgetAlertStoreProvider).deleteAllForUser(userId: user.id),
         () => ref.read(notificationServiceProvider).cancelAllBudgetAlerts(),
+        () => ref.read(splitRequestSeenStoreProvider).deleteAllForUser(user.id),
+        () => ref.read(notificationServiceProvider).cancelAllSplitRequestNotices(),
         () => ref.read(leaveChecklistRepositoryProvider).deleteAllForUser(userId: user.id),
         () => ref.read(tripZoneRepositoryProvider).deleteAllForUser(userId: user.id),
         () => ref.read(lostPhoneCardRepositoryProvider).delete(user.id),
