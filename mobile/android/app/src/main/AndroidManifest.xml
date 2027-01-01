@@ -29,6 +29,12 @@
          anything by itself. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries>
+        <!-- Lets the app see whether a UPI app is installed (Android 11+) before
+             opening one with a upi://pay link. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" />
+        </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
