@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:android_intent_plus/android_intent.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../data/repositories/check_in_repository.dart';
 import '../providers/repository_providers.dart';
 import '../services/notification_service.dart';

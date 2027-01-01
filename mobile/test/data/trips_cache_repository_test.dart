@@ -14,7 +14,7 @@ Trip _trip(String id) => Trip(
       id: id,
       title: 'Goa',
       destination: 'Goa',
-      startDate: DateTime.utc(2025, 1, 1),
+      startDate: DateTime.utc(2025),
       endDate: DateTime.utc(2025, 1, 5),
       budgetAmount: 1200.5,
       itinerary: [

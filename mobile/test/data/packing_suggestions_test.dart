@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:packurbag/data/packing_suggestions.dart';
 import 'package:packurbag/data/repositories/weather_repository.dart';
 
-final today = DateTime.utc(2026, 6, 1);
+final today = DateTime.utc(2026, 6);
 
 ForecastDay day(int d, {double min = 18, double max = 25, double rain = 0, String condition = 'Clear'}) =>
     ForecastDay(date: DateTime.utc(2026, 6, d), minC: min, maxC: max, rainChance: rain, condition: condition);
@@ -56,7 +56,7 @@ void main() {
   });
 
   test('rain outside the trip days is ignored', () {
-    expect(run(start: 2, end: 3, forecast: [day(2), day(3), day(5, rain: 0.9)]).items, isEmpty);
+    expect(run(end: 3, forecast: [day(2), day(3), day(5, rain: 0.9)]).items, isEmpty);
   });
 
   test('cold: under 10°C a warm jacket and gloves; under 2°C thermal layers too', () {
@@ -104,7 +104,7 @@ void main() {
 
   test('a trip that has already ended gives nothing', () {
     final s = suggestPacking(
-      tripStart: DateTime.utc(2026, 5, 1),
+      tripStart: DateTime.utc(2026, 5),
       tripEnd: DateTime.utc(2026, 5, 3),
       forecast: [day(1, rain: 1)],
       current: now(condition: 'Rain'),

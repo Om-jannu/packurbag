@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'trip.dart';
@@ -9,6 +9,7 @@ part of 'trip.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $TripCopyWith<Trip> get copyWith => _$TripCopyWithImpl<Trip>(this as Trip, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Trip&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.destination, destination) || other.destination == destination)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.coverColor, coverColor) || other.coverColor == coverColor)&&(identical(other.budgetAmount, budgetAmount) || other.budgetAmount == budgetAmount)&&(identical(other.budgetCurrency, budgetCurrency) || other.budgetCurrency == budgetCurrency)&&const DeepCollectionEquality().equals(other.itinerary, itinerary)&&const DeepCollectionEquality().equals(other.packingItems, packingItems)&&const DeepCollectionEquality().equals(other.expenses, expenses));
+  final _this = this as Trip;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Trip&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.destination, _this.destination) || other.destination == _this.destination)&&(identical(other.startDate, _this.startDate) || other.startDate == _this.startDate)&&(identical(other.endDate, _this.endDate) || other.endDate == _this.endDate)&&(identical(other.coverColor, _this.coverColor) || other.coverColor == _this.coverColor)&&(identical(other.budgetAmount, _this.budgetAmount) || other.budgetAmount == _this.budgetAmount)&&(identical(other.budgetCurrency, _this.budgetCurrency) || other.budgetCurrency == _this.budgetCurrency)&&const DeepCollectionEquality().equals(other.itinerary, _this.itinerary)&&const DeepCollectionEquality().equals(other.packingItems, _this.packingItems)&&const DeepCollectionEquality().equals(other.expenses, _this.expenses));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,destination,startDate,endDate,coverColor,budgetAmount,budgetCurrency,const DeepCollectionEquality().hash(itinerary),const DeepCollectionEquality().hash(packingItems),const DeepCollectionEquality().hash(expenses));
+int get hashCode {
+  final _this = this as Trip;
+  return Object.hash(runtimeType,_this.id,_this.title,_this.destination,_this.startDate,_this.endDate,_this.coverColor,_this.budgetAmount,_this.budgetCurrency,const DeepCollectionEquality().hash(_this.itinerary),const DeepCollectionEquality().hash(_this.packingItems),const DeepCollectionEquality().hash(_this.expenses));
+}
 
 @override
 String toString() {
-  return 'Trip(id: $id, title: $title, destination: $destination, startDate: $startDate, endDate: $endDate, coverColor: $coverColor, budgetAmount: $budgetAmount, budgetCurrency: $budgetCurrency, itinerary: $itinerary, packingItems: $packingItems, expenses: $expenses)';
+  final _this = this as Trip;
+  return 'Trip(id: ${_this.id}, title: ${_this.title}, destination: ${_this.destination}, startDate: ${_this.startDate}, endDate: ${_this.endDate}, coverColor: ${_this.coverColor}, budgetAmount: ${_this.budgetAmount}, budgetCurrency: ${_this.budgetCurrency}, itinerary: ${_this.itinerary}, packingItems: ${_this.packingItems}, expenses: ${_this.expenses})';
 }
 
 
@@ -66,7 +72,7 @@ class _$TripCopyWithImpl<$Res>
 /// Create a copy of Trip
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? destination = null,Object? startDate = null,Object? endDate = null,Object? coverColor = null,Object? budgetAmount = freezed,Object? budgetCurrency = null,Object? itinerary = null,Object? packingItems = null,Object? expenses = null,}) {
-  return _then(_self.copyWith(
+  return _then(Trip(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,destination: null == destination ? _self.destination : destination // ignore: cast_nullable_to_non_nullable
@@ -219,7 +225,7 @@ return $default(_that.id,_that.title,_that.destination,_that.startDate,_that.end
 @JsonSerializable()
 
 class _Trip implements Trip {
-  const _Trip({@JsonKey(name: '_id') required this.id, required this.title, required this.destination, required this.startDate, required this.endDate, this.coverColor = 'FF6B4A', this.budgetAmount, this.budgetCurrency = 'INR', final  List<ItineraryItem> itinerary = const [], final  List<PackingItem> packingItems = const [], final  List<Expense> expenses = const []}): _itinerary = itinerary,_packingItems = packingItems,_expenses = expenses;
+  const _Trip({@JsonKey(name: '_id') required this.id, required this.title, required this.destination, required this.startDate, required this.endDate, this.coverColor = 'FF6B4A', this.budgetAmount, this.budgetCurrency = 'INR',  List<ItineraryItem> itinerary = const [],  List<PackingItem> packingItems = const [],  List<Expense> expenses = const []}): _itinerary = itinerary,_packingItems = packingItems,_expenses = expenses;
   factory _Trip.fromJson(Map<String, dynamic> json) => _$TripFromJson(json);
 
 @override@JsonKey(name: '_id') final  String id;
@@ -265,16 +271,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Trip&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.destination, destination) || other.destination == destination)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.coverColor, coverColor) || other.coverColor == coverColor)&&(identical(other.budgetAmount, budgetAmount) || other.budgetAmount == budgetAmount)&&(identical(other.budgetCurrency, budgetCurrency) || other.budgetCurrency == budgetCurrency)&&const DeepCollectionEquality().equals(other._itinerary, _itinerary)&&const DeepCollectionEquality().equals(other._packingItems, _packingItems)&&const DeepCollectionEquality().equals(other._expenses, _expenses));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Trip&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.destination, destination) || other.destination == destination)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.coverColor, coverColor) || other.coverColor == coverColor)&&(identical(other.budgetAmount, budgetAmount) || other.budgetAmount == budgetAmount)&&(identical(other.budgetCurrency, budgetCurrency) || other.budgetCurrency == budgetCurrency)&&const DeepCollectionEquality().equals(other.itinerary, _itinerary)&&const DeepCollectionEquality().equals(other.packingItems, _packingItems)&&const DeepCollectionEquality().equals(other.expenses, _expenses));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,destination,startDate,endDate,coverColor,budgetAmount,budgetCurrency,const DeepCollectionEquality().hash(_itinerary),const DeepCollectionEquality().hash(_packingItems),const DeepCollectionEquality().hash(_expenses));
+int get hashCode {
+    return Object.hash(runtimeType,id,title,destination,startDate,endDate,coverColor,budgetAmount,budgetCurrency,const DeepCollectionEquality().hash(_itinerary),const DeepCollectionEquality().hash(_packingItems),const DeepCollectionEquality().hash(_expenses));
+}
 
 @override
 String toString() {
-  return 'Trip(id: $id, title: $title, destination: $destination, startDate: $startDate, endDate: $endDate, coverColor: $coverColor, budgetAmount: $budgetAmount, budgetCurrency: $budgetCurrency, itinerary: $itinerary, packingItems: $packingItems, expenses: $expenses)';
+    return 'Trip(id: $id, title: $title, destination: $destination, startDate: $startDate, endDate: $endDate, coverColor: $coverColor, budgetAmount: $budgetAmount, budgetCurrency: $budgetCurrency, itinerary: $itinerary, packingItems: $packingItems, expenses: $expenses)';
 }
 
 

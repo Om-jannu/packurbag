@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/emergency_card.dart';
 import '../providers/auth_provider.dart';
 import '../providers/repository_providers.dart';
@@ -156,7 +159,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
         ],
       ),
     );
-    if (go == true && mounted) context.push('/sos');
+    if (go == true && mounted) unawaited(context.push('/sos'));
   }
 
   @override
@@ -401,7 +404,7 @@ class _LinkTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: AppTheme.textMuted(context, opacity: 0.5)),
+              Icon(icon, size: 18, color: AppTheme.textMuted(context)),
               const SizedBox(width: 12),
               Expanded(child: Text(label, style: AppTextStyles.body(color: AppTheme.textPrimary(context)))),
               Icon(LucideIcons.chevronRight, size: 18, color: AppTheme.textMuted(context, opacity: 0.3)),

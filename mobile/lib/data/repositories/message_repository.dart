@@ -1,6 +1,6 @@
-import '../app_exception.dart';
-import '../api_client.dart';
 import '../../models/traveler_message.dart';
+import '../api_client.dart';
+import '../app_exception.dart';
 
 class MessageRepository {
   MessageRepository(this._client);

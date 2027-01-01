@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../data/app_exception.dart';
 import '../data/repositories/ai_repository.dart';
 import '../models/trip.dart';
@@ -180,7 +182,7 @@ class _TripPlannerScreenState extends ConsumerState<TripPlannerScreen> {
         ],
       );
       final count = _chosen.length;
-      ref.read(tripsProvider(userId).notifier).refresh(afterWrite: true);
+      unawaited(ref.read(tripsProvider(userId).notifier).refresh(afterWrite: true));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Added $count ${count == 1 ? 'item' : 'items'} to ${widget.trip.title}')),

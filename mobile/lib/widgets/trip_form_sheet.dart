@@ -1,14 +1,15 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../components/sheet_messenger.dart';
 import '../data/app_exception.dart';
 import '../models/trip.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../utils.dart';
-import '../components/sheet_messenger.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/category_color.dart';
 import '../widgets/cover_color_dialog.dart';
@@ -146,7 +147,7 @@ class _TripFormSheetState extends ConsumerState<TripFormSheet> {
         );
         if (!mounted) return;
         // The add returns no trip, so fetch it in the background.
-        ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true);
+        unawaited(ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true));
       }
       Navigator.pop(context);
     } on AppException catch (error) {

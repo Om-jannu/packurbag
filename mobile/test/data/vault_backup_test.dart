@@ -22,7 +22,7 @@ final docs = [
       BackupFile(name: 'visa.pdf', mime: 'application/pdf', bytes: bytes(utf8.encode('%PDF-1.4 fake'))),
     ],
   ),
-  const BackupDocument(id: 'd2', tripId: 't2', title: 'पासपोर्ट 京都 Ž', files: []),
+  const BackupDocument(id: 'd2', tripId: 't2', title: 'पासपोर्ट 京都 Ž'),
 ];
 
 Future<Uint8List> seal([String password = 'correct horse']) =>

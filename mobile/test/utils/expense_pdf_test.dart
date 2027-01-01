@@ -13,7 +13,7 @@ Trip _trip(String person) => Trip(
       id: 't',
       title: 'Goa Escape',
       destination: 'Goa',
-      startDate: DateTime.utc(2026, 3, 1),
+      startDate: DateTime.utc(2026, 3),
       endDate: DateTime.utc(2026, 3, 5),
       expenses: [
         for (var i = 0; i < 60; i++)

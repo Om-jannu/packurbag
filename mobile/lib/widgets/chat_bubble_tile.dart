@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
@@ -38,7 +38,7 @@ class ChatBubbleTile extends StatelessWidget {
         child: enableMarkdown
             ? MarkdownBody(
                 data: text,
-                styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+                styleSheet: MarkdownStyleSheet.fromMaterialUiTheme(Theme.of(context)).copyWith(
                   p: AppTextStyles.body(color: color),
                   listBullet: AppTextStyles.body(color: color),
                   strong: AppTextStyles.body(color: color).copyWith(fontWeight: FontWeight.w700),

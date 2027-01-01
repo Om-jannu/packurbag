@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/models/user.dart';
 import 'package:packurbag/providers/auth_provider.dart';
-import 'package:packurbag/providers/retry.dart';
 import 'package:packurbag/providers/repository_providers.dart';
+import 'package:packurbag/providers/retry.dart';
 import 'package:packurbag/screens/split_requests_screen.dart';
 import 'package:packurbag/theme/app_theme.dart';
 
@@ -33,19 +33,16 @@ void main() {
 
   // Asha (u1) is the requester of "sent" ones and the payer of "received" ones.
   final received = [
-    requestJson(id: 'aaaaaaaaaaaaaaaaaaaaaaa1', requesterId: 'u2', payerId: 'u1', requesterName: 'ravi', payerName: 'asha', amountMinor: 50000, tripTitle: 'Goa'),
+    requestJson(id: 'aaaaaaaaaaaaaaaaaaaaaaa1', requesterId: 'u2', payerId: 'u1', requesterName: 'ravi', payerName: 'asha', amountMinor: 50000),
     requestJson(id: 'aaaaaaaaaaaaaaaaaaaaaaa2', requesterId: 'u2', payerId: 'u1', requesterName: 'ravi', payerName: 'asha', amountMinor: 20000, status: 'confirmed', tripTitle: 'Kerala', note: ''),
   ];
   final sent = [
     requestJson(
       id: 'bbbbbbbbbbbbbbbbbbbbbbb1',
-      requesterId: 'u1',
       payerId: 'u3',
-      requesterName: 'asha',
       payerName: 'meena',
       amountMinor: 30000,
       status: 'paid_claimed',
-      tripTitle: 'Goa',
       events: [
         {'status': 'pending', 'by': 'requester', 'at': '2030-01-01T09:00:00.000Z'},
         {'status': 'paid_claimed', 'by': 'payer', 'at': '2030-01-01T10:00:00.000Z'},

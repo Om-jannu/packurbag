@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
 
 import '../data/local_vault.dart';
@@ -57,7 +57,6 @@ class _PdfFirstPageState extends State<PdfFirstPage> {
           final rendered = await page.render(
             width: 480,
             height: 480 * page.height / page.width,
-            format: PdfPageImageFormat.jpeg,
             backgroundColor: '#FFFFFF',
             quality: 80,
           );

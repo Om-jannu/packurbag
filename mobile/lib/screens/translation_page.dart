@@ -1,17 +1,17 @@
-import '../widgets/pulse_glow.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 
 import '../data/api_client.dart';
 import '../data/app_exception.dart';
 import '../data/repositories/translation_repository.dart';
 import '../theme/app_theme.dart';
 import '../utils/tts_locale.dart';
+import '../widgets/pulse_glow.dart';
 
 // Mirrors server/src/routes/translate.routes.ts MAX_TEXT_LENGTH.
 const _maxTranslateTextLength = 2000;
@@ -390,7 +390,6 @@ class _TranslationPageState extends State<TranslationPage> {
     await _speechToText.listen(
       onResult: _onSpeechResult,
       listenOptions: SpeechListenOptions(
-        partialResults: true,
         pauseFor: const Duration(seconds: 3),
         // Without this, recognition always uses the device's system
         // locale regardless of which source language is selected here.
@@ -537,7 +536,7 @@ class _TranslationPageState extends State<TranslationPage> {
                         }
                         return Text(
                           '$currentLength/$maxLength',
-                          style: AppTextStyles.tag(color: AppTheme.textMuted(context, opacity: 0.5)),
+                          style: AppTextStyles.tag(color: AppTheme.textMuted(context)),
                         );
                       },
                       decoration: InputDecoration(

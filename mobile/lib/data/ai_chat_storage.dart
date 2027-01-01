@@ -37,3 +37,14 @@ Future<void> deleteAiChatHistory(String userId) async {
   await prefs.remove(aiChatConversationsKey(userId));
   await prefs.remove(aiChatLastContextKey(userId));
 }
+
+/// Most messages kept per conversation on the phone. SharedPreferences
+/// rewrites the whole file on every change, so an unbounded history makes each
+/// save slower. The server only ever receives the last 20 as context.
+const aiChatMaxMessagesPerConversation = 100;
+
+/// Returns [messages] limited to the newest [aiChatMaxMessagesPerConversation].
+List<T> capAiChatMessages<T>(List<T> messages) {
+  if (messages.length <= aiChatMaxMessagesPerConversation) return messages;
+  return messages.sublist(messages.length - aiChatMaxMessagesPerConversation);
+}

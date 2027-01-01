@@ -1,18 +1,19 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/data/local_vault.dart';
 import 'package:packurbag/data/repositories/expense_receipts_repository.dart';
 import 'package:packurbag/data/repositories/expense_repository.dart';
 import 'package:packurbag/models/expense.dart';
-import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:packurbag/providers/repository_providers.dart';
 import 'package:packurbag/services/text_recognizer_service.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:packurbag/theme/app_theme.dart';
 import 'package:packurbag/widgets/expense_form_sheet.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../helpers/fake_api.dart';
 
@@ -202,7 +203,7 @@ void main() {
                     id: 'e1',
                     title: 'Taxi',
                     amount: 12.5,
-                    date: DateTime.utc(2026, 12, 1),
+                    date: DateTime.utc(2026, 12),
                   ),
                 ),
                 child: const Text('Open'),

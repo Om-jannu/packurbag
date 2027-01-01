@@ -12,7 +12,7 @@ Trip _trip(int people) => Trip(
       id: 't',
       title: 'Goa Escape',
       destination: 'Goa',
-      startDate: DateTime.utc(2026, 3, 1),
+      startDate: DateTime.utc(2026, 3),
       endDate: DateTime.utc(2026, 3, 5),
       expenses: [
         for (var i = 0; i < people; i++)
@@ -125,10 +125,10 @@ void main() {
     expect(image.height, lessThanOrEqualTo(settlementImageMaxHeight));
 
     final t = _trip(1);
-    final split = TripSplit(
-      people: const [SplitPerson.you, SplitPerson(id: 'h', name: 'राज'), SplitPerson(id: 'j', name: '李雷')],
+    const split = TripSplit(
+      people: [SplitPerson.you, SplitPerson(id: 'h', name: 'राज'), SplitPerson(id: 'j', name: '李雷')],
       splits: {
-        'e0': const ExpenseSplit(expenseId: 'e0', paidById: 'h', shares: {'you': 1, 'h': 1, 'j': 1}),
+        'e0': ExpenseSplit(expenseId: 'e0', paidById: 'h', shares: {'you': 1, 'h': 1, 'j': 1}),
       },
     );
     final hindi = SettlementCard.fromSummary(

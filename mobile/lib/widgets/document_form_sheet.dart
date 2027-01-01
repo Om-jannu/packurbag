@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'dart:async';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/sheet_messenger.dart';
 import '../data/app_exception.dart';
@@ -120,7 +122,7 @@ class _DocumentFormSheetState extends ConsumerState<DocumentFormSheet> {
       _reminderOn = true;
       _leadDays = days;
     });
-    _askForNotificationPermission();
+    unawaited(_askForNotificationPermission());
   }
 
   Future<int?> _askCustomLead() {
@@ -166,7 +168,7 @@ class _DocumentFormSheetState extends ConsumerState<DocumentFormSheet> {
       setState(() => _suggestions = found);
     } on Object catch (error) {
       // Never log what was read, only the error type.
-      debugPrint('Expiry scan failed: ${error.runtimeType}');
+      if (kDebugMode) debugPrint('Expiry scan failed: ${error.runtimeType}');
       if (mounted) SheetMessenger.show(context, "Couldn't read the text from this photo.");
     } finally {
       if (mounted) setState(() => _scanning = false);

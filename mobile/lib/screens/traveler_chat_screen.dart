@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/global_snackbar.dart';
 import '../components/sheet_messenger.dart';
@@ -21,9 +21,9 @@ import '../widgets/app_text_field.dart';
 import '../widgets/chat_bubble_tile.dart';
 import '../widgets/conversation_shimmer.dart';
 import '../widgets/itinerary_card_bubble.dart';
+import '../widgets/load_error_state.dart';
 import '../widgets/saved_itinerary_sheet.dart';
 import '../widgets/split_request_card_bubble.dart';
-import '../widgets/load_error_state.dart';
 import '../widgets/sub_screen_header.dart';
 
 /// 1:1 chat with a nearby traveler. Polls the conversation while open rather

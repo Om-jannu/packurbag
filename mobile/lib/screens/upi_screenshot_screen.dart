@@ -1,10 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/app_exception.dart';
 import '../models/trip.dart';
@@ -107,7 +108,7 @@ class _UpiScreenshotScreenState extends ConsumerState<UpiScreenshotScreen> {
       });
     } on Object catch (error) {
       // Only the type: the text of a payment screenshot is never logged.
-      debugPrint('Screenshot read failed: ${error.runtimeType}');
+      if (kDebugMode) debugPrint('Screenshot read failed: ${error.runtimeType}');
       if (!mounted) return;
       setState(() {
         _reading = false;
@@ -307,7 +308,7 @@ class _UpiScreenshotScreenState extends ConsumerState<UpiScreenshotScreen> {
           AppTextField(
             controller: _title,
             label: 'What was it for?',
-            validator: (v) => Validators.required(v, field: 'This field', max: 200),
+            validator: (v) => Validators.required(v, max: 200),
           ),
           if (payment != null && (payment.payeeUpiId != null || payment.payeePhone != null)) ...[
             const SizedBox(height: 8),
@@ -345,7 +346,7 @@ class _UpiScreenshotScreenState extends ConsumerState<UpiScreenshotScreen> {
                   controller: _amount,
                   label: 'Amount',
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: (v) => Validators.amount(v),
+                  validator: Validators.amount,
                 ),
               ),
               const SizedBox(width: 12),
@@ -353,7 +354,7 @@ class _UpiScreenshotScreenState extends ConsumerState<UpiScreenshotScreen> {
                 child: AppTextField(
                   controller: _currency,
                   label: 'Currency',
-                  validator: (v) => Validators.currency(v),
+                  validator: Validators.currency,
                 ),
               ),
             ],

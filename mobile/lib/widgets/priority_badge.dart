@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Consolidates the priority color/label switch that used to be
 /// duplicated across HomeScreen, TodoListPage, and AddTodoPage.

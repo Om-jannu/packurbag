@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/split_models.dart';
 import 'package:packurbag/data/split_repository.dart';
 import 'package:packurbag/theme/app_theme.dart';
@@ -119,7 +119,7 @@ void main() {
   });
 
   testWidgets('several names typed in the search box offer one Add row', (tester) async {
-    await open(tester, people: 0);
+    await open(tester);
     await tester.enterText(find.byKey(const Key('peopleSearch')), 'Asha, Ravi');
     await tester.pump();
     expect(find.text('Add 2 people'), findsOneWidget);

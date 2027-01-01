@@ -15,6 +15,7 @@ import '../helpers/fake_api.dart';
 const _url = 'https://github.com/Om-jannu/packurbag/releases/download/v1.5.0/packurbag.apk';
 
 class _Platform implements ApkInstallerPlatform {
+  // ignore: close_sinks, test fake lives for the whole test
   final status = StreamController<InstallStatus>.broadcast();
   InstallStatus? last;
   int lastQueries = 0;
@@ -53,8 +54,8 @@ UpdateOffer _offer() {
     size: 4,
     sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   );
-  return UpdateOffer(
-    release: const ReleaseInfo(version: '1.5.0', pageUrl: releasesPageUrl, notes: '', assets: [asset]),
+  return const UpdateOffer(
+    release: ReleaseInfo(version: '1.5.0', pageUrl: releasesPageUrl, notes: '', assets: [asset]),
     downloadUrl: _url,
     apkAsset: asset,
   );

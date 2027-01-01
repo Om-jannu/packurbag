@@ -6,7 +6,7 @@ import 'package:packurbag/utils.dart';
 void main() {
   group('stored dates', () {
     test('toStoredDate keeps the picked calendar day at midnight UTC', () {
-      expect(toStoredDate(DateTime(2026, 12, 1, 20, 0)).toIso8601String(),
+      expect(toStoredDate(DateTime(2026, 12, 1, 20)).toIso8601String(),
           '2026-12-01T00:00:00.000Z');
     });
 
@@ -16,8 +16,8 @@ void main() {
     });
 
     test('calendarDayOf reads the UTC fields, never the local day', () {
-      expect(calendarDayOf(DateTime.parse('2026-12-01T20:00:00.000Z')), DateTime.utc(2026, 12, 1));
-      expect(calendarDayOf(DateTime.parse('2026-12-01T23:59:00.000Z')), DateTime.utc(2026, 12, 1));
+      expect(calendarDayOf(DateTime.parse('2026-12-01T20:00:00.000Z')), DateTime.utc(2026, 12));
+      expect(calendarDayOf(DateTime.parse('2026-12-01T23:59:00.000Z')), DateTime.utc(2026, 12));
     });
 
     test('toStoredDate of a calendar day is that same day', () {

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/budget_alerts.dart';
@@ -42,7 +42,7 @@ const _ratesTimeout = Duration(seconds: 3);
 final budgetAlertStoreProvider = Provider<BudgetAlertStore>((ref) => BudgetAlertStore());
 
 final budgetAlertServiceProvider = Provider<BudgetAlertService>(
-  (ref) => BudgetAlertService(ref),
+  BudgetAlertService.new,
 );
 
 /// Checks a trip's spending after an expense is added or edited and shows the

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/split_models.dart';
 import '../models/split_request.dart';
@@ -10,8 +10,8 @@ import '../models/trip.dart';
 import '../providers/split_providers.dart';
 import '../services/upi_pay_service.dart';
 import 'settlement_actions.dart';
-import 'split_settlement.dart';
 import 'split_request_text.dart';
+import 'split_settlement.dart';
 import 'split_share.dart';
 
 /// How long to wait for the user to come back from their UPI app.

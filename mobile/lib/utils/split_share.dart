@@ -1,8 +1,8 @@
 import 'package:intl/intl.dart';
 
 import '../data/split_models.dart';
-import 'share_name.dart';
 import '../models/trip.dart';
+import 'share_name.dart';
 import 'split_settlement.dart';
 import 'upi_id.dart';
 

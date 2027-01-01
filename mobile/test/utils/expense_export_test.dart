@@ -15,7 +15,7 @@ Trip tripOf(List<Expense> e) => Trip(
       id: 't',
       title: 'Goa, "Trip"',
       destination: 'Goa',
-      startDate: DateTime.utc(2026, 3, 1),
+      startDate: DateTime.utc(2026, 3),
       endDate: DateTime.utc(2026, 3, 5),
       expenses: e,
     );
@@ -24,10 +24,10 @@ String cell(Object? c) => c is CsvRaw ? c.text : '$c';
 
 void main() {
   test('single payer, equal split, oldest first, header first', () {
-    final split = TripSplit(
-      people: const [SplitPerson.you, asha, ravi],
+    const split = TripSplit(
+      people: [SplitPerson.you, asha, ravi],
       splits: {
-        'e2': const ExpenseSplit(expenseId: 'e2', paidById: 'a', shares: {'you': 1, 'a': 1, 'r': 1}),
+        'e2': ExpenseSplit(expenseId: 'e2', paidById: 'a', shares: {'you': 1, 'a': 1, 'r': 1}),
       },
     );
     final out = buildExpenseExport(trip: tripOf([exp('e2', 'Dinner', 1000, 3), exp('e1', 'Taxi', 50, 2)]), split: split);
@@ -41,23 +41,23 @@ void main() {
   });
 
   test('two payers and percent / exact / shares modes', () {
-    final split = TripSplit(
-      people: const [SplitPerson.you, asha],
+    const split = TripSplit(
+      people: [SplitPerson.you, asha],
       splits: {
-        'e1': const ExpenseSplit(
+        'e1': ExpenseSplit(
           expenseId: 'e1',
           paidById: 'a',
           shares: {'you': 50, 'a': 50},
           mode: SplitMode.percent,
           payers: {'a': 60, 'you': 40},
         ),
-        'e2': const ExpenseSplit(
+        'e2': ExpenseSplit(
           expenseId: 'e2',
           paidById: 'you',
           shares: {'you': 30, 'a': 70},
           mode: SplitMode.exact,
         ),
-        'e3': const ExpenseSplit(expenseId: 'e3', paidById: 'you', shares: {'you': 2, 'a': 1}),
+        'e3': ExpenseSplit(expenseId: 'e3', paidById: 'you', shares: {'you': 2, 'a': 1}),
       },
     );
     final out = buildExpenseExport(
@@ -70,11 +70,10 @@ void main() {
   });
 
   test('a removed person keeps their name and youName replaces You', () {
-    final split = TripSplit(
-      people: const [SplitPerson.you],
-      former: const [ravi],
+    const split = TripSplit(
+      former: [ravi],
       splits: {
-        'e1': const ExpenseSplit(expenseId: 'e1', paidById: 'r', shares: {'you': 1, 'r': 1}),
+        'e1': ExpenseSplit(expenseId: 'e1', paidById: 'r', shares: {'you': 1, 'r': 1}),
       },
     );
     final out = buildExpenseExport(trip: tripOf([exp('e1', 'Lunch', 10, 1)]), split: split, youName: 'Om');
@@ -104,7 +103,7 @@ void main() {
   });
 
   test('exports never contain UPI ids', () {
-    final split = TripSplit(people: const [SplitPerson.you, SplitPerson(id: 'a', name: 'Asha', upi: 'asha@okbank')]);
+    const split = TripSplit(people: [SplitPerson.you, SplitPerson(id: 'a', name: 'Asha', upi: 'asha@okbank')]);
     final out = buildExpenseExport(trip: tripOf([exp('e1', 'x', 1, 1)]), split: split);
     expect(out.expenses.toString() + out.payments.toString(), isNot(contains('okbank')));
     expect(expenseReportText(trip: tripOf([]), split: split), isNot(contains('okbank')));

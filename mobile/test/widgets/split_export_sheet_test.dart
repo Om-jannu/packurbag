@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/split_models.dart';
 import 'package:packurbag/models/expense.dart';
 import 'package:packurbag/models/trip.dart';
@@ -39,7 +39,7 @@ Trip _trip() => Trip(
       id: 't',
       title: 'Goa Escape',
       destination: 'Goa',
-      startDate: DateTime.utc(2026, 3, 1),
+      startDate: DateTime.utc(2026, 3),
       endDate: DateTime.utc(2026, 3, 3),
       expenses: [Expense(id: 'e1', title: 'Dinner, "late"', amount: 900, category: 'Food', date: DateTime.utc(2026, 3, 2))],
     );

@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../components/global_snackbar.dart';
@@ -138,7 +138,7 @@ class _RecoveryCodesScreenState extends ConsumerState<RecoveryCodesScreen> {
         Text(
           'Creating new codes cancels all of your old ones.',
           textAlign: TextAlign.center,
-          style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.5)),
+          style: AppTextStyles.caption(color: AppTheme.textMuted(context)),
         ),
       ],
     ];

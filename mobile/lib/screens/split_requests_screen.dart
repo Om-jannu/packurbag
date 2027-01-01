@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/sheet_messenger.dart';
 import '../models/split_request.dart';
@@ -37,7 +37,7 @@ class _SplitRequestsScreenState extends ConsumerState<SplitRequestsScreen> {
     if (userId != null) {
       for (final box in const ['received', 'sent']) {
         final provider = splitRequestsProvider((userId: userId, box: box));
-        if (ref.exists(provider)) ref.invalidate(provider);
+        if (ref.read(provider.exists)) ref.invalidate(provider);
       }
     }
   }

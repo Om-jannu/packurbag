@@ -18,19 +18,19 @@ void main() {
   });
 
   test('only finished trips give null', () {
-    final past = trip('past', DateTime.utc(2026, 4, 1), DateTime.utc(2026, 4, 9));
+    final past = trip('past', DateTime.utc(2026, 4), DateTime.utc(2026, 4, 9));
     expect(currentOrNextTrip([past], today), isNull);
   });
 
   test('an ongoing trip wins over a later one', () {
     final ongoing = trip('ongoing', DateTime.utc(2026, 5, 8), DateTime.utc(2026, 5, 12));
-    final later = trip('later', DateTime.utc(2026, 6, 1), DateTime.utc(2026, 6, 5));
+    final later = trip('later', DateTime.utc(2026, 6), DateTime.utc(2026, 6, 5));
     expect(currentOrNextTrip([later, ongoing], today)!.id, 'ongoing');
   });
 
   test('otherwise the soonest upcoming trip, whatever the list order', () {
-    final a = trip('a', DateTime.utc(2026, 7, 1), DateTime.utc(2026, 7, 5));
-    final b = trip('b', DateTime.utc(2026, 6, 1), DateTime.utc(2026, 6, 5));
+    final a = trip('a', DateTime.utc(2026, 7), DateTime.utc(2026, 7, 5));
+    final b = trip('b', DateTime.utc(2026, 6), DateTime.utc(2026, 6, 5));
     expect(currentOrNextTrip([a, b], today)!.id, 'b');
   });
 

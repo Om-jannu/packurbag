@@ -1,12 +1,14 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/data/repositories/currency_repository.dart';
 import 'package:packurbag/providers/repository_providers.dart';
 import 'package:packurbag/screens/currency_cheatsheet_screen.dart';
 import 'package:packurbag/theme/app_theme.dart';
+
 import '../helpers/fake_api.dart';
 
 void main() {
@@ -26,7 +28,7 @@ void main() {
   }
 
   testWidgets('shows the table and the date of the saved rates with no network', (tester) async {
-    final at = DateTime(2026, 12, 12, 14, 0);
+    final at = DateTime(2026, 12, 12, 14);
     await open(tester, prefs: {
       storedRatesKey: jsonEncode({
         'timestamp': at.millisecondsSinceEpoch,

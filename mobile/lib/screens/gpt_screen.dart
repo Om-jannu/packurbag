@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -152,7 +152,7 @@ class _GptScreenState extends ConsumerState<GptScreen> {
     await prefs.setString(
       aiChatConversationsKey(userId),
       jsonEncode(_conversationsByContext.map(
-        (key, value) => MapEntry(key, value.map((m) => m.toStorageJson()).toList()),
+        (key, value) => MapEntry(key, capAiChatMessages(value).map((m) => m.toStorageJson()).toList()),
       )),
     );
     await prefs.setString(aiChatLastContextKey(userId), _activeContextKey);
@@ -674,7 +674,7 @@ class _GptScreenState extends ConsumerState<GptScreen> {
                         }
                         return Text(
                           '$currentLength/$maxLength',
-                          style: AppTextStyles.tag(color: AppTheme.textMuted(context, opacity: 0.5)),
+                          style: AppTextStyles.tag(color: AppTheme.textMuted(context)),
                         );
                       },
                       style: AppTextStyles.body(color: AppTheme.textPrimary(context)),

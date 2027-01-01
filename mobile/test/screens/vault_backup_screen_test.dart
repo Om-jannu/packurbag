@@ -1,7 +1,8 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/local_vault.dart';
 import 'package:packurbag/data/repositories/documents_repository.dart';
 import 'package:packurbag/data/vault_backup.dart';
@@ -15,6 +16,7 @@ import 'package:packurbag/screens/vault_backup_screen.dart';
 import 'package:packurbag/services/notification_service.dart';
 import 'package:packurbag/theme/app_theme.dart';
 import 'package:packurbag/utils/share_service.dart';
+
 import '../helpers/fake_api.dart';
 
 class _FakeAuth extends AuthNotifier {
@@ -30,7 +32,7 @@ class _FakeTrips extends TripsNotifier {
           id: 't1',
           title: 'Goa',
           destination: 'Goa',
-          startDate: DateTime.utc(2026, 12, 1),
+          startDate: DateTime.utc(2026, 12),
           endDate: DateTime.utc(2026, 12, 5),
         ),
       ];

@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/data/repositories/currency_repository.dart';
 import 'package:packurbag/models/expense.dart';
@@ -14,6 +15,7 @@ import 'package:packurbag/providers/trip_providers.dart';
 import 'package:packurbag/screens/trip_recap_screen.dart';
 import 'package:packurbag/theme/app_theme.dart';
 import 'package:packurbag/utils/share_service.dart';
+
 import '../helpers/fake_api.dart';
 
 class _FakeShare extends ShareService {
@@ -37,7 +39,7 @@ class _FakeTrips extends TripsNotifier {
 }
 
 void main() {
-  final start = DateTime.utc(2026, 3, 1);
+  final start = DateTime.utc(2026, 3);
   final trip = Trip(
     id: 't1',
     title: 'Goa trip',
@@ -45,10 +47,9 @@ void main() {
     startDate: start,
     endDate: DateTime.utc(2026, 3, 3),
     budgetAmount: 5000,
-    budgetCurrency: 'INR',
     itinerary: [ItineraryItem(id: 'i1', text: 'Beach', date: start, completed: true)],
     expenses: [
-      Expense(id: 'e1', title: 'Lunch', amount: 400, currency: 'INR', category: 'Food', date: start),
+      Expense(id: 'e1', title: 'Lunch', amount: 400, category: 'Food', date: start),
       Expense(id: 'e2', title: 'Taxi', amount: 5, currency: 'EUR', category: 'Transport', date: start),
     ],
   );
@@ -105,7 +106,7 @@ void main() {
       }),
     });
     final mixed = trip.copyWith(expenses: [
-      Expense(id: 'e1', title: 'Hike', amount: 100, currency: 'INR', category: 'Activities', date: start),
+      Expense(id: 'e1', title: 'Hike', amount: 100, category: 'Activities', date: start),
       Expense(id: 'e2', title: 'Kayak', amount: 25, currency: 'USD', category: 'Activities', date: start),
     ]);
     await tester.pumpWidget(

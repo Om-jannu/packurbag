@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'itinerary_item.dart';
@@ -9,6 +9,7 @@ part of 'itinerary_item.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $ItineraryItemCopyWith<ItineraryItem> get copyWith => _$ItineraryItemCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.text, text) || other.text == text)&&(identical(other.date, date) || other.date == date)&&(identical(other.completed, completed) || other.completed == completed)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.location, location) || other.location == location)&&(identical(other.dateOfCreation, dateOfCreation) || other.dateOfCreation == dateOfCreation));
+  final _this = this as ItineraryItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.completed, _this.completed) || other.completed == _this.completed)&&(identical(other.priority, _this.priority) || other.priority == _this.priority)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.dateOfCreation, _this.dateOfCreation) || other.dateOfCreation == _this.dateOfCreation));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,text,date,completed,priority,location,dateOfCreation);
+int get hashCode {
+  final _this = this as ItineraryItem;
+  return Object.hash(runtimeType,_this.id,_this.text,_this.date,_this.completed,_this.priority,_this.location,_this.dateOfCreation);
+}
 
 @override
 String toString() {
-  return 'ItineraryItem(id: $id, text: $text, date: $date, completed: $completed, priority: $priority, location: $location, dateOfCreation: $dateOfCreation)';
+  final _this = this as ItineraryItem;
+  return 'ItineraryItem(id: ${_this.id}, text: ${_this.text}, date: ${_this.date}, completed: ${_this.completed}, priority: ${_this.priority}, location: ${_this.location}, dateOfCreation: ${_this.dateOfCreation})';
 }
 
 
@@ -66,7 +72,7 @@ class _$ItineraryItemCopyWithImpl<$Res>
 /// Create a copy of ItineraryItem
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? text = null,Object? date = null,Object? completed = null,Object? priority = null,Object? location = null,Object? dateOfCreation = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(ItineraryItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
@@ -239,16 +245,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.text, text) || other.text == text)&&(identical(other.date, date) || other.date == date)&&(identical(other.completed, completed) || other.completed == completed)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.location, location) || other.location == location)&&(identical(other.dateOfCreation, dateOfCreation) || other.dateOfCreation == dateOfCreation));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryItem&&(identical(other.id, id) || other.id == id)&&(identical(other.text, text) || other.text == text)&&(identical(other.date, date) || other.date == date)&&(identical(other.completed, completed) || other.completed == completed)&&(identical(other.priority, priority) || other.priority == priority)&&(identical(other.location, location) || other.location == location)&&(identical(other.dateOfCreation, dateOfCreation) || other.dateOfCreation == dateOfCreation));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,text,date,completed,priority,location,dateOfCreation);
+int get hashCode {
+    return Object.hash(runtimeType,id,text,date,completed,priority,location,dateOfCreation);
+}
 
 @override
 String toString() {
-  return 'ItineraryItem(id: $id, text: $text, date: $date, completed: $completed, priority: $priority, location: $location, dateOfCreation: $dateOfCreation)';
+    return 'ItineraryItem(id: $id, text: $text, date: $date, completed: $completed, priority: $priority, location: $location, dateOfCreation: $dateOfCreation)';
 }
 
 

@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/global_snackbar.dart';
 import '../data/app_exception.dart';
@@ -152,7 +152,7 @@ class TripsScreen extends ConsumerWidget {
               child: tripsAsync == null
                   ? const SizedBox.shrink()
                   : tripsAsync.when(
-                      loading: () => _buildShimmerGrid(),
+                      loading: _buildShimmerGrid,
                       error: (error, _) => LoadErrorState(
                         error: error,
                         onRetry: () => ref.invalidate(tripsProvider(userId!)),
@@ -306,7 +306,7 @@ class _TripCard extends ConsumerWidget {
                           Icon(
                             LucideIcons.mapPin,
                             size: 13,
-                            color: AppTheme.textMuted(context, opacity: 0.5),
+                            color: AppTheme.textMuted(context),
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -316,7 +316,6 @@ class _TripCard extends ConsumerWidget {
                               style: AppTextStyles.caption(
                                 color: AppTheme.textMuted(
                                   context,
-                                  opacity: 0.5,
                                 ),
                               ),
                             ),
@@ -422,7 +421,7 @@ class _TripCard extends ConsumerWidget {
 /// A row of small, view-only photo thumbnails pulled from a trip's documents
 /// — purely a visual hint, not interactive. Caps at 6 boxes: if there are
 /// more photos than that, the 6th box dims its photo under a "+N" label
-/// (mirroring [PhotoCollage]'s overflow tile) instead of showing every photo.
+/// instead of showing every photo.
 /// The "X / Y INR spent" line on a trip card. [spent] is in [currency];
 /// [unconverted] names the currencies left out of it for lack of a rate.
 @visibleForTesting

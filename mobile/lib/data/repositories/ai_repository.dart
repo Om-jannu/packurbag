@@ -1,5 +1,5 @@
-import '../app_exception.dart';
 import '../api_client.dart';
+import '../app_exception.dart';
 
 /// A single turn in an AI chat conversation, matching the chat-completion
 /// `{role, content}` message shape the backend forwards verbatim to Groq.

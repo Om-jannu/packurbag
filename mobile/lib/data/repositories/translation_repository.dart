@@ -1,5 +1,5 @@
-import '../app_exception.dart';
 import '../api_client.dart';
+import '../app_exception.dart';
 
 /// Proxies translation through the backend's Groq-backed `/translate` route
 /// — replaces the old direct dependency on the `translator` package, which

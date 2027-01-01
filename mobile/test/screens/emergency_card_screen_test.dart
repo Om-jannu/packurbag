@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/emergency_numbers.dart';
 import 'package:packurbag/data/local_vault.dart';
 import 'package:packurbag/data/repositories/emergency_card_repository.dart';
@@ -10,6 +10,7 @@ import 'package:packurbag/screens/emergency_card_screen.dart';
 import 'package:packurbag/screens/emergency_numbers_screen.dart';
 import 'package:packurbag/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../helpers/fake_api.dart';
 
 class _FakeAuth extends AuthNotifier {

@@ -52,12 +52,11 @@ class LocalVault {
   // a new key and lose every encrypted file. With it off, the error reaches
   // _loadKey and is rethrown. The own namespace keeps a reset of the default
   // storage (TokenStorage's tokens) from erasing this key.
-  static const _storage = FlutterSecureStorage(
-    aOptions: AndroidOptions(
-      resetOnError: false,
-      storageNamespace: 'packurbag_local_vault',
-    ),
+  static const androidOptions = AndroidOptions(
+    resetOnError: false,
+    storageNamespace: 'packurbag_local_vault',
   );
+  static const _storage = FlutterSecureStorage(aOptions: androidOptions);
   static const _textPrefix = 'enc1:';
   static const _sharedFolder = 'shared_decrypted';
 
@@ -66,10 +65,33 @@ class LocalVault {
   static Future<Uint8List>? _keyFuture;
   static Future<void>? _launchCleanup;
 
+  // Set when checkUpgradeStatus() reports stored data this plugin version
+  // cannot read. While set, a missing key is an error, never a reason to make
+  // a new key: that would orphan every file encrypted with the old one.
+  static bool _storageUnreadable = false;
+
+  /// Called by the startup check when secure storage lost or cannot read data.
+  static void markStorageUnreadable() {
+    _storageUnreadable = true;
+    _keyFuture = null;
+  }
+
+  /// True while the startup check found the vault key unreadable.
+  static bool get storageUnreadable => _storageUnreadable;
+
+  /// Only after the user confirmed on the restore screen: lets the vault make
+  /// a new key so a backup can be imported. Files encrypted with the lost key
+  /// stay unreadable, so only the backup's contents come back.
+  static void allowNewKeyForRestore() {
+    _storageUnreadable = false;
+    _keyFuture = null;
+  }
+
   @visibleForTesting
   static void resetForTest() {
     _keyFuture = null;
     _launchCleanup = null;
+    _storageUnreadable = false;
   }
 
   Future<Uint8List> _key() {
@@ -99,6 +121,9 @@ class LocalVault {
         throw StateError('The stored file encryption key is damaged.');
       }
       return bytes;
+    }
+    if (_storageUnreadable) {
+      throw StateError('The file encryption key could not be read after the update.');
     }
     final random = Random.secure();
     final key = Uint8List.fromList(List.generate(32, (_) => random.nextInt(256)));

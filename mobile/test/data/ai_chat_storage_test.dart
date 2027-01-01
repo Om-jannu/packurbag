@@ -57,4 +57,14 @@ void main() {
     expect(prefs.getString(aiChatConversationsKey('u2')), '{}');
     expect(prefs.getString(aiChatLastContextKey('u2')), '__general__');
   });
+
+  test('capAiChatMessages keeps the newest messages and leaves short lists alone', () {
+    final short = List.generate(5, (i) => i);
+    expect(identical(capAiChatMessages(short), short), isTrue);
+    final long = List.generate(aiChatMaxMessagesPerConversation + 30, (i) => i);
+    final capped = capAiChatMessages(long);
+    expect(capped.length, aiChatMaxMessagesPerConversation);
+    expect(capped.first, 30);
+    expect(capped.last, long.last);
+  });
 }

@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/local_vault.dart';
 import '../theme/app_theme.dart';
@@ -92,7 +92,7 @@ class _FileTypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppTheme.textMuted(context, opacity: 0.5);
+    final muted = AppTheme.textMuted(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,

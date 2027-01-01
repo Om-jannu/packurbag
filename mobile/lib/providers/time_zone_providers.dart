@@ -28,7 +28,7 @@ Future<String?> readPluginTimeZoneName() async {
   try {
     return (await FlutterTimezone.getLocalTimezone()).identifier;
   } on Object catch (error) {
-    debugPrint('Time zone: flutter_timezone failed (${error.runtimeType})');
+    if (kDebugMode) debugPrint('Time zone: flutter_timezone failed (${error.runtimeType})');
     return null;
   }
 }

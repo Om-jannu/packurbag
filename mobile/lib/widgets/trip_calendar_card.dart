@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/trip.dart';
 import '../theme/app_theme.dart';
@@ -31,7 +31,7 @@ class TripCalendarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final firstOfMonth = DateTime(focusedMonth.year, focusedMonth.month, 1);
+    final firstOfMonth = DateTime(focusedMonth.year, focusedMonth.month);
     final daysInMonth = DateTime(focusedMonth.year, focusedMonth.month + 1, 0).day;
     final leadingBlanks = firstOfMonth.weekday - 1; // Monday-start week
 

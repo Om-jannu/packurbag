@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/components/sheet_messenger.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/models/nearby_traveler.dart';
@@ -26,7 +26,7 @@ final _trip = Trip(
   id: 't1',
   title: 'Goa',
   destination: 'Goa',
-  startDate: DateTime.utc(2030, 1, 1),
+  startDate: DateTime.utc(2030),
   endDate: DateTime.utc(2030, 1, 5),
 );
 

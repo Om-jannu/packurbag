@@ -185,7 +185,7 @@ void main() {
 
   test('a body larger than the declared size is aborted', () async {
     final u = updater((o) async => _body(List.filled(11, 1)));
-    final result = await u.install(_offer(size: 10));
+    final result = await u.install(_offer());
     expect(result.kind, UpdateInstallKind.tooLarge);
     expect(platform.calls, isEmpty);
     expect(leftovers(), isEmpty);
@@ -193,7 +193,7 @@ void main() {
 
   test('a body smaller than the declared size is refused', () async {
     final u = updater((o) async => _body(List.filled(9, 1)));
-    expect((await u.install(_offer(size: 10))).kind, UpdateInstallKind.network);
+    expect((await u.install(_offer())).kind, UpdateInstallKind.network);
     expect(platform.calls, isEmpty);
     expect(leftovers(), isEmpty);
   });

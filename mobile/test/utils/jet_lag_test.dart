@@ -44,7 +44,7 @@ void main() {
     final result = compareZones(
       home: zone('Asia/Kolkata'),
       destination: zone('Asia/Tokyo'),
-      tripStart: DateTime.utc(2026, 3, 1),
+      tripStart: DateTime.utc(2026, 3),
     );
     expect(result.difference, const Duration(hours: 3, minutes: 30));
     expect(result.direction, JetLagDirection.east);
@@ -71,7 +71,7 @@ void main() {
     final same = compareZones(
       home: zone('Asia/Kolkata'),
       destination: zone('Asia/Kolkata'),
-      tripStart: DateTime.utc(2026, 3, 1),
+      tripStart: DateTime.utc(2026, 3),
     );
     expect(same.direction, JetLagDirection.none);
     expect(same.littleOrNoJetLag, isTrue);
@@ -81,7 +81,7 @@ void main() {
     final small = compareZones(
       home: zone('Asia/Kolkata'),
       destination: zone('Asia/Dubai'),
-      tripStart: DateTime.utc(2026, 3, 1),
+      tripStart: DateTime.utc(2026, 3),
     );
     expect(small.difference, const Duration(hours: -1, minutes: -30));
     expect(small.littleOrNoJetLag, isTrue);
@@ -92,14 +92,14 @@ void main() {
     final two = compareZones(
       home: zone('Asia/Dubai'),
       destination: zone('Asia/Dhaka'),
-      tripStart: DateTime.utc(2026, 3, 1),
+      tripStart: DateTime.utc(2026, 3),
     );
     expect(two.difference, const Duration(hours: 2));
     expect(two.littleOrNoJetLag, isFalse);
     final under = compareZones(
       home: zone('Asia/Dubai'),
       destination: zone('Asia/Tashkent'),
-      tripStart: DateTime.utc(2026, 3, 1),
+      tripStart: DateTime.utc(2026, 3),
     );
     expect(under.difference, const Duration(hours: 1));
     expect(under.littleOrNoJetLag, isTrue);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Brand palette sampled directly from the Packurbag logo
 /// (assets/packurbag-logo.png): deep teal, amber, and coral.

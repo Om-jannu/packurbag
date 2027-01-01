@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/leave_checklist.dart';
 import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/models/user.dart';
@@ -20,7 +20,7 @@ void main() {
     id: 't1',
     title: 'Japan',
     destination: 'Tokyo',
-    startDate: DateTime.utc(2026, 3, 1),
+    startDate: DateTime.utc(2026, 3),
     endDate: DateTime.utc(2026, 3, 9),
   );
 

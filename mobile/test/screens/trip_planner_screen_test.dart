@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/models/user.dart';
@@ -9,6 +9,7 @@ import 'package:packurbag/providers/repository_providers.dart';
 import 'package:packurbag/providers/trip_providers.dart';
 import 'package:packurbag/screens/trip_planner_screen.dart';
 import 'package:packurbag/theme/app_theme.dart';
+
 import '../helpers/fake_api.dart';
 
 class _FakeAuth extends AuthNotifier {

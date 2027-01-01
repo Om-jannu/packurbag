@@ -1,15 +1,17 @@
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/data/latest_10y.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+
 import '../data/repositories/check_in_repository.dart';
 import '../models/travel_document.dart';
 import '../providers/time_zone_providers.dart';
+import '../utils.dart';
 import '../utils/local_time_zone.dart';
 import '../utils/time_zones.dart';
-import '../utils.dart';
 
 // Local reminders only: everything is scheduled on the phone and nothing is
 // sent to a server. A document reminder says the entry's title and its expiry
@@ -314,7 +316,6 @@ class PluginNotificationBackend implements NotificationBackend {
             category: AndroidNotificationCategory.alarm,
             audioAttributesUsage: AudioAttributesUsage.alarm,
             sound: const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
-            enableVibration: true,
             vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400, 800]),
             fullScreenIntent: true,
             ongoing: true,

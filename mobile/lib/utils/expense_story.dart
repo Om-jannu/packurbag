@@ -4,10 +4,10 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../data/split_models.dart';
-import 'share_name.dart';
 import '../models/trip.dart';
 import '../utils.dart';
 import 'itinerary_pdf.dart';
+import 'share_name.dart';
 import 'split_settlement.dart';
 import 'trip_recap.dart';
 
@@ -221,7 +221,7 @@ Future<Uint8List> buildStoryPdf(ExpenseStory s, {AssetBundle? bundle}) async {
         child: pw.Text('Packurbag', style: const pw.TextStyle(fontSize: 9, color: _muted)),
       ),
       build: (context) => [
-        pw.Text(s.title, style: pw.TextStyle(fontSize: 26, fontWeight: pw.FontWeight.bold, color: _brand)),
+        pw.Text(s.title, style: const pw.TextStyle(fontSize: 26, fontWeight: pw.FontWeight.bold, color: _brand)),
         pw.SizedBox(height: 4),
         pw.Text(
           'Spending story${s.destination.trim().isEmpty ? '' : ' · ${s.destination}'}',

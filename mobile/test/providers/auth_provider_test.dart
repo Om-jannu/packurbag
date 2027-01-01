@@ -1,28 +1,28 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/services.dart';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packurbag/data/ai_chat_storage.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/data/budget_alerts.dart';
-import 'package:packurbag/data/leave_checklist.dart';
-import 'package:packurbag/data/repositories/lost_phone_card_repository.dart';
-import 'package:packurbag/data/trip_zone.dart';
-import 'package:packurbag/data/split_repository.dart';
 import 'package:packurbag/data/entry_checklist.dart';
+import 'package:packurbag/data/leave_checklist.dart';
 import 'package:packurbag/data/repositories/check_in_repository.dart';
 import 'package:packurbag/data/repositories/emergency_card_repository.dart';
+import 'package:packurbag/data/repositories/lost_phone_card_repository.dart';
+import 'package:packurbag/data/split_repository.dart';
+import 'package:packurbag/data/trip_zone.dart';
 import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/providers/auth_provider.dart';
 import 'package:packurbag/providers/repository_providers.dart';
+import 'package:packurbag/services/split_request_notifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_api.dart';
 import '../helpers/fake_notifications.dart';
 import '../helpers/fake_path_provider.dart';
-import 'package:packurbag/services/split_request_notifier.dart';
 
 void main() {
   test("deleting the account removes its AI chats and keeps other accounts'", () async {
@@ -200,7 +200,7 @@ void main() {
       id: 't1',
       title: 'Goa',
       destination: 'Goa',
-      startDate: DateTime.utc(2025, 1, 1),
+      startDate: DateTime.utc(2025),
       endDate: DateTime.utc(2025, 1, 5),
     );
 

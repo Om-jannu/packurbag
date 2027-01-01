@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/global_snackbar.dart';
 import '../data/app_exception.dart';
@@ -103,8 +103,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2),
                                 child: Icon(LucideIcons.x, size: 16, color: AppTheme.coral),
                               ),
                               const SizedBox(width: 8),
@@ -116,7 +116,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                       Text(
                         "It can't be undone. Documents saved on another phone stay there until you "
                         'uninstall the app. Your SOS emergency contacts are a phone setting and stay too.',
-                        style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.5)),
+                        style: AppTextStyles.caption(color: AppTheme.textMuted(context)),
                       ),
                       const SizedBox(height: 20),
                       AppTextField(

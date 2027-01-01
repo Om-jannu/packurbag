@@ -15,9 +15,8 @@ Trip tripOf(List<Expense> e) => Trip(
       id: 't',
       title: 'Goa trip',
       destination: 'Goa',
-      startDate: DateTime.utc(2026, 3, 1),
+      startDate: DateTime.utc(2026, 3),
       endDate: DateTime.utc(2026, 3, 4),
-      budgetCurrency: 'INR',
       expenses: e,
     );
 
@@ -45,7 +44,7 @@ void main() {
     expect(s.biggest, 2000);
     expect(s.dayCount, 4);
     expect(s.averagePerDay, closeTo(3150 / 4, 1e-9));
-    expect(s.priciestDay, DateTime.utc(2026, 3, 1));
+    expect(s.priciestDay, DateTime.utc(2026, 3));
     expect(s.priciestDayAmount, 2000);
     expect(s.daysWithSpending, 3);
   });
@@ -73,11 +72,11 @@ void main() {
     expect(computeStory(trip).people, isEmpty);
     expect(storyText(computeStory(trip)), isNot(contains('Per person')));
 
-    final split = TripSplit(
-      people: const [SplitPerson.you, SplitPerson(id: 'a', name: 'Asha', upi: 'asha@okbank')],
+    const split = TripSplit(
+      people: [SplitPerson.you, SplitPerson(id: 'a', name: 'Asha', upi: 'asha@okbank')],
       splits: {
-        'e1': const ExpenseSplit(expenseId: 'e1', paidById: 'a', shares: {'you': 1, 'a': 1}),
-        'e2': const ExpenseSplit(expenseId: 'e2', paidById: 'you', shares: {'you': 1, 'a': 1}),
+        'e1': ExpenseSplit(expenseId: 'e1', paidById: 'a', shares: {'you': 1, 'a': 1}),
+        'e2': ExpenseSplit(expenseId: 'e2', paidById: 'you', shares: {'you': 1, 'a': 1}),
       },
     );
     final summary = computeSettlement(trip: trip, split: split, usdRates: const {});

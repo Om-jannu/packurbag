@@ -1,7 +1,7 @@
-import '../app_exception.dart';
-import '../api_client.dart';
-import '../token_storage.dart';
 import '../../models/user.dart';
+import '../api_client.dart';
+import '../app_exception.dart';
+import '../token_storage.dart';
 
 class AuthRepository {
   AuthRepository(this._client);
