@@ -1,15 +1,19 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/user.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 
 /// How long the splash shows at least. The session is restored from local
-/// storage, not the network, so the splash only needs to show the logo
-/// briefly; it used to hold every launch for a fixed 2 s.
-const splashMinDuration = Duration(milliseconds: 500);
+/// storage, not the network, so there is no reason to hold the launch: the
+/// splash leaves as soon as the session is known (it used to wait a fixed
+/// 2 s, then 500 ms).
+const splashMinDuration = Duration.zero;
+
+/// Length of the logo's entrance animation. It never delays navigation.
+const _logoAnimationDuration = Duration(milliseconds: 400);
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -29,7 +33,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: splashMinDuration,
+      duration: _logoAnimationDuration,
     )..forward();
     Future.delayed(splashMinDuration, () {
       if (!mounted) return;

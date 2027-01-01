@@ -168,24 +168,24 @@ Future<LocalTimeZone> resolveLocalTimeZone({
   try {
     raw = await readPlugin();
   } on Object catch (error) {
-    debugPrint('Time zone: plugin failed (${error.runtimeType})');
+    if (kDebugMode) debugPrint('Time zone: plugin failed (${error.runtimeType})');
   }
   final known = _known(raw);
   if (known != null) {
     return LocalTimeZone(known.$1, known.$2 ? LocalTimeZoneSource.alias : LocalTimeZoneSource.plugin);
   }
-  if (raw != null) debugPrint('Time zone: unknown name from plugin ($raw)');
+  if (kDebugMode && raw != null) debugPrint('Time zone: unknown name from plugin ($raw)');
 
   try {
     final guess = zoneMatchingOffset((now ?? DateTime.now)(), regionCode: regionCode);
     if (guess != null) {
-      debugPrint('Time zone: guessed $guess from the phone offset');
+      if (kDebugMode) debugPrint('Time zone: guessed $guess from the phone offset');
       return LocalTimeZone(guess, LocalTimeZoneSource.offsetGuess);
     }
   } on Object catch (error) {
-    debugPrint('Time zone: offset match failed (${error.runtimeType})');
+    if (kDebugMode) debugPrint('Time zone: offset match failed (${error.runtimeType})');
   }
-  debugPrint('Time zone: falling back to UTC');
+  if (kDebugMode) debugPrint('Time zone: falling back to UTC');
   return const LocalTimeZone('UTC', LocalTimeZoneSource.utc);
 }
 

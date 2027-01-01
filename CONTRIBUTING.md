@@ -8,9 +8,9 @@ The owner reviews and merges every pull request. For anything bigger than a smal
 
 The README has full setup notes. In short:
 
-- **Mobile** (`mobile/`): Flutter **3.44.8** (pinned in the workflows). `flutter pub get`, then `flutter analyze` and `flutter test`. Run on a device or emulator with `flutter run`.
-- **Server** (`server/`): Node 22. `npm ci`, `npm run typecheck`, `npm test`. Tests start a throwaway MongoDB, so no database setup is needed.
-- **Web** (`web/`): Node 22. `npm ci`, `npm run lint`, `npm run build`, `npm run dev` for a local site.
+- **Mobile** (`mobile/`): Flutter **3.50.4** (pinned in the workflows). `flutter pub get`, then `flutter analyze` and `flutter test`. Run on a device or emulator with `flutter run`.
+- **Server** (`server/`): Node 26. `npm ci`, `npm run typecheck`, `npm test`. Tests start a throwaway MongoDB, so no database setup is needed.
+- **Web** (`web/`): Node 26. `npm ci`, `npm run lint`, `npm run build`, `npm run dev` for a local site.
 - **Release notes script**: `node --test .github/scripts/*.test.mjs`.
 
 CI runs all of these on every pull request. They must pass before merging.

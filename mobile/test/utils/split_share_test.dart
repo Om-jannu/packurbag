@@ -9,7 +9,7 @@ Trip _trip({String title = 'Goa', String currency = 'INR', List<Expense> expense
       id: 't1',
       title: title,
       destination: 'Goa',
-      startDate: DateTime.utc(2030, 1, 1),
+      startDate: DateTime.utc(2030),
       endDate: DateTime.utc(2030, 1, 5),
       budgetCurrency: currency,
       expenses: expenses,
@@ -91,7 +91,7 @@ void main() {
   });
 
   group('splitSummaryText', () {
-    final split = TripSplit(people: [SplitPerson.you, _asha, _ravi]);
+    const split = TripSplit(people: [SplitPerson.you, _asha, _ravi]);
     final trip = _trip();
 
     SplitSummary summary(List<Transfer> transfers, {Map<String, double> paid = const {}, Map<String, int> missing = const {}}) =>
@@ -133,7 +133,7 @@ void main() {
       final text = splitSummaryText(
         trip: trip,
         split: split,
-        summary: summary([Transfer(from: _ravi, to: SplitPerson.you, amount: 300)]),
+        summary: summary([const Transfer(from: _ravi, to: SplitPerson.you, amount: 300)]),
         youName: 'om',
       );
       expect(text, contains('Ravi pays om INR 300'));
@@ -145,7 +145,7 @@ void main() {
         trip: trip,
         split: split,
         summary: summary([
-          Transfer(from: _ravi, to: SplitPerson.you, amount: 300),
+          const Transfer(from: _ravi, to: SplitPerson.you, amount: 300),
           const Transfer(from: _asha, to: _ravi, amount: 50),
         ]),
         upiId: 'om@okbank',
@@ -160,12 +160,12 @@ void main() {
     });
 
     test('non-INR trip: no link', () {
-      final usd = SplitSummary(
+      const usd = SplitSummary(
         currency: 'USD',
-        balances: const [],
+        balances: [],
         transfers: [Transfer(from: _ravi, to: SplitPerson.you, amount: 10)],
         unsplitCount: 0,
-        missingRates: const {},
+        missingRates: {},
         totalSplit: 10,
       );
       final text = splitSummaryText(trip: _trip(currency: 'USD'), split: split, summary: usd, upiId: 'om@okbank');
@@ -190,9 +190,9 @@ void main() {
 
     test('from a real settlement: paid totals and transfers agree', () {
       final t = _trip(expenses: [_e('e1', 90, 'INR')]);
-      final s = TripSplit(
+      const s = TripSplit(
         people: [SplitPerson.you, _asha, _ravi],
-        splits: const {
+        splits: {
           'e1': ExpenseSplit(expenseId: 'e1', paidById: youPersonId, shares: {youPersonId: 1, 'a': 1, 'r': 1}),
         },
       );
@@ -206,7 +206,7 @@ void main() {
 
   group('requestLine', () {
     final trip = _trip();
-    final owed = Transfer(from: _ravi, to: SplitPerson.you, amount: 1250);
+    const owed = Transfer(from: _ravi, to: SplitPerson.you, amount: 1250);
 
     test('the single line with its link', () {
       expect(

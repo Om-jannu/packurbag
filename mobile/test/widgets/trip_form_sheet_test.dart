@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/data/repositories/trip_repository.dart';
 import 'package:packurbag/models/trip.dart';
@@ -33,7 +33,7 @@ void main() {
                     id: 't1',
                     title: 'Goa',
                     destination: 'Goa, India',
-                    startDate: DateTime.utc(2026, 12, 1),
+                    startDate: DateTime.utc(2026, 12),
                     endDate: DateTime.utc(2026, 12, 5),
                     budgetAmount: 1234.56,
                   ),

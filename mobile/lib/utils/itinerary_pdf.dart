@@ -120,7 +120,7 @@ Future<Uint8List> buildItineraryPdf(Trip trip, {DateTime? day, AssetBundle? bund
       build: (context) => [
         pw.Text(
           trip.title,
-          style: pw.TextStyle(fontSize: 26, fontWeight: pw.FontWeight.bold, color: _brand),
+          style: const pw.TextStyle(fontSize: 26, fontWeight: pw.FontWeight.bold, color: _brand),
         ),
         pw.SizedBox(height: 4),
         pw.Text(
@@ -137,7 +137,7 @@ Future<Uint8List> buildItineraryPdf(Trip trip, {DateTime? day, AssetBundle? bund
             pw.SizedBox(height: 10),
             pw.Text(
               _dayHeading(trip, entry.key),
-              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _brand),
+              style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _brand),
             ),
             pw.SizedBox(height: 4),
             for (final item in entry.value) _itemRow(item),

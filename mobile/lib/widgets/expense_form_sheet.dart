@@ -1,11 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../components/sheet_messenger.dart';
 import '../data/app_exception.dart';
 import '../data/split_repository.dart';
 import '../data/trip_edits.dart';
@@ -20,7 +22,6 @@ import '../theme/app_theme.dart';
 import '../utils.dart';
 import '../utils/date_text_parser.dart';
 import '../utils/receipt_parser.dart';
-import '../components/sheet_messenger.dart';
 import 'app_text_field.dart';
 import 'expense_split_section.dart';
 import 'multi_photo_picker.dart';
@@ -337,7 +338,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     try {
       lines = await ref.read(textRecognizerProvider).recognizeLines(photo.path);
     } on Object catch (error) {
-      debugPrint('Receipt scan failed: ${error.runtimeType}');
+      if (kDebugMode) debugPrint('Receipt scan failed: ${error.runtimeType}');
       if (mounted) {
         setState(() => _scanning = false);
         SheetMessenger.show(context, "Couldn't read this receipt. Fill in the details yourself.");
@@ -452,7 +453,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
               AppTextField(
                 controller: _titleController,
                 label: 'What was it for?',
-                validator: (v) => Validators.required(v, field: 'This field', max: 200),
+                validator: (v) => Validators.required(v, max: 200),
               ),
               const SizedBox(height: 16),
               Row(
@@ -465,7 +466,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      validator: (v) => Validators.amount(v),
+                      validator: Validators.amount,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -473,7 +474,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
                     child: AppTextField(
                       controller: _currencyController,
                       label: 'Currency',
-                      validator: (v) => Validators.currency(v),
+                      validator: Validators.currency,
                     ),
                   ),
                 ],

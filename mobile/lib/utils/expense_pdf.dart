@@ -4,12 +4,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../data/split_models.dart';
-import 'share_name.dart';
 import '../models/trip.dart';
 import '../utils.dart';
 import 'csv_encoder.dart';
 import 'expense_export.dart';
 import 'itinerary_pdf.dart';
+import 'share_name.dart';
 import 'split_settlement.dart';
 
 const _brand = PdfColor.fromInt(0xFF075E72);
@@ -47,14 +47,14 @@ Future<Uint8List> buildExpensePdf({
 
   pw.Widget heading(String text) => pw.Padding(
         padding: const pw.EdgeInsets.only(top: 16, bottom: 6),
-        child: pw.Text(text, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _brand)),
+        child: pw.Text(text, style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _brand)),
       );
 
   pw.Widget table(List<String> headers, List<List<String>> rows, {Map<int, pw.Alignment>? align}) =>
       pw.TableHelper.fromTextArray(
         headers: headers,
         data: rows,
-        headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+        headerStyle: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
         headerDecoration: const pw.BoxDecoration(color: _brand),
         cellStyle: const pw.TextStyle(fontSize: 9),
         cellAlignments: align,
@@ -78,7 +78,7 @@ Future<Uint8List> buildExpensePdf({
         ),
       ),
       build: (context) => [
-        pw.Text(trip.title, style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: _brand)),
+        pw.Text(trip.title, style: const pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: _brand)),
         pw.SizedBox(height: 4),
         pw.Text(
           '${trip.destination} · ${_range(trip)}',

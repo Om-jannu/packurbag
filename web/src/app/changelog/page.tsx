@@ -23,6 +23,19 @@ const ANDROID_APK_URL =
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "1.7.0",
+    date: "January 2027",
+    highlights: [
+      "A smaller download: the Android app is about half the size, around 19 MB instead of 40 MB for most phones. Because the app files are now stored compressed, the installed app takes more room on your phone than the download does, and installing or updating can take a little longer.",
+      "The app no longer asks Android for permission to read your photos, videos, audio or other files. Documents are still stored encrypted in the app's own storage.",
+      "A faster start: the app no longer waits half a second on the opening screen before it shows your trips.",
+      "The AI chat keeps the last 100 messages of each conversation on your phone. Older messages are dropped the next time you chat, and the AI still uses the most recent messages for its replies.",
+      "Under the hood, the app now uses newer versions of Flutter, Android's build tools and most of the libraries it is built on, and the server sends smaller responses. Apart from the chat limit above, your data is stored and shared the same way as before.",
+      "If a phone update ever makes saved documents unreadable, the app now shows a message that points to Restore from vault backup, and after detecting unreadable data it no longer creates a new encryption key on its own.",
+      "The round menu button on the home screen is rebuilt. It has the same actions in the same order: New Trip, Currency Converter, AI Chat and SOS.",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "December 2026",
     highlights: [

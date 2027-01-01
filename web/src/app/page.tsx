@@ -1,6 +1,7 @@
 import Hero from "@/components/Hero";
 import Claims from "@/components/Claims";
 import TripKit from "@/components/TripKit";
+import SplitCosts from "@/components/SplitCosts";
 import Safety from "@/components/Safety";
 import ScreensStrip from "@/components/ScreensStrip";
 import InstallGuide from "@/components/InstallGuide";
@@ -20,6 +21,7 @@ export default function Home() {
       <main id="main">
         <Claims />
         <TripKit />
+        <SplitCosts />
         <Safety />
         <ScreensStrip />
         <InstallGuide />

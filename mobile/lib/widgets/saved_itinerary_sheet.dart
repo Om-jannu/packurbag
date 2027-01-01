@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/global_snackbar.dart';
 import '../components/sheet_messenger.dart';
@@ -92,7 +93,7 @@ class _SharedItinerarySheetState extends ConsumerState<SharedItinerarySheet> {
       );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      ref.read(tripsProvider(userId).notifier).refresh(afterWrite: true);
+      unawaited(ref.read(tripsProvider(userId).notifier).refresh(afterWrite: true));
       Navigator.pop(context);
       messenger.showSnackBar(
         const SnackBar(content: Text('Saved to your trips'), backgroundColor: Colors.green),
@@ -105,7 +106,7 @@ class _SharedItinerarySheetState extends ConsumerState<SharedItinerarySheet> {
       }
       // The trip exists but some activities are missing. Saving again would
       // make a second trip, so close and say what happened.
-      ref.read(tripsProvider(userId).notifier).refresh(afterWrite: true);
+      unawaited(ref.read(tripsProvider(userId).notifier).refresh(afterWrite: true));
       GlobalSnackbar.show(
         context,
         'The trip was saved, but its activities could not be added. '

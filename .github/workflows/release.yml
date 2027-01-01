@@ -12,16 +12,21 @@ on:
 # Read-only by default; only the release job below gets write access.
 permissions:
   contents: read
+# One run per ref at a time. A re-pushed or re-dispatched run waits instead of
+# racing a release that is still publishing; nothing is cancelled mid-release.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
-  FLUTTER_VERSION: "3.44.8"
+  FLUTTER_VERSION: "3.50.4"
   # Not a secret — just the public backend URL. Baked in at build time so
   # the release APK/AAB talk to the real server instead of the mobile
   # app's default of localhost:5000 (meant for local dev against a
   # backend running on the same machine).
   PRODUCTION_API_URL: "https://packurbag-server.onrender.com"
   # Only runs .github/scripts/release-notes.mjs in the release job.
-  NODE_VERSION: "22"
+  NODE_VERSION: "26"
 
 jobs:
   android:
@@ -53,16 +58,33 @@ jobs:
           fi
           echo "Tag $GITHUB_REF_NAME matches pubspec.yaml version $version."
 
-      - uses: actions/setup-java@v5
+      # JDK 21: the Android Gradle Plugin 9.3 lint calls JDK 21 APIs and
+      # crashes on JDK 17 (NoSuchMethodError List.removeLast).
+      # `cache: gradle` keeps ~/.gradle (dependencies and the wrapper
+      # distribution) between runs, keyed on these files.
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/**/*.gradle*
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
 
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
+          cache: true
 
+      # Dart packages downloaded by `flutter pub get`; the SDK itself is
+      # cached by flutter-action above.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-${{ env.FLUTTER_VERSION }}-
       # Fail early with a clear message instead of an obscure keystore error
       # later on (or, worse, an APK signed with the wrong key).
       - name: Check signing secrets are set
@@ -125,8 +147,11 @@ jobs:
       # Never publish a universal APK again: its lower versionCode can't
       # install over a split one, and uninstalling first deletes the
       # documents kept on the phone.
-      - run: flutter build apk --release --split-per-abi --dart-define-from-file=config.json
-      - run: flutter build appbundle --release --dart-define-from-file=config.json
+      # --obfuscate shrinks libapp.so; --split-debug-info moves the symbols out
+      # of the binary. Keep the symbols artifact below: without it a crash
+      # stack trace from this release cannot be read.
+      - run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols/apk --dart-define-from-file=config.json
+      - run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/aab --dart-define-from-file=config.json
 
       # Stage both outputs into one flat directory before uploading —
       # upload-artifact preserves each input path's subdirectories when
@@ -143,6 +168,13 @@ jobs:
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk release-artifacts/packurbag-x86_64.apk
           cp build/app/outputs/bundle/release/app-release.aab release-artifacts/packurbag.aab
 
+      - uses: actions/upload-artifact@v7
+        with:
+          # Workflow artifact only, never a release asset: the release job
+          # downloads android-release alone.
+          name: android-debug-symbols
+          path: mobile/build/symbols
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: android-release

@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:quick_actions/quick_actions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,18 +12,19 @@ import '../providers/auth_provider.dart';
 import '../providers/documents_providers.dart';
 import '../providers/repository_providers.dart';
 import '../providers/split_request_providers.dart';
+import '../providers/trip_providers.dart';
 import '../providers/update_providers.dart';
 import '../router.dart';
 import '../services/launch_route_service.dart';
 import '../services/share_intake_service.dart';
 import '../services/trip_widget_service.dart';
 import '../services/widget_action_service.dart';
-import '../utils/trip_pick.dart';
-import '../widgets/expense_form_sheet.dart';
-import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils/sos_navigation.dart';
+import '../utils/trip_pick.dart';
+import '../widgets/expense_form_sheet.dart';
 import '../widgets/server_waking_banner.dart';
+import '../widgets/speed_dial_fab.dart';
 import '../widgets/trip_form_sheet.dart';
 import '../widgets/update_banner.dart';
 
@@ -154,7 +154,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     final current = ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
     if (!canOpenWidgetActionOver(current)) return;
     if (action == widgetActionLostPhone) {
-      context.push('/safety/lost-phone');
+      unawaited(context.push('/safety/lost-phone'));
       return;
     }
     final userId = ref.read(authProvider).value?.id;
@@ -216,7 +216,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
           ],
         ),
       );
-      if (setUp == true && mounted) context.push('/account/recovery-codes');
+      if (setUp == true && mounted) unawaited(context.push('/account/recovery-codes'));
     } catch (_) {
       // Offline or server asleep: try again next time the app opens.
     }
@@ -317,54 +317,30 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   }
 
   Widget _buildSpeedDial() {
-    final labelStyle = AppTextStyles.label(
-      color: AppTheme.textPrimary(context),
-      weight: FontWeight.w700,
-    );
-    return SpeedDial(
-      icon: LucideIcons.plus,
-      activeIcon: LucideIcons.x,
-      backgroundColor: AppTheme.accentStrong(context),
-      foregroundColor: AppTheme.onAccentStrong(context),
-      children: [
-        SpeedDialChild(
-          child: const Icon(
-            LucideIcons.briefcase,
-            size: 18,
-            color: AppTheme.teal,
-          ),
-          backgroundColor: Colors.white,
-          shape: const CircleBorder(),
+    return SpeedDialFab(
+      // A new key per tab closes an open menu when the tab changes.
+      key: ValueKey(widget.navigationShell.currentIndex),
+      actions: [
+        SpeedDialAction(
+          icon: LucideIcons.briefcase,
           label: 'New Trip',
-          labelStyle: labelStyle,
           onTap: _openNewTrip,
         ),
-        SpeedDialChild(
-          child: const Icon(LucideIcons.wallet, size: 18, color: AppTheme.teal),
-          backgroundColor: Colors.white,
-          shape: const CircleBorder(),
+        SpeedDialAction(
+          icon: LucideIcons.wallet,
           label: 'Currency Converter',
-          labelStyle: labelStyle,
           onTap: () => context.push('/currency-converter'),
         ),
-        SpeedDialChild(
-          child: const Icon(LucideIcons.bot, size: 18, color: AppTheme.teal),
-          backgroundColor: Colors.white,
-          shape: const CircleBorder(),
+        SpeedDialAction(
+          icon: LucideIcons.bot,
           label: 'AI Chat',
-          labelStyle: labelStyle,
           onTap: () => context.push('/ai-chat'),
         ),
-        SpeedDialChild(
-          child: const Icon(
-            LucideIcons.triangleAlert,
-            size: 18,
-            color: Colors.white,
-          ),
-          shape: const CircleBorder(),
+        SpeedDialAction(
+          icon: LucideIcons.triangleAlert,
+          iconColor: Colors.white,
           backgroundColor: AppTheme.coral,
           label: 'SOS',
-          labelStyle: labelStyle,
           onTap: () => navigateToSos(context),
         ),
       ],

@@ -227,7 +227,7 @@ splitRequestsRoutes.post("/:id/transition", rateLimit({ limit: 60, windowMs: 10 
         $set: { status: rule.to, ...(settled && { expiresAt }) },
         $push: { events: { status: rule.to, by: role, at: now } },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!updated) {
       return c.json({ success: false, message: "This request has already changed." }, 409);

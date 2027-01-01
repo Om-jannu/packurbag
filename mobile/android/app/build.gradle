@@ -32,7 +32,7 @@ if (flutterVersionName == null) {
 
 android {
     namespace "com.packurbag.app"
-    compileSdkVersion flutter.compileSdkVersion
+    compileSdkVersion 37
     ndkVersion flutter.ndkVersion
 
     compileOptions {
@@ -46,12 +46,20 @@ android {
         jvmTarget = '17'
     }
 
+    packaging {
+        jniLibs {
+            // Store the native libraries compressed in the APK (libapp,
+            // libflutter and the ML Kit OCR library are about 34 MB raw) and
+            // extract them at install time. The download shrinks by about 12
+            // MB; the install grows by the same amount.
+            useLegacyPackaging = true
+        }
+    }
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId "com.packurbag.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.

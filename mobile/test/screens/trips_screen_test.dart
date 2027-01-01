@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/data/budget_alerts.dart';
 import 'package:packurbag/data/leave_checklist.dart';
-import 'package:packurbag/data/trip_zone.dart';
 import 'package:packurbag/data/repositories/trips_cache_repository.dart';
 import 'package:packurbag/data/split_repository.dart';
+import 'package:packurbag/data/trip_zone.dart';
 import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/models/user.dart';
 import 'package:packurbag/providers/auth_provider.dart';
@@ -17,6 +17,7 @@ import 'package:packurbag/screens/trips_screen.dart';
 import 'package:packurbag/services/notification_service.dart';
 import 'package:packurbag/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../helpers/fake_api.dart';
 import '../helpers/fake_path_provider.dart';
 
@@ -60,7 +61,7 @@ void main() {
       id: 't1',
       title: 'Goa',
       destination: 'Goa',
-      startDate: DateTime.utc(2030, 1, 1),
+      startDate: DateTime.utc(2030),
       endDate: DateTime.utc(2030, 1, 5),
     );
     final adapter = FakeAdapter((o) async => json(200, {'success': true}));

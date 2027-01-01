@@ -19,7 +19,7 @@ Trip _trip(String id, {String title = 'Goa'}) => Trip(
       id: id,
       title: title,
       destination: 'Goa',
-      startDate: DateTime.utc(2025, 1, 1),
+      startDate: DateTime.utc(2025),
       endDate: DateTime.utc(2025, 1, 5),
     );
 

@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/models/expense.dart';
 import 'package:packurbag/models/itinerary_item.dart';
 import 'package:packurbag/models/trip.dart';
@@ -45,11 +46,11 @@ final _trip = Trip(
   id: 't1',
   title: 'Goa Escape',
   destination: 'Goa',
-  startDate: DateTime.utc(2026, 12, 1),
+  startDate: DateTime.utc(2026, 12),
   endDate: DateTime.utc(2026, 12, 5),
   budgetAmount: 98765,
   expenses: [
-    Expense(id: 'e1', title: 'SECRET deposit', amount: 4321, date: DateTime.utc(2026, 12, 1)),
+    Expense(id: 'e1', title: 'SECRET deposit', amount: 4321, date: DateTime.utc(2026, 12)),
   ],
   itinerary: [
     ItineraryItem(id: 'i1', text: 'Beach', date: DateTime.utc(2026, 12, 2), location: 'Baga'),

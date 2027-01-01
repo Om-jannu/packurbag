@@ -20,7 +20,7 @@ class MlKitTextRecognizerService implements TextRecognizerService {
   @override
   Future<List<String>> recognizeLines(String imagePath) async {
     if (!_supported) return const [];
-    final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    final recognizer = TextRecognizer();
     try {
       final result = await recognizer.processImage(InputImage.fromFilePath(imagePath));
       return [

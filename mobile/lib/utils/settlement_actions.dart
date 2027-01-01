@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/action_snack_bar.dart';
 import '../data/split_models.dart';
@@ -42,7 +42,7 @@ Future<void> recordSettlement(
     messenger
       ..clearSnackBars()
       ..showSnackBar(
-        SnackBar(content: Text('Could not record the payment (up to $maxSettlements per trip).')),
+        const SnackBar(content: Text('Could not record the payment (up to $maxSettlements per trip).')),
       );
     return;
   }

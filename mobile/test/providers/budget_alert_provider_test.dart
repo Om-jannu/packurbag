@@ -59,7 +59,7 @@ Trip _trip({required List<Expense> expenses, double? budget = 1000, String curre
       id: 't1',
       title: 'Goa',
       destination: 'Goa',
-      startDate: DateTime.utc(2030, 1, 1),
+      startDate: DateTime.utc(2030),
       endDate: DateTime.utc(2030, 1, 5),
       budgetAmount: budget,
       budgetCurrency: currency,

@@ -175,7 +175,7 @@ class SplitRequestChanger {
   void _didChange(String userId, SplitRequest updated) {
     final otherId = updated.requesterId == userId ? updated.payerId : updated.requesterId;
     final key = (userId: userId, otherUserId: otherId);
-    if (_ref.exists(conversationRequestsProvider(key))) {
+    if (_ref.read(conversationRequestsProvider(key).exists)) {
       _ref.read(conversationRequestsProvider(key).notifier).upsert(updated);
     }
     _ref.invalidate(splitRequestsProvider((userId: userId, box: 'sent')));
@@ -185,7 +185,7 @@ class SplitRequestChanger {
   }
 }
 
-final splitRequestActionsProvider = Provider<SplitRequestChanger>((ref) => SplitRequestChanger(ref));
+final splitRequestActionsProvider = Provider<SplitRequestChanger>(SplitRequestChanger.new);
 
 /// The clock for the refresh throttle. Replaced in tests.
 final splitRequestRefreshClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

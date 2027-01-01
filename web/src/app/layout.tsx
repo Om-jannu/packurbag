@@ -9,7 +9,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 const description =
-  "A free Android travel planner with no ads. Documents are encrypted on your phone and never uploaded. Trips stay viewable offline. Itineraries, packing lists, budgets, SOS and opt-in nearby travelers.";
+  "A free Android travel planner with no ads. Documents are encrypted on your phone and never uploaded. Trips stay viewable offline. Itineraries, packing lists, budgets, splitting costs with friends, SOS and opt-in nearby travelers.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

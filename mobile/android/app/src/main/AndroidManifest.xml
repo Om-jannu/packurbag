@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -18,9 +19,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- No SEND_SMS: the SOS screen opens the SMS app through an `sms:` link
          (see the <queries> entry below) instead of sending texts itself. -->
-    <!-- Needed for flutter_phone_direct_caller's direct ACTION_CALL on the
-         SOS screen — without this the plugin can never get the permission
-         granted, and the auto-dial-emergency-contact call silently fails. -->
+    <!-- The SOS screen starts the call itself (ACTION_CALL through
+         android_intent_plus) when this permission is granted, and opens the
+         dialer otherwise. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Used only by the in-app update: after the user taps Install, the app
          checks the downloaded file and hands it to Android's installer.
@@ -28,6 +29,13 @@
          shows its own confirmation for every install. The app never installs
          anything by itself. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- open_filex adds the storage read permissions. The app only opens
+         temporary copies it wrote in its own storage, so none of them is
+         needed. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
     <queries>
         <!-- Lets the app see whether a UPI app is installed (Android 11+) before
              opening one with a upi://pay link. -->
@@ -72,11 +80,15 @@
          allowBackup only covers Android 11 and lower. On Android 12+ the
          dataExtractionRules file does the same for cloud backup and also
          blocks device-to-device transfer, which allowBackup doesn't stop. -->
+    <!-- Opts in to Android 13+ predictive back. Safe because every place that
+         intercepts Back uses PopScope (recovery codes, update required, the
+         speed dial), which Flutter routes through the new callback. -->
     <application
         android:label="Packurbag"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"

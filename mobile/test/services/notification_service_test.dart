@@ -260,7 +260,7 @@ void main() {
         doc('a', 'No expiry', null, null),
         doc('b', 'No reminder', DateTime.utc(2030, 3, 12), null),
         doc('c', 'Expired', DateTime.utc(2029, 12, 31), 30),
-        doc('d', 'Fine', DateTime.utc(2031, 1, 1), 30),
+        doc('d', 'Fine', DateTime.utc(2031), 30),
       ]);
       expect(backend.scheduled.map((n) => n.id), [documentNotificationId('d')]);
     });
@@ -285,7 +285,7 @@ void main() {
         now: () => fixedNow,
         supported: true,
       );
-      await failing.rescheduleDocumentReminders([doc('a', 'Passport', DateTime.utc(2031, 1, 1), 30)]);
+      await failing.rescheduleDocumentReminders([doc('a', 'Passport', DateTime.utc(2031), 30)]);
       expect(await failing.requestPermissionIfNeeded(), isFalse);
     });
 
@@ -300,7 +300,7 @@ void main() {
 
     test('does nothing on a platform without notifications', () async {
       final unsupported = NotificationService(backend: backend, now: () => fixedNow, supported: false);
-      await unsupported.rescheduleDocumentReminders([doc('a', 'Passport', DateTime.utc(2031, 1, 1), 30)]);
+      await unsupported.rescheduleDocumentReminders([doc('a', 'Passport', DateTime.utc(2031), 30)]);
       expect(await unsupported.requestPermissionIfNeeded(), isFalse);
       expect(backend.scheduled, isEmpty);
       expect(backend.initialized, 0);

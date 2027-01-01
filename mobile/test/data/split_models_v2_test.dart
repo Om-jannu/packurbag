@@ -176,9 +176,9 @@ void main() {
   });
 
   test('recentIds counts every payer', () {
-    final split = TripSplit(
-      people: const [SplitPerson.you, SplitPerson(id: 'a', name: 'Asha'), SplitPerson(id: 'r', name: 'Ravi')],
-      splits: const {
+    const split = TripSplit(
+      people: [SplitPerson.you, SplitPerson(id: 'a', name: 'Asha'), SplitPerson(id: 'r', name: 'Ravi')],
+      splits: {
         'e': ExpenseSplit(expenseId: 'e', paidById: 'a', shares: {'you': 1}, payers: {'a': 50, 'r': 50}),
       },
     );

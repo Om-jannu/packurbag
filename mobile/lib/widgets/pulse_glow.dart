@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Expanding, fading ring behind [child] while [animate] is true. Used on the
 /// microphone button while it is listening.

@@ -1,7 +1,7 @@
-import '../app_exception.dart';
-import '../api_client.dart';
 import '../../models/trip.dart';
 import '../../utils.dart';
+import '../api_client.dart';
+import '../app_exception.dart';
 
 class TripRepository {
   TripRepository(this._client);

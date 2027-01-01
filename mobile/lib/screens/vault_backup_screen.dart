@@ -1,10 +1,13 @@
 import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/local_vault.dart';
 import '../data/vault_backup.dart';
 import '../models/trip.dart';
 import '../providers/auth_provider.dart';
@@ -18,7 +21,7 @@ import '../widgets/sub_screen_header.dart';
 /// Picks a backup file and returns its bytes, or null when cancelled.
 /// `.pkbvault` has no registered type, so any file can be chosen.
 Future<Uint8List?> _pickBackupFile() async {
-  final files = await FilePicker.pickFiles(type: FileType.any);
+  final files = await FilePicker.pickFiles();
   if (files.isEmpty) return null;
   final file = files.first;
   if (file.path != null) {
@@ -32,11 +35,15 @@ Future<Uint8List?> _pickBackupFile() async {
   return file.readAsBytes();
 }
 
-final backupFilePickerProvider = Provider<Future<Uint8List?> Function()>((ref) => _pickBackupFile);
+final backupFilePickerProvider = Provider<Future<Uint8List?> Function()>(
+  (ref) => _pickBackupFile,
+);
 
 /// The PBKDF2 iteration count for new backups, and the lowest count a backup
 /// may have. Only tests change them (to run fast).
-final backupIterationsProvider = Provider<int>((ref) => defaultBackupIterations);
+final backupIterationsProvider = Provider<int>(
+  (ref) => defaultBackupIterations,
+);
 final backupMinIterationsProvider = Provider<int>((ref) => minBackupIterations);
 
 /// Opens the system "create document" dialog and writes the already
@@ -46,14 +53,15 @@ Future<bool> _saveBackupFile(String fileName, Uint8List bytes) async {
   final saved = await FilePicker.saveFile(
     fileName: fileName,
     bytes: bytes,
-    mimeType: backupMimeType,
     dialogTitle: 'Save backup',
   );
   return saved != null;
 }
 
 final backupFileSaverProvider =
-    Provider<Future<bool> Function(String fileName, Uint8List bytes)>((ref) => _saveBackupFile);
+    Provider<Future<bool> Function(String fileName, Uint8List bytes)>(
+      (ref) => _saveBackupFile,
+    );
 
 String backupFileName(DateTime now) =>
     'packurbag-vault-${DateFormat('yyyy-MM-dd').format(now)}.$backupFileExtension';
@@ -66,7 +74,9 @@ String passwordStrength(String password) {
   if (RegExp(r'[A-Z]').hasMatch(password)) kinds++;
   if (RegExp(r'[0-9]').hasMatch(password)) kinds++;
   if (RegExp(r'[^A-Za-z0-9]').hasMatch(password)) kinds++;
-  if (password.length >= 16 || (password.length >= 12 && kinds >= 3)) return 'Strong';
+  if (password.length >= 16 || (password.length >= 12 && kinds >= 3)) {
+    return 'Strong';
+  }
   if (password.length >= 10 && kinds >= 2) return 'Fair';
   return 'Weak';
 }
@@ -130,9 +140,13 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
       _exportMessage = null;
     });
     try {
-      final read = await ref.read(documentsRepositoryProvider).readAllForBackup(userId: userId);
+      final read = await ref
+          .read(documentsRepositoryProvider)
+          .readAllForBackup(userId: userId);
       if (read.documents.isEmpty) {
-        setState(() => _exportMessage = 'There are no documents to back up yet.');
+        setState(
+          () => _exportMessage = 'There are no documents to back up yet.',
+        );
         return;
       }
       final file = await encodeBackup(
@@ -146,7 +160,9 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
         // The user closed the system dialog: not an error, nothing to report.
         if (!saved) return;
       } else {
-        await ref.read(shareServiceProvider).shareBytes(
+        await ref
+            .read(shareServiceProvider)
+            .shareBytes(
               fileName: fileName,
               bytes: file,
               mimeType: backupMimeType,
@@ -155,14 +171,19 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
       _exportPassword.clear();
       _exportConfirm.clear();
       final count = read.documents.length;
-      setState(() => _exportMessage = [
-            'Backup ${save ? 'saved' : 'created'} with $count ${count == 1 ? 'document' : 'documents'}. Keep the file and the password somewhere safe.',
-            if (read.skipped > 0) '${read.skipped} could not be read on this phone and were left out.',
-          ].join(' '));
+      setState(
+        () => _exportMessage = [
+          'Backup ${save ? 'saved' : 'created'} with $count ${count == 1 ? 'document' : 'documents'}. Keep the file and the password somewhere safe.',
+          if (read.skipped > 0)
+            '${read.skipped} could not be read on this phone and were left out.',
+        ].join(' '),
+      );
     } on BackupException catch (error) {
       setState(() => _exportMessage = error.message);
     } on Object {
-      setState(() => _exportMessage = "Couldn't create the backup. Please try again.");
+      setState(
+        () => _exportMessage = "Couldn't create the backup. Please try again.",
+      );
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -199,7 +220,9 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
         _restorePassword.text,
         minIterations: ref.read(backupMinIterationsProvider),
       );
-      final here = await ref.read(documentsRepositoryProvider).fetchAllDocuments(userId: userId);
+      final here = await ref
+          .read(documentsRepositoryProvider)
+          .fetchAllDocuments(userId: userId);
       final hereIds = {for (final d in here) d.id};
       final tripIds = _tripIds(userId);
       final fresh = backup.documents.where((d) => !hereIds.contains(d.id));
@@ -220,13 +243,43 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
     }
   }
 
-  Set<String> _tripIds(String userId) =>
-      {for (final t in ref.read(tripsProvider(userId)).value ?? const <Trip>[]) t.id};
+  Set<String> _tripIds(String userId) => {
+    for (final t in ref.read(tripsProvider(userId)).value ?? const <Trip>[])
+      t.id,
+  };
 
   Future<void> _import() async {
     final userId = _userId;
     final preview = _preview;
     if (userId == null || preview == null) return;
+    var newKeyAllowed = false;
+    if (LocalVault.storageUnreadable) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Restore with a new key?'),
+          content: const Text(
+            'The old encryption key could not be read after the update. '
+            'Restoring creates a new key and brings back the documents in '
+            'this backup. Files saved only on this phone with the old key '
+            'stay unreadable.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Restore'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      LocalVault.allowNewKeyForRestore();
+      newKeyAllowed = true;
+    }
     setState(() => _restoring = true);
     try {
       final documents = ref.read(documentsRepositoryProvider);
@@ -249,12 +302,20 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
         _restoreFile = null;
         _restoreMessage = [
           'Restored ${result.imported} ${result.imported == 1 ? 'document' : 'documents'}.',
-          if (result.alreadyHere > 0) '${result.alreadyHere} already on this phone were left as they are.',
-          if (result.skippedNoTrip > 0) '${result.skippedNoTrip} for trips not on this account were skipped.',
+          if (result.alreadyHere > 0)
+            '${result.alreadyHere} already on this phone were left as they are.',
+          if (result.skippedNoTrip > 0)
+            '${result.skippedNoTrip} for trips not on this account were skipped.',
         ].join(' ');
       });
     } on Object {
-      setState(() => _restoreError = "Couldn't restore the backup. Nothing was overwritten.");
+      // A failed import must not leave the guard off: the next vault write
+      // would make a new key without asking. Harmless if a key was stored.
+      if (newKeyAllowed) LocalVault.markStorageUnreadable();
+      setState(
+        () => _restoreError =
+            "Couldn't restore the backup. Nothing was overwritten.",
+      );
     } finally {
       if (mounted) setState(() => _restoring = false);
     }
@@ -266,7 +327,9 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
     final trips = userId == null
         ? const <Trip>[]
         : ref.watch(tripsProvider(userId)).value ?? const <Trip>[];
-    final muted = AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.6));
+    final muted = AppTextStyles.caption(
+      color: AppTheme.textMuted(context, opacity: 0.6),
+    );
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -274,7 +337,9 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
             const SubScreenHeader(title: 'Back up documents'),
             Expanded(
               child: kIsWeb
-                  ? const Center(child: Text('Backups are available in the Android app.'))
+                  ? const Center(
+                      child: Text('Backups are available in the Android app.'),
+                    )
                   : ListView(
                       padding: const EdgeInsets.all(24),
                       children: [
@@ -282,7 +347,9 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
                           'Save all your travel documents and their photos in one '
                           'password-protected file. Save it to a folder on this phone or share it '
                           'to yourself; Packurbag never uploads it.',
-                          style: AppTextStyles.body(color: AppTheme.textPrimary(context)),
+                          style: AppTextStyles.body(
+                            color: AppTheme.textPrimary(context),
+                          ),
                         ),
                         const SizedBox(height: 20),
                         _sectionTitle(context, 'Create a backup'),
@@ -297,13 +364,17 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
                                 obscureText: true,
                                 showVisibilityToggle: true,
                                 prefixIcon: LucideIcons.lockKeyhole,
-                                validator: (v) => (v ?? '').length < minBackupPasswordLength
+                                validator: (v) =>
+                                    (v ?? '').length < minBackupPasswordLength
                                     ? 'Use at least $minBackupPasswordLength characters'
                                     : null,
                               ),
                               if (_exportPassword.text.isNotEmpty)
                                 Padding(
-                                  padding: const EdgeInsets.only(top: 4, left: 4),
+                                  padding: const EdgeInsets.only(
+                                    top: 4,
+                                    left: 4,
+                                  ),
                                   child: Text(
                                     'Strength: ${passwordStrength(_exportPassword.text)}',
                                     style: muted,
@@ -316,8 +387,9 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
                                 obscureText: true,
                                 showVisibilityToggle: true,
                                 prefixIcon: LucideIcons.lockKeyhole,
-                                validator: (v) =>
-                                    v == _exportPassword.text ? null : 'Passwords do not match',
+                                validator: (v) => v == _exportPassword.text
+                                    ? null
+                                    : 'Passwords do not match',
                               ),
                             ],
                           ),
@@ -332,21 +404,33 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
                         PrimaryButton(
                           label: 'Create and share backup',
                           busy: _exporting,
-                          onPressed: _exporting ? null : () => _export(save: false),
+                          onPressed: _exporting
+                              ? null
+                              : () => _export(save: false),
                         ),
                         const SizedBox(height: 8),
                         OutlinedButton.icon(
-                          onPressed: _exporting ? null : () => _export(save: true),
+                          onPressed: _exporting
+                              ? null
+                              : () => _export(save: true),
                           icon: const Icon(LucideIcons.save),
                           label: const Text('Save to this phone'),
                         ),
                         if (_exporting) ...[
                           const SizedBox(height: 8),
-                          Text('Encrypting. This can take a few seconds.', style: muted),
+                          Text(
+                            'Encrypting. This can take a few seconds.',
+                            style: muted,
+                          ),
                         ],
                         if (_exportMessage != null) ...[
                           const SizedBox(height: 8),
-                          Text(_exportMessage!, style: AppTextStyles.body(color: AppTheme.textPrimary(context))),
+                          Text(
+                            _exportMessage!,
+                            style: AppTextStyles.body(
+                              color: AppTheme.textPrimary(context),
+                            ),
+                          ),
                         ],
                         const SizedBox(height: 32),
                         _sectionTitle(context, 'Restore from a backup'),
@@ -359,7 +443,11 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
                         OutlinedButton.icon(
                           onPressed: _restoring ? null : _chooseFile,
                           icon: const Icon(LucideIcons.folderOpen),
-                          label: Text(_restoreFile == null ? 'Choose backup file' : 'Choose another file'),
+                          label: Text(
+                            _restoreFile == null
+                                ? 'Choose backup file'
+                                : 'Choose another file',
+                          ),
                         ),
                         if (_restoreFile != null && _preview == null) ...[
                           const SizedBox(height: 12),
@@ -378,20 +466,31 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
                           ),
                           if (_restoring) ...[
                             const SizedBox(height: 8),
-                            Text('Decrypting. This can take a few seconds.', style: muted),
+                            Text(
+                              'Decrypting. This can take a few seconds.',
+                              style: muted,
+                            ),
                           ],
                         ],
-                        if (_preview != null) ..._previewSection(context, _preview!, trips),
+                        if (_preview != null)
+                          ..._previewSection(context, _preview!, trips),
                         if (_restoreError != null) ...[
                           const SizedBox(height: 8),
                           Text(
                             _restoreError!,
-                            style: AppTextStyles.body(color: Theme.of(context).colorScheme.error),
+                            style: AppTextStyles.body(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                           ),
                         ],
                         if (_restoreMessage != null) ...[
                           const SizedBox(height: 8),
-                          Text(_restoreMessage!, style: AppTextStyles.body(color: AppTheme.textPrimary(context))),
+                          Text(
+                            _restoreMessage!,
+                            style: AppTextStyles.body(
+                              color: AppTheme.textPrimary(context),
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -402,24 +501,35 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
     );
   }
 
-  List<Widget> _previewSection(BuildContext context, _Preview preview, List<Trip> trips) {
+  List<Widget> _previewSection(
+    BuildContext context,
+    _Preview preview,
+    List<Trip> trips,
+  ) {
     final total = preview.backup.documents.length;
     final parts = [
       '$total ${total == 1 ? 'document' : 'documents'}',
-      if (preview.alreadyHere > 0) '${preview.alreadyHere} already on this phone',
+      if (preview.alreadyHere > 0)
+        '${preview.alreadyHere} already on this phone',
       if (preview.noTrip > 0) '${preview.noTrip} for trips not on this account',
     ];
     return [
       const SizedBox(height: 12),
-      Text(parts.join(', '), style: AppTextStyles.bodyBold(color: AppTheme.textPrimary(context))),
+      Text(
+        parts.join(', '),
+        style: AppTextStyles.bodyBold(color: AppTheme.textPrimary(context)),
+      ),
       if (preview.noTrip > 0) ...[
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
           initialValue: _fallbackTripId,
           decoration: const InputDecoration(labelText: 'Put those in'),
           items: [
-            const DropdownMenuItem(value: null, child: Text("Don't restore them")),
-            for (final trip in trips) DropdownMenuItem(value: trip.id, child: Text(trip.title)),
+            const DropdownMenuItem(
+              child: Text("Don't restore them"),
+            ),
+            for (final trip in trips)
+              DropdownMenuItem(value: trip.id, child: Text(trip.title)),
           ],
           onChanged: (value) => setState(() => _fallbackTripId = value),
         ),
@@ -434,7 +544,10 @@ class _VaultBackupScreenState extends ConsumerState<VaultBackupScreen> {
   }
 
   Widget _sectionTitle(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(text, style: AppTextStyles.bodyBold(color: AppTheme.textPrimary(context))),
-      );
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      text,
+      style: AppTextStyles.bodyBold(color: AppTheme.textPrimary(context)),
+    ),
+  );
 }

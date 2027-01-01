@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { errorHandler } from "./middleware/error-handler";
@@ -31,6 +32,12 @@ export function createApp() {
   // is handled entirely by the Bearer token, not by origin, so there's
   // nothing meaningful an origin restriction would protect here.
   app.use("*", cors({ origin: "*" }));
+  // gzip for clients that ask for it (the app's HTTP stack does, and decodes
+  // it transparently). GET /trips returns every trip with its itinerary,
+  // packing list and expenses in one JSON body, so this is the largest saving
+  // on mobile data. Clients that don't send Accept-Encoding get the same
+  // bytes as before.
+  app.use("*", compress());
   // The largest real request is an AI chat (a 4,000-character message plus
   // up to 20 history entries), well under this. Anything bigger is refused
   // before it's read into memory.

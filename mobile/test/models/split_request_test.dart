@@ -27,7 +27,7 @@ void main() {
       for (final s in ['confirmed', 'cancelled', 'declined', 'expired']) {
         expect(makeRequest(status: s).isOpen, isFalse, reason: s);
       }
-      expect(makeRequest(status: 'pending').isOpen, isTrue);
+      expect(makeRequest().isOpen, isTrue);
     });
 
     test('Pay with UPI needs INR and a valid id', () {

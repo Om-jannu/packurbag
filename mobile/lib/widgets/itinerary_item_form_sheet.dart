@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../components/sheet_messenger.dart';
 import '../data/app_exception.dart';
 import '../data/trip_edits.dart';
 import '../models/itinerary_item.dart';
 import '../providers/repository_providers.dart';
 import '../providers/trip_providers.dart';
 import '../utils.dart';
-import '../components/sheet_messenger.dart';
 import 'app_text_field.dart';
 import 'priority_badge.dart';
 
@@ -127,7 +128,7 @@ class _ItineraryItemFormSheetState extends ConsumerState<ItineraryItemFormSheet>
         );
         if (!mounted) return;
         // The add returns no item, so fetch it in the background.
-        ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true);
+        unawaited(ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true));
       }
       Navigator.pop(context);
     } on AppException catch (error) {
@@ -187,7 +188,7 @@ class _ItineraryItemFormSheetState extends ConsumerState<ItineraryItemFormSheet>
             AppTextField(
               controller: _textController,
               label: 'What are you doing?',
-              validator: (v) => Validators.required(v, field: 'This field', max: 500),
+              validator: (v) => Validators.required(v, max: 500),
             ),
             const SizedBox(height: 16),
             AppTextField(

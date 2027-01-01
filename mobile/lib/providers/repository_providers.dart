@@ -1,12 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../data/api_client.dart';
 import '../data/entry_checklist.dart';
 import '../data/leave_checklist.dart';
 import '../data/local_vault.dart';
-import '../data/split_repository.dart';
-import '../data/trip_zone.dart';
 import '../data/repositories/account_repository.dart';
 import '../data/repositories/ai_repository.dart';
 import '../data/repositories/auth_repository.dart';
@@ -25,6 +22,8 @@ import '../data/repositories/split_request_repository.dart';
 import '../data/repositories/trip_repository.dart';
 import '../data/repositories/trips_cache_repository.dart';
 import '../data/repositories/weather_repository.dart';
+import '../data/split_repository.dart';
+import '../data/trip_zone.dart';
 import '../services/notification_service.dart';
 import '../services/split_request_notifier.dart';
 import '../services/text_recognizer_service.dart';
@@ -115,16 +114,6 @@ final textRecognizerProvider = Provider<TextRecognizerService>(
   (ref) => const MlKitTextRecognizerService(),
 );
 
-
-/// Opens the camera and returns the path of the photo, or null when the user
-/// backs out. Replaced in tests. Throws a PlatformException when camera
-/// access is denied.
-final cameraCaptureProvider = Provider<Future<String?> Function()>(
-  (ref) => () async {
-    final photo = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 85);
-    return photo?.path;
-  },
-);
 
 final emergencyCardRepositoryProvider = Provider<EmergencyCardRepository>(
   (ref) => EmergencyCardRepository(ref.watch(localVaultProvider)),

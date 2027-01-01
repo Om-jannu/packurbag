@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../data/split_models.dart';
 import '../theme/app_theme.dart';
 import 'expense_split_section.dart';
@@ -238,9 +238,9 @@ class _PeopleChooserSheetState extends State<PeopleChooserSheet> {
     final names = _newNames();
     if (names.isEmpty) return const SizedBox.shrink();
     if (_full) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text('Up to $maxSplitPeople people', key: const Key('peopleFull')),
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('Up to $maxSplitPeople people', key: Key('peopleFull')),
       );
     }
     final label = names.length == 1 ? 'Add "${names.first}"' : 'Add ${names.length} people';

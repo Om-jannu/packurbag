@@ -1,19 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:android_intent_plus/android_intent.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:android_intent_plus/android_intent.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:torch_light/torch_light.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/slide_to_confirm.dart';
@@ -287,7 +287,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
   /// button: one SMS to several numbers isn't reliable on Android, since
   /// messaging apps disagree on how to separate the numbers.
   Future<void> _triggerSOS() async {
-    HapticFeedback.vibrate();
+    unawaited(HapticFeedback.vibrate());
     setState(() {
       _outcome = _SosOutcome.triggered;
     });
@@ -316,7 +316,7 @@ class _SosScreenState extends State<SosScreen> with WidgetsBindingObserver {
     if (_isBuzzerOn) {
       // Start playing the buzzer sound on a loop until toggled off.
       await player.setReleaseMode(ReleaseMode.loop);
-      player.play(AssetSource("sounds/sos.mp3"), mode: PlayerMode.mediaPlayer);
+      unawaited(player.play(AssetSource("sounds/sos.mp3"), mode: PlayerMode.mediaPlayer));
     } else {
       // Stop playing the buzzer sound
       await player.stop();

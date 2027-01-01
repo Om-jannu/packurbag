@@ -1,7 +1,7 @@
-import '../api_client.dart';
-import '../app_exception.dart';
 import '../../models/split_request.dart';
 import '../../models/traveler_message.dart';
+import '../api_client.dart';
+import '../app_exception.dart';
 
 /// Payment requests between two Packurbag users, stored on the server. The
 /// server decides who may do what; this only sends the intended fields.

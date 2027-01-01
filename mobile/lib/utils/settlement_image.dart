@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../data/split_models.dart';
-import 'share_name.dart';
 import '../models/trip.dart';
+import 'share_name.dart';
 import 'split_settlement.dart';
 
 /// A branded picture of the settle-up, drawn on the phone with `dart:ui`.

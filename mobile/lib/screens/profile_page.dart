@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../data/update_checker.dart';
@@ -73,12 +73,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
   /// Called when the user taps a permission's button.
   Future<PermissionStatus> _requestPermission(Permission permission) async {
     try {
-      // Android won't show the prompt again once it's permanently denied,
-      // so go to the app's settings page instead.
-      if (await permission.isPermanentlyDenied) {
-        await _showPermanentlyDeniedDialog(permission);
-        return await permission.status;
-      }
+      // permission_handler 13 can report `status` differently for Android's
+      // "ask every time" choice, so permanent denial is read from what
+      // request() returns. Once Android stops showing the prompt, request()
+      // returns permanentlyDenied straight away and we go to Settings.
       final status = await permission.request();
       if (status.isPermanentlyDenied) {
         await _showPermanentlyDeniedDialog(permission);
@@ -165,7 +163,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _SectionLabel('User Details'),
+                  const _SectionLabel('User Details'),
                   const SizedBox(height: 6),
                   _DetailTile(
                     icon: LucideIcons.user,
@@ -179,7 +177,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     value: user?.userEmail ?? 'Unknown',
                   ),
                   const SizedBox(height: 20),
-                  _SectionLabel('Account security'),
+                  const _SectionLabel('Account security'),
                   const SizedBox(height: 6),
                   _NavTile(
                     icon: LucideIcons.lockKeyhole,
@@ -191,7 +189,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     onTap: () => context.push('/account/recovery-codes'),
                   ),
                   const SizedBox(height: 20),
-                  _SectionLabel('Documents'),
+                  const _SectionLabel('Documents'),
                   const SizedBox(height: 6),
                   _NavTile(
                     icon: LucideIcons.archive,
@@ -199,7 +197,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     onTap: () => context.push('/account/vault-backup'),
                   ),
                   const SizedBox(height: 20),
-                  _SectionLabel('Safety'),
+                  const _SectionLabel('Safety'),
                   const SizedBox(height: 6),
                   _NavTile(
                     icon: LucideIcons.heartPulse,
@@ -227,7 +225,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     onTap: () => context.push('/safety/lost-phone'),
                   ),
                   const SizedBox(height: 20),
-                  _SectionLabel('Nearby Travelers'),
+                  const _SectionLabel('Nearby Travelers'),
                   const SizedBox(height: 6),
                   _NavTile(
                     icon: LucideIcons.handCoins,
@@ -242,7 +240,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     onTap: () => context.push('/account/blocked'),
                   ),
                   const SizedBox(height: 20),
-                  _SectionLabel('Appearance'),
+                  const _SectionLabel('Appearance'),
                   const SizedBox(height: 6),
                   Container(
                     decoration: AppTheme.flatCard(context),
@@ -262,7 +260,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _SectionLabel('Permissions'),
+                  const _SectionLabel('Permissions'),
                   const SizedBox(height: 6),
                   Column(
                     children: [
@@ -282,7 +280,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                     ],
                   ),
                   const SizedBox(height: 20),
-                  _SectionLabel('About'),
+                  const _SectionLabel('About'),
                   const SizedBox(height: 6),
                   const _UpdateCheckTile(),
                   const SizedBox(height: 28),
@@ -305,7 +303,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                       onPressed: () => context.push('/account/delete'),
                       child: Text(
                         'Delete account',
-                        style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.5))
+                        style: AppTextStyles.caption(color: AppTheme.textMuted(context))
                             .copyWith(decoration: TextDecoration.underline),
                       ),
                     ),
@@ -348,7 +346,7 @@ class _DetailTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppTheme.textMuted(context, opacity: 0.5)),
+          Icon(icon, size: 18, color: AppTheme.textMuted(context)),
           const SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,7 +452,7 @@ class _PermissionRow extends StatelessWidget {
           Row(
             children: [
               Icon(_icons[permission] ?? LucideIcons.shieldCheck,
-                  size: 18, color: AppTheme.textMuted(context, opacity: 0.5)),
+                  size: 18, color: AppTheme.textMuted(context)),
               const SizedBox(width: 10),
               Text(label, style: AppTextStyles.body(color: AppTheme.textPrimary(context))),
             ],
@@ -506,7 +504,7 @@ class _NavTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: AppTheme.textMuted(context, opacity: 0.5)),
+              Icon(icon, size: 18, color: AppTheme.textMuted(context)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

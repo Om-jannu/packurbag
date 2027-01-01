@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../data/repositories/currency_repository.dart';
-import '../utils/share_name.dart';
 import '../models/trip.dart';
 import '../providers/auth_provider.dart';
 import '../providers/repository_providers.dart';
@@ -11,6 +11,7 @@ import '../providers/split_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils/expense_story.dart';
+import '../utils/share_name.dart';
 import '../utils/split_settlement.dart';
 import '../utils/trip_recap.dart';
 import '../widgets/story_share_sheet.dart';

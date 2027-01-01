@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/screens/phrasebook_screen.dart';
 import 'package:packurbag/services/phrase_speaker.dart';
 import 'package:packurbag/theme/app_theme.dart';

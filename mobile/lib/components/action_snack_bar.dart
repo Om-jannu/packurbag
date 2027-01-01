@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How long a snackbar with an action stays up.
 const actionSnackBarDuration = Duration(seconds: 6);

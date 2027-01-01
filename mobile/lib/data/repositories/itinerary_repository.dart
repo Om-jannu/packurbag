@@ -1,6 +1,6 @@
-import '../app_exception.dart';
-import '../api_client.dart';
 import '../../utils.dart';
+import '../api_client.dart';
+import '../app_exception.dart';
 
 /// Itinerary items are nested inside a [Trip], fetched via [TripRepository].
 /// This repository only handles mutations, each followed by re-fetching the

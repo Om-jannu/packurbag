@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/data/local_vault.dart';
 import 'package:packurbag/data/repositories/expense_receipts_repository.dart';
@@ -223,7 +223,7 @@ void main() {
             id: 't1',
             title: 'Goa',
             destination: 'Goa',
-            startDate: DateTime.utc(2030, 1, 1),
+            startDate: DateTime.utc(2030),
             endDate: DateTime.utc(2030, 1, 5),
           );
       await tester.pumpWidget(
@@ -461,10 +461,9 @@ void main() {
         id: 't1',
         title: 'Goa',
         destination: 'Goa',
-        startDate: DateTime.utc(2030, 1, 1),
+        startDate: DateTime.utc(2030),
         endDate: DateTime.utc(2030, 1, 5),
         budgetAmount: 1000,
-        budgetCurrency: 'INR',
       );
       await open(tester, trip: trip, createdAmount: 850);
       await submit(tester);
@@ -477,10 +476,9 @@ void main() {
         id: 't1',
         title: 'Goa',
         destination: 'Goa',
-        startDate: DateTime.utc(2030, 1, 1),
+        startDate: DateTime.utc(2030),
         endDate: DateTime.utc(2030, 1, 5),
         budgetAmount: 1000,
-        budgetCurrency: 'INR',
       );
       await open(tester, trip: trip, createdAmount: 100);
       await submit(tester);

@@ -6,8 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/ai_chat_storage.dart';
 import '../data/token_storage.dart';
 import '../models/user.dart';
-import 'account_providers.dart';
 import '../services/trip_widget_service.dart';
+import 'account_providers.dart';
 import 'budget_alert_provider.dart';
 import 'repository_providers.dart';
 

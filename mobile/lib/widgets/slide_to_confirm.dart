@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A pill-shaped "slide to confirm" control. Drag the knob to the end to fire
 /// [onConfirm]; releasing early snaps it back.

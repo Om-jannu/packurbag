@@ -15,7 +15,7 @@ Trip trip(List<ItineraryItem> items) => Trip(
       id: 't1',
       title: 'Goa Escape',
       destination: 'Goa',
-      startDate: DateTime.utc(2026, 12, 1),
+      startDate: DateTime.utc(2026, 12),
       endDate: DateTime.utc(2026, 12, 5),
       itinerary: items,
     );
@@ -38,7 +38,7 @@ void main() {
 
     test('a single day is smaller than the whole trip', () async {
       final whole = await buildItineraryPdf(trip(items));
-      final one = await buildItineraryPdf(trip(items), day: DateTime.utc(2026, 12, 1));
+      final one = await buildItineraryPdf(trip(items), day: DateTime.utc(2026, 12));
       expect(latin1.decode(one.sublist(0, 5)), '%PDF-');
       expect(one.length, lessThan(whole.length));
     });
@@ -70,7 +70,7 @@ void main() {
   group('itineraryPdfText', () {
     test('covers the trip header and the chosen items only', () {
       final t = trip([item('a', 'Beach', 1, location: 'Baga'), item('b', 'Fort', 2)]);
-      final text = itineraryPdfText(t, day: DateTime.utc(2026, 12, 1));
+      final text = itineraryPdfText(t, day: DateTime.utc(2026, 12));
       expect(text, contains('Goa Escape'));
       expect(text, contains('Beach'));
       expect(text, contains('Baga'));

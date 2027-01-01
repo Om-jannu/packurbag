@@ -30,7 +30,7 @@ String _percentText(double v) {
 SplitInputCheck checkPercents(Map<String, double> percents) {
   final sum = _sum(percents.values);
   final left = 100 - sum;
-  if (left.abs() <= _percentTolerance) return SplitInputCheck(left: 0);
+  if (left.abs() <= _percentTolerance) return const SplitInputCheck(left: 0);
   return SplitInputCheck(
     left: left,
     error:
@@ -45,7 +45,7 @@ SplitInputCheck _checkTotal(
 ) {
   final sum = _sum(amounts.values);
   final left = total - sum;
-  if (left.abs() <= _amountTolerance) return SplitInputCheck(left: 0);
+  if (left.abs() <= _amountTolerance) return const SplitInputCheck(left: 0);
   final detail = left > 0
       ? '${_two(left)} left to assign'
       : '${_two(-left)} too much';

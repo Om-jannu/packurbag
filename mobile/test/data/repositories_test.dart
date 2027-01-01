@@ -33,7 +33,7 @@ void main() {
 
   FakeRequest last() => adapter.requests.last;
 
-  final start = DateTime.utc(2026, 3, 1);
+  final start = DateTime.utc(2026, 3);
   final end = DateTime.utc(2026, 3, 5);
 
   group('TripRepository', () {
@@ -607,7 +607,7 @@ void main() {
     });
     test('sumIn leaves out currencies without a rate', () {
       final expenses = [
-        Expense(id: 'e1', title: 'Hotel', amount: 100, currency: 'INR', date: start),
+        Expense(id: 'e1', title: 'Hotel', amount: 100, date: start),
         Expense(id: 'e2', title: 'Taxi', amount: 2, currency: 'USD', date: start),
         Expense(id: 'e3', title: 'Snacks', amount: 5, currency: 'XYZ', date: start),
       ];

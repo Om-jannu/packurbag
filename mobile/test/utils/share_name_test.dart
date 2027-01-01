@@ -3,14 +3,14 @@ import 'package:packurbag/data/split_models.dart';
 import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/models/user.dart';
 import 'package:packurbag/utils/share_name.dart';
-import 'package:packurbag/utils/split_share.dart';
 import 'package:packurbag/utils/split_settlement.dart';
+import 'package:packurbag/utils/split_share.dart';
 
 final _trip = Trip(
   id: 't',
   title: 'Goa',
   destination: 'Goa',
-  startDate: DateTime.utc(2030, 1, 1),
+  startDate: DateTime.utc(2030),
   endDate: DateTime.utc(2030, 1, 5),
 );
 

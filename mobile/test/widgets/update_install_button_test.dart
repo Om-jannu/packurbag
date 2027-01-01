@@ -3,9 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/apk_updater.dart';
 import 'package:packurbag/data/update_checker.dart';
 import 'package:packurbag/providers/update_providers.dart';
@@ -19,6 +19,7 @@ class _Platform implements ApkInstallerPlatform {
   bool allowed = true;
   PlatformCheck verifyResult = const PlatformCheck(ok: true, code: 'ok');
   int settingsOpened = 0;
+  // ignore: close_sinks, test fake lives for the whole test
   final status = StreamController<InstallStatus>.broadcast();
   InstallStatus? last;
   int lastQueries = 0;

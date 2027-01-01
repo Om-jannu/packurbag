@@ -223,7 +223,7 @@ authRoutes.post("/reset-password", async (c) => {
     const user = await User.findOneAndUpdate(
       { _id: account._id, recoveryCodeHashes: codeHash },
       { $pull: { recoveryCodeHashes: codeHash } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!user) return rejected();
 

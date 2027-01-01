@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/entry_checklist.dart';
 import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/models/user.dart';
 import 'package:packurbag/providers/auth_provider.dart';
 import 'package:packurbag/screens/entry_checklist_screen.dart';
 import 'package:packurbag/theme/app_theme.dart';
+
 import '../helpers/fake_api.dart';
 
 class _FakeAuth extends AuthNotifier {
@@ -19,7 +20,7 @@ void main() {
     id: 't1',
     title: 'Japan',
     destination: 'Tokyo',
-    startDate: DateTime.utc(2026, 3, 1),
+    startDate: DateTime.utc(2026, 3),
     endDate: DateTime.utc(2026, 3, 9),
   );
 

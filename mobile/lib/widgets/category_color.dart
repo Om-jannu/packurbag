@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Parses the app's stored category-color hex strings (e.g. `FF5733`, no
 /// leading `#`). Consolidates the `_parseColor` helper that used to be

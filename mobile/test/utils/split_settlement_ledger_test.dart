@@ -19,9 +19,8 @@ Trip _trip(List<Expense> expenses) => Trip(
       id: 't',
       title: 'T',
       destination: 'D',
-      startDate: DateTime.utc(2030, 1, 1),
+      startDate: DateTime.utc(2030),
       endDate: DateTime.utc(2030, 1, 5),
-      budgetCurrency: 'INR',
       expenses: expenses,
     );
 
@@ -97,7 +96,7 @@ void main() {
     final s = computeSettlement(
       trip: _trip([_e('e1', 90)]),
       split: _base(settlements: [
-        _paid('you', 'a', 100, id: 'old', date: DateTime(2030, 1, 1)),
+        _paid('you', 'a', 100, id: 'old', date: DateTime(2030)),
         _paid('r', 'a', 100, id: 'new', date: DateTime(2030, 1, 4)),
         _paid('r', 'a', 100, id: 'sameDayLater', date: DateTime(2030, 1, 4)),
       ]),
@@ -108,9 +107,9 @@ void main() {
 
   test('two payers with a remainder cent never lose or create a cent', () {
     // 100.01 paid 50/50 by You and Asha, shared by three.
-    final split = TripSplit(
-      people: const [SplitPerson.you, _asha, _ravi],
-      splits: const {
+    const split = TripSplit(
+      people: [SplitPerson.you, _asha, _ravi],
+      splits: {
         'e1': ExpenseSplit(
           expenseId: 'e1',
           paidById: 'you',
@@ -138,9 +137,9 @@ void main() {
   });
 
   test('owedShare adds up to totalSplit', () {
-    final split = TripSplit(
-      people: const [SplitPerson.you, _asha, _ravi],
-      splits: const {
+    const split = TripSplit(
+      people: [SplitPerson.you, _asha, _ravi],
+      splits: {
         'e1': ExpenseSplit(expenseId: 'e1', paidById: 'a', shares: {'you': 2, 'a': 1, 'r': 1}),
         'e2': ExpenseSplit(expenseId: 'e2', paidById: 'you', shares: {'you': 1, 'r': 1}),
       },

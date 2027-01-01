@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'nearby_traveler.dart';
@@ -9,6 +9,7 @@ part of 'nearby_traveler.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $NearbyTravelerCopyWith<NearbyTraveler> get copyWith => _$NearbyTravelerCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NearbyTraveler&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.username, username) || other.username == username)&&(identical(other.distanceKm, distanceKm) || other.distanceKm == distanceKm));
+  final _this = this as NearbyTraveler;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NearbyTraveler&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.distanceKm, _this.distanceKm) || other.distanceKm == _this.distanceKm));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,userId,username,distanceKm);
+int get hashCode {
+  final _this = this as NearbyTraveler;
+  return Object.hash(runtimeType,_this.userId,_this.username,_this.distanceKm);
+}
 
 @override
 String toString() {
-  return 'NearbyTraveler(userId: $userId, username: $username, distanceKm: $distanceKm)';
+  final _this = this as NearbyTraveler;
+  return 'NearbyTraveler(userId: ${_this.userId}, username: ${_this.username}, distanceKm: ${_this.distanceKm})';
 }
 
 
@@ -66,7 +72,7 @@ class _$NearbyTravelerCopyWithImpl<$Res>
 /// Create a copy of NearbyTraveler
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? userId = null,Object? username = null,Object? distanceKm = null,}) {
-  return _then(_self.copyWith(
+  return _then(NearbyTraveler(
 userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
 as String,username: null == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
 as String,distanceKm: null == distanceKm ? _self.distanceKm : distanceKm // ignore: cast_nullable_to_non_nullable
@@ -231,16 +237,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _NearbyTraveler&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.username, username) || other.username == username)&&(identical(other.distanceKm, distanceKm) || other.distanceKm == distanceKm));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NearbyTraveler&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.username, username) || other.username == username)&&(identical(other.distanceKm, distanceKm) || other.distanceKm == distanceKm));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,userId,username,distanceKm);
+int get hashCode {
+    return Object.hash(runtimeType,userId,username,distanceKm);
+}
 
 @override
 String toString() {
-  return 'NearbyTraveler(userId: $userId, username: $username, distanceKm: $distanceKm)';
+    return 'NearbyTraveler(userId: $userId, username: $username, distanceKm: $distanceKm)';
 }
 
 

@@ -1,6 +1,6 @@
-import '../app_exception.dart';
-import '../api_client.dart';
 import '../../models/nearby_traveler.dart';
+import '../api_client.dart';
+import '../app_exception.dart';
 
 class DiscoveryRepository {
   DiscoveryRepository(this._client);

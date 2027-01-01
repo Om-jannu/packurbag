@@ -1,10 +1,10 @@
 import 'package:intl/intl.dart';
 
 import '../data/split_models.dart';
-import 'share_name.dart';
 import '../models/expense.dart';
 import '../models/trip.dart';
 import 'csv_encoder.dart';
+import 'share_name.dart';
 import 'split_settlement.dart';
 
 /// The rows of the two CSV files of a trip's expense export. Each list starts

@@ -24,8 +24,8 @@ export default function Hero() {
           </h1>
           <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-mist">
             Free, with no ads. Passport, visa and ticket details are encrypted on
-            the device and never uploaded. Itineraries, packing lists and
-            budgets stay viewable offline.
+            the device and never uploaded. Trips stay viewable offline, and you
+            can split trip costs with friends without setting anything up first.
           </p>
           <div className="mt-9 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
             <a

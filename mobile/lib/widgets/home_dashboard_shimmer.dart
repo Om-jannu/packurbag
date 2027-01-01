@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'loading_shimmer_card.dart';
 
@@ -12,13 +12,13 @@ class HomeDashboardShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(16),
-      children: [
-        const LoadingShimmerCard(height: 110),
-        const SizedBox(height: 12),
-        const LoadingShimmerCard(height: 64),
-        const SizedBox(height: 16),
+      children: const [
+        LoadingShimmerCard(height: 110),
+        SizedBox(height: 12),
+        LoadingShimmerCard(height: 64),
+        SizedBox(height: 16),
         Row(
-          children: const [
+          children: [
             Expanded(child: LoadingShimmerCard(height: 84)),
             SizedBox(width: 12),
             Expanded(child: LoadingShimmerCard(height: 84)),
@@ -26,8 +26,8 @@ class HomeDashboardShimmer extends StatelessWidget {
             Expanded(child: LoadingShimmerCard(height: 84)),
           ],
         ),
-        const SizedBox(height: 16),
-        const LoadingShimmerCard(height: 340, borderRadius: 24),
+        SizedBox(height: 16),
+        LoadingShimmerCard(height: 340, borderRadius: 24),
       ],
     );
   }

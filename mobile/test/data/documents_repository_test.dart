@@ -317,7 +317,7 @@ void main() {
         expiryDate: DateTime.utc(2030, 3, 12),
         reminderLeadDays: 30,
       );
-      expect(doc.expiryNeedsAttention(DateTime.utc(2029, 12, 1)), isFalse);
+      expect(doc.expiryNeedsAttention(DateTime.utc(2029, 12)), isFalse);
       expect(doc.expiryNeedsAttention(DateTime.utc(2030, 2, 20)), isTrue);
       expect(doc.expiryNeedsAttention(DateTime.utc(2030, 3, 13)), isTrue);
       final noReminder = TravelDocument(
@@ -326,7 +326,7 @@ void main() {
         title: 'Visa',
         expiryDate: DateTime.utc(2030, 3, 12),
       );
-      expect(noReminder.expiryNeedsAttention(DateTime.utc(2030, 3, 1)), isFalse);
+      expect(noReminder.expiryNeedsAttention(DateTime.utc(2030, 3)), isFalse);
       expect(noReminder.expiryNeedsAttention(DateTime.utc(2030, 3, 13)), isTrue);
     });
   });
@@ -372,7 +372,7 @@ void main() {
       expect(result.imported, 1);
       final doc = (await repo.fetchAllDocuments(userId: userId)).single;
       expect(doc.id, 'b1');
-      expect(doc.expiryDate, DateTime.utc(2030, 5, 1));
+      expect(doc.expiryDate, DateTime.utc(2030, 5));
       expect(doc.reminderLeadDays, 14);
       expect(doc.imagePaths.single, endsWith('p.jpg.enc'));
       expect(File(doc.imagePaths.single).readAsBytesSync(), isNot([9, 8]));

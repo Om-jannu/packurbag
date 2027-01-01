@@ -13,7 +13,7 @@ function H2({ children }: { children: React.ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <LegalLayout title="Privacy Policy" updated="December 2026">
+    <LegalLayout title="Privacy Policy" updated="January 2027">
       <section>
         <p>
           Packurbag (&ldquo;we&rdquo;, &ldquo;our&rdquo;, &ldquo;the app&rdquo;) is a trip-planning
@@ -38,6 +38,12 @@ export default function PrivacyPage() {
           data with advertisers.
         </p>
         <p className="mt-2">
+          This data, and the rest of your account data, is stored in a hosted database (MongoDB
+          Atlas). The app does not encrypt it separately. Only your travel documents, your
+          emergency card and your lost-phone card are encrypted by the app on your phone, and
+          they are never uploaded.
+        </p>
+        <p className="mt-2">
           The app also keeps a copy of your trips stored on your phone, in the app&apos;s private
           storage and separately for each account, so you can view them without a connection.
           This copy is excluded from Android&apos;s cloud backup and phone-to-phone transfer.
@@ -60,6 +66,13 @@ export default function PrivacyPage() {
           Only travelers who have opted in can be sent a new message. Messages you send to
           other travelers are stored on our servers to show your conversation history.
           Messages are deleted automatically one year after they&apos;re sent.
+        </p>
+        <p className="mt-2">
+          Chat messages are not end-to-end encrypted. They travel over HTTPS and are stored on
+          our servers, and the person who runs Packurbag can technically read them. If you report
+          a traveler, a person reads the last 20 messages between you, as described below. Split
+          requests and itineraries you send in a chat are messages too. Please don&apos;t use
+          chat for anything very private.
         </p>
         <p className="mt-2">
           You can block a traveler from the chat screen. They can&apos;t message you any more,

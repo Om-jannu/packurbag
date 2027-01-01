@@ -11,7 +11,7 @@ void main() {
     id: 't1',
     title: 'Goa',
     destination: 'Goa',
-    startDate: DateTime.utc(2025, 1, 1),
+    startDate: DateTime.utc(2025),
     endDate: DateTime.utc(2025, 1, 5),
     itinerary: [
       ItineraryItem(id: 'i1', text: 'Beach', date: day),

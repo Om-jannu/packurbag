@@ -11,9 +11,8 @@ final _trip = Trip(
   id: 't1',
   title: 'Goa',
   destination: 'Goa',
-  startDate: DateTime.utc(2030, 1, 1),
+  startDate: DateTime.utc(2030),
   endDate: DateTime.utc(2030, 1, 5),
-  budgetCurrency: 'INR',
 );
 
 SplitSummary _summary({List<Settlement> settlements = const []}) => SplitSummary(

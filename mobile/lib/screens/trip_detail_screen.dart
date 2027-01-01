@@ -1,9 +1,10 @@
+import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/app_exception.dart';
@@ -27,21 +28,21 @@ import '../theme/app_theme.dart';
 import '../utils.dart';
 import '../utils/expense_export.dart';
 import '../utils/maps_link.dart';
-import '../widgets/category_color.dart';
 import '../widgets/attachment_kind.dart';
+import '../widgets/attachment_thumbnail.dart';
+import '../widgets/category_color.dart';
 import '../widgets/document_form_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/expense_form_sheet.dart';
-import '../widgets/trips_freshness_chip.dart';
 import '../widgets/itinerary_item_form_sheet.dart';
 import '../widgets/list_row_shimmer.dart';
-import '../widgets/attachment_thumbnail.dart';
 import '../widgets/packing_item_form_sheet.dart';
 import '../widgets/packing_suggestions_card.dart';
 import '../widgets/photo_viewer_page.dart';
 import '../widgets/priority_badge.dart';
 import '../widgets/share_itinerary_sheet.dart';
 import '../widgets/trip_form_sheet.dart';
+import '../widgets/trips_freshness_chip.dart';
 
 class TripDetailScreen extends ConsumerStatefulWidget {
   const TripDetailScreen({super.key, required this.trip});
@@ -434,7 +435,7 @@ class _ItineraryTab extends ConsumerWidget {
                 DateFormat('EEEE, d MMMM').format(DateTime.parse(dateKey)),
                 style: AppTextStyles.label(
                   weight: FontWeight.w700,
-                  color: AppTheme.textMuted(context, opacity: 0.5),
+                  color: AppTheme.textMuted(context),
                 ),
               ),
             ),
@@ -449,7 +450,6 @@ class _ItineraryTab extends ConsumerWidget {
                 leading: _DotToggle(
                   value: item.completed,
                   color: color,
-                  shape: BoxShape.circle,
                   onChanged: (value) =>
                       _toggleCompleted(context, ref, item, value),
                 ),
@@ -563,7 +563,7 @@ class _PackingTabState extends ConsumerState<_PackingTab> {
           .addItems(userId: widget.userId, tripId: widget.trip.id, items: newItems);
       if (!mounted) return;
       // The add returns no items, so fetch them in the background.
-      ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true);
+      unawaited(ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true));
     } on AppException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -622,7 +622,7 @@ class _PackingTabState extends ConsumerState<_PackingTab> {
                 'Quick-apply a template',
                 style: AppTextStyles.label(
                   weight: FontWeight.w700,
-                  color: AppTheme.textMuted(context, opacity: 0.5),
+                  color: AppTheme.textMuted(context),
                 ),
               ),
               const SizedBox(height: 8),
@@ -634,7 +634,6 @@ class _PackingTabState extends ConsumerState<_PackingTab> {
                   return ActionChip(
                     label: Text(name),
                     labelStyle: AppTextStyles.label(
-                      weight: FontWeight.w600,
                       color: AppTheme.textPrimary(context),
                     ),
                     backgroundColor: AppTheme.surfaceInput(context),
@@ -661,7 +660,7 @@ class _PackingTabState extends ConsumerState<_PackingTab> {
                 Text(
                   '$packedCount of ${trip.packingItems.length} packed',
                   style: AppTextStyles.caption(
-                    color: AppTheme.textMuted(context, opacity: 0.5),
+                    color: AppTheme.textMuted(context),
                   ),
                 ),
               ],
@@ -792,7 +791,7 @@ class _BudgetTab extends ConsumerWidget {
                 'Spent so far',
                 style: AppTextStyles.label(
                   weight: FontWeight.w700,
-                  color: AppTheme.textMuted(context, opacity: 0.5),
+                  color: AppTheme.textMuted(context),
                 ),
               ),
               const SizedBox(height: 4),
@@ -807,7 +806,7 @@ class _BudgetTab extends ConsumerWidget {
                 Text(
                   ratesLoading ? 'Converting expenses in $unconverted…' : notIncludedNote,
                   style: AppTextStyles.caption(
-                    color: AppTheme.textMuted(context, opacity: 0.5),
+                    color: AppTheme.textMuted(context),
                   ),
                 ),
               ],
@@ -830,7 +829,7 @@ class _BudgetTab extends ConsumerWidget {
                       ? '${(-remaining).toStringAsFixed(2)} ${trip.budgetCurrency} over budget'
                       : '${remaining?.toStringAsFixed(2)} ${trip.budgetCurrency} remaining of ${budget.toStringAsFixed(0)}',
                   style: AppTextStyles.caption(
-                    color: AppTheme.textMuted(context, opacity: 0.5),
+                    color: AppTheme.textMuted(context),
                   ),
                 ),
               ],

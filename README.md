@@ -1,6 +1,6 @@
 # Packurbag
 
-Packurbag is your travel companion — plan trips with itineraries, packing lists, and budgets, get destination weather, translate on the go, connect with nearby travelers, and reach help fast with emergency SOS.
+Packurbag is a free, ad-free Android travel companion (no iOS version yet) — plan trips with itineraries, packing lists, and budgets, split trip costs with friends, get destination weather, translate on the go, connect with nearby travelers, and reach help fast with emergency SOS. Travel documents are encrypted on the phone and never uploaded. It is distributed on GitHub Releases, not the Play Store; the 1.7.0 download for most phones (64-bit ARM) is about 19 MB.
 
 ## Screenshots
 <p>
@@ -40,6 +40,7 @@ web/      Next.js marketing site
 - **Expense splitting**: you are always in the group as "You". Add people right in the expense form ("Split with": Everyone by default, a search sheet to choose people, "everyone except" for big groups, several names at once with commas, up to 50 people), new expenses are paid by You and split equally by default (or custom shares, edited in a sheet for more than 6 people), and a settle-up list in the budget currency reads from your side. Share the summary as text, with optional UPI request links if you save your own UPI ID. Removing a person keeps past expenses as they are (they show as removed in settle-up while they owe or are owed). Stored on the phone; expenses without an exchange rate are named, never guessed
 - **Settling up and exports** (1.6.0): record payments against the settle-up list ("Mark as paid", partial payments allowed, undo and delete), so balances shrink as people pay; these records are your own note and Packurbag never checks them. Split an expense equally, by shares, by percent or by exact amounts, and record several people paying one expense. **Pay with UPI** (INR only, for a friend whose UPI ID you saved) opens your own UPI app with payee, amount and note filled in; you enter your own PIN there and then tell Packurbag whether you paid. Friends' UPI IDs stay on the phone. Share who owes whom as an image, export expenses as CSV or PDF, and share a spending story as text or PDF.
 - **Payment requests** (1.6.0): from the split screen, *Send request* asks a nearby traveler you can chat with for money (the requester's UPI ID is included only if they switch it on, and the Pay button is INR only). The request shows up as a card in the chat, and older apps see it as plain text. The payer can pay in their own UPI app (Packurbag only opens the app with a `upi://pay` link, it never sends a UPI collect request and never learns whether a payment happened), say "I paid", or decline. Only the person who asked can confirm that the money arrived, or cancel; a screenshot or "I paid" is never proof. Open requests expire after 90 days and settled ones are deleted 90 days after they settle. **Alerts only appear while the app is open**: there is no background service, Firebase or push, so a closed app shows nothing until it is opened (a light refresh runs on start and resume, at most every 10 minutes). The Requests screen is in Profile and on the split screen
+- **1.7.0 build notes**: the app no longer asks Android for photo, video, audio or file read permissions (documents stay in the app's own encrypted storage); the AI chat keeps the last 100 messages per conversation on the phone; the smaller download (about 19 MB instead of 40 MB for most phones) comes from compressed app files, so the installed app takes more room than the download
 - **Forced update**: the app asks `GET /app-config` for the minimum supported version and shows an update-required screen below it. SOS, the emergency card, emergency numbers and the lost-phone card stay reachable, and an unreachable server never blocks the app
 - **Offline phrasebook** (Translate tab, book icon): bundled travel phrases in French, Spanish, German, Italian, Portuguese, Turkish, Hindi and Japanese (greetings, getting around, food and drink, emergencies, health), shown with no connection and spoken with the phone's text-to-speech voice (needs that language's voice installed). Hindi and Japanese show a Latin-letter reading. The phrases are standard phrasebook wording written by an AI model and have not been checked by native speakers
 - **Before you leave** checklist and **Time zone and jet lag** helper (trip menu): a per-trip tick-off list from a General, International or Domestic template, and home against destination time, with a built-in map of common destinations, a manual picker, and general (non-medical) jet-lag tips. Both stay on the phone and need no network
@@ -103,7 +104,7 @@ Production runs on a free Render web service at `https://packurbag-server.onrend
 | Build command | `npm ci --include=dev && npm run build` |
 | Start command | `npm start` |
 | Health check path | `/health` |
-| Node version | 22, read from `server/.node-version` |
+| Node version | 26, read from `server/.node-version` |
 | Environment | `NODE_ENV=production` plus everything from the table above, set in the Render dashboard (never committed) |
 
 With `NODE_ENV=production`, a plain `npm install` or `npm ci` skips devDependencies, including TypeScript, so the build would fail; `--include=dev` keeps them. Change these in the Render dashboard; this file can't change them.
@@ -138,7 +139,7 @@ Both use `MONGO_URL`, like the migrations. You can also browse the `reports` col
 
 ### Mobile app (`mobile/`)
 
-Use Flutter 3.44.8 (the version CI and release builds use).
+Use Flutter 3.50.4 (the version CI and release builds use). Server and web need Node 26 (`server/.node-version`; CI uses Node 26 too).
 
 ```bash
 cd mobile
@@ -203,6 +204,7 @@ The site is deployed on Vercel's free plan at [packurbag.vercel.app](https://pac
 
 - **`.github/workflows/ci.yml`** runs on every push, pull request and version tag: server type check and tests, web lint and build, and `flutter analyze` plus `flutter test`.
 - **`.github/workflows/release.yml`** runs when you push a tag like `v1.2.0`. The tag must equal the `version:` in `mobile/pubspec.yaml` without the build number (for example `v1.2.0` for `1.2.0+3`); otherwise the build stops with an error before anything is built. It runs `flutter analyze` and `flutter test`, then builds signed per-CPU APKs and an AAB and attaches them to a GitHub Release: `packurbag.apk` is the 64-bit ARM build the website's download button links to, next to `packurbag-armeabi-v7a.apk` (older 32-bit phones), `packurbag-x86_64.apk` and `packurbag.aab`. Flutter gives the split APKs versionCode 1000+N, 2000+N and 4000+N (N is the `+build` number), so never publish a universal APK again: its lower versionCode can't install over them, and uninstalling first deletes the documents saved on the phone. It needs these repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`. If any are missing, the build stops rather than producing an APK signed with the wrong key.
+- Both workflows pin Flutter 3.50.4 and Node 26. `release.yml` caches the Flutter SDK, pub packages and Gradle, builds with `--obfuscate --split-debug-info` (the symbol files are uploaded as the `android-debug-symbols` workflow artifact, not as release assets; keep them to read crash traces), and runs one release per ref at a time.
 - Run release.yml once from the Actions tab (Run workflow) before pushing a new tag, to check the signed split-APK build without publishing.
 - Releases are Android only. iOS would need a paid Apple Developer account to distribute.
 

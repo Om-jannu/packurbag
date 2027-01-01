@@ -20,7 +20,7 @@ Trip _trip(List<Expense> expenses, {String currency = 'INR'}) => Trip(
       id: 't',
       title: 'T',
       destination: 'D',
-      startDate: DateTime.utc(2030, 1, 1),
+      startDate: DateTime.utc(2030),
       endDate: DateTime.utc(2030, 1, 5),
       budgetCurrency: currency,
       expenses: expenses,
@@ -327,7 +327,7 @@ void main() {
 
     test('amounts are in the trip currency', () {
       final summary = computeSettlement(
-        trip: _trip([_e('e1', 10, currency: 'USD')], currency: 'INR'),
+        trip: _trip([_e('e1', 10, currency: 'USD')]),
         split: TripSplit(
           people: const [you, _asha],
           splits: {'e1': _s('e1', youPersonId, {youPersonId: 1, 'a': 1})},

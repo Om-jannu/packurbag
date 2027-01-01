@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../data/repositories/weather_repository.dart';
@@ -677,7 +677,7 @@ class _RecentPhotosStrip extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     'Start a photo journal from a trip\'s Documents tab.',
-                    style: AppTextStyles.label(color: AppTheme.textMuted(context, opacity: 0.5)),
+                    style: AppTextStyles.label(color: AppTheme.textMuted(context)),
                   ),
                 ),
               ],

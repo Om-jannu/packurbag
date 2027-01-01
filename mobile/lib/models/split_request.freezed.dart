@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'split_request.dart';
@@ -9,14 +9,14 @@ part of 'split_request.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
 /// @nodoc
 mixin _$SplitRequestEvent {
 
-@JsonKey(unknownEnumValue: SplitRequestStatus.unknown) SplitRequestStatus get status;// 'requester', 'payer' or 'system'.
- String get by; DateTime get at;
+@JsonKey(unknownEnumValue: SplitRequestStatus.unknown) SplitRequestStatus get status; String get by; DateTime get at;
 /// Create a copy of SplitRequestEvent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,21 @@ $SplitRequestEventCopyWith<SplitRequestEvent> get copyWith => _$SplitRequestEven
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SplitRequestEvent&&(identical(other.status, status) || other.status == status)&&(identical(other.by, by) || other.by == by)&&(identical(other.at, at) || other.at == at));
+  final _this = this as SplitRequestEvent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SplitRequestEvent&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.by, _this.by) || other.by == _this.by)&&(identical(other.at, _this.at) || other.at == _this.at));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,status,by,at);
+int get hashCode {
+  final _this = this as SplitRequestEvent;
+  return Object.hash(runtimeType,_this.status,_this.by,_this.at);
+}
 
 @override
 String toString() {
-  return 'SplitRequestEvent(status: $status, by: $by, at: $at)';
+  final _this = this as SplitRequestEvent;
+  return 'SplitRequestEvent(status: ${_this.status}, by: ${_this.by}, at: ${_this.at})';
 }
 
 
@@ -67,7 +72,7 @@ class _$SplitRequestEventCopyWithImpl<$Res>
 /// Create a copy of SplitRequestEvent
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? by = null,Object? at = null,}) {
-  return _then(_self.copyWith(
+  return _then(SplitRequestEvent(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as SplitRequestStatus,by: null == by ? _self.by : by // ignore: cast_nullable_to_non_nullable
 as String,at: null == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
@@ -216,7 +221,6 @@ class _SplitRequestEvent implements SplitRequestEvent {
   factory _SplitRequestEvent.fromJson(Map<String, dynamic> json) => _$SplitRequestEventFromJson(json);
 
 @override@JsonKey(unknownEnumValue: SplitRequestStatus.unknown) final  SplitRequestStatus status;
-// 'requester', 'payer' or 'system'.
 @override@JsonKey() final  String by;
 @override final  DateTime at;
 
@@ -233,16 +237,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SplitRequestEvent&&(identical(other.status, status) || other.status == status)&&(identical(other.by, by) || other.by == by)&&(identical(other.at, at) || other.at == at));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SplitRequestEvent&&(identical(other.status, status) || other.status == status)&&(identical(other.by, by) || other.by == by)&&(identical(other.at, at) || other.at == at));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,status,by,at);
+int get hashCode {
+    return Object.hash(runtimeType,status,by,at);
+}
 
 @override
 String toString() {
-  return 'SplitRequestEvent(status: $status, by: $by, at: $at)';
+    return 'SplitRequestEvent(status: $status, by: $by, at: $at)';
 }
 
 
@@ -299,16 +305,21 @@ $SplitRequestCopyWith<SplitRequest> get copyWith => _$SplitRequestCopyWithImpl<S
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SplitRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.requesterId, requesterId) || other.requesterId == requesterId)&&(identical(other.payerId, payerId) || other.payerId == payerId)&&(identical(other.requesterName, requesterName) || other.requesterName == requesterName)&&(identical(other.payerName, payerName) || other.payerName == payerName)&&(identical(other.amountMinor, amountMinor) || other.amountMinor == amountMinor)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.note, note) || other.note == note)&&(identical(other.tripTitle, tripTitle) || other.tripTitle == tripTitle)&&(identical(other.requesterUpiId, requesterUpiId) || other.requesterUpiId == requesterUpiId)&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.events, events)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt));
+  final _this = this as SplitRequest;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SplitRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.requesterId, _this.requesterId) || other.requesterId == _this.requesterId)&&(identical(other.payerId, _this.payerId) || other.payerId == _this.payerId)&&(identical(other.requesterName, _this.requesterName) || other.requesterName == _this.requesterName)&&(identical(other.payerName, _this.payerName) || other.payerName == _this.payerName)&&(identical(other.amountMinor, _this.amountMinor) || other.amountMinor == _this.amountMinor)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.tripTitle, _this.tripTitle) || other.tripTitle == _this.tripTitle)&&(identical(other.requesterUpiId, _this.requesterUpiId) || other.requesterUpiId == _this.requesterUpiId)&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.events, _this.events)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,requesterId,payerId,requesterName,payerName,amountMinor,currency,note,tripTitle,requesterUpiId,status,const DeepCollectionEquality().hash(events),createdAt,updatedAt,expiresAt);
+int get hashCode {
+  final _this = this as SplitRequest;
+  return Object.hash(runtimeType,_this.id,_this.requesterId,_this.payerId,_this.requesterName,_this.payerName,_this.amountMinor,_this.currency,_this.note,_this.tripTitle,_this.requesterUpiId,_this.status,const DeepCollectionEquality().hash(_this.events),_this.createdAt,_this.updatedAt,_this.expiresAt);
+}
 
 @override
 String toString() {
-  return 'SplitRequest(id: $id, requesterId: $requesterId, payerId: $payerId, requesterName: $requesterName, payerName: $payerName, amountMinor: $amountMinor, currency: $currency, note: $note, tripTitle: $tripTitle, requesterUpiId: $requesterUpiId, status: $status, events: $events, createdAt: $createdAt, updatedAt: $updatedAt, expiresAt: $expiresAt)';
+  final _this = this as SplitRequest;
+  return 'SplitRequest(id: ${_this.id}, requesterId: ${_this.requesterId}, payerId: ${_this.payerId}, requesterName: ${_this.requesterName}, payerName: ${_this.payerName}, amountMinor: ${_this.amountMinor}, currency: ${_this.currency}, note: ${_this.note}, tripTitle: ${_this.tripTitle}, requesterUpiId: ${_this.requesterUpiId}, status: ${_this.status}, events: ${_this.events}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, expiresAt: ${_this.expiresAt})';
 }
 
 
@@ -337,7 +348,7 @@ class _$SplitRequestCopyWithImpl<$Res>
 /// Create a copy of SplitRequest
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? requesterId = null,Object? payerId = null,Object? requesterName = null,Object? payerName = null,Object? amountMinor = null,Object? currency = null,Object? note = null,Object? tripTitle = null,Object? requesterUpiId = freezed,Object? status = null,Object? events = null,Object? createdAt = null,Object? updatedAt = null,Object? expiresAt = null,}) {
-  return _then(_self.copyWith(
+  return _then(SplitRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,requesterId: null == requesterId ? _self.requesterId : requesterId // ignore: cast_nullable_to_non_nullable
 as String,payerId: null == payerId ? _self.payerId : payerId // ignore: cast_nullable_to_non_nullable
@@ -494,7 +505,7 @@ return $default(_that.id,_that.requesterId,_that.payerId,_that.requesterName,_th
 @JsonSerializable()
 
 class _SplitRequest extends SplitRequest {
-  const _SplitRequest({required this.id, required this.requesterId, required this.payerId, this.requesterName = 'Traveler', this.payerName = 'Traveler', required this.amountMinor, required this.currency, this.note = '', this.tripTitle = '', this.requesterUpiId, @JsonKey(unknownEnumValue: SplitRequestStatus.unknown) required this.status, final  List<SplitRequestEvent> events = const <SplitRequestEvent>[], required this.createdAt, required this.updatedAt, required this.expiresAt}): _events = events,super._();
+  const _SplitRequest({required this.id, required this.requesterId, required this.payerId, this.requesterName = 'Traveler', this.payerName = 'Traveler', required this.amountMinor, required this.currency, this.note = '', this.tripTitle = '', this.requesterUpiId, @JsonKey(unknownEnumValue: SplitRequestStatus.unknown) required this.status,  List<SplitRequestEvent> events = const <SplitRequestEvent>[], required this.createdAt, required this.updatedAt, required this.expiresAt}): _events = events,super._();
   factory _SplitRequest.fromJson(Map<String, dynamic> json) => _$SplitRequestFromJson(json);
 
 @override final  String id;
@@ -532,16 +543,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SplitRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.requesterId, requesterId) || other.requesterId == requesterId)&&(identical(other.payerId, payerId) || other.payerId == payerId)&&(identical(other.requesterName, requesterName) || other.requesterName == requesterName)&&(identical(other.payerName, payerName) || other.payerName == payerName)&&(identical(other.amountMinor, amountMinor) || other.amountMinor == amountMinor)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.note, note) || other.note == note)&&(identical(other.tripTitle, tripTitle) || other.tripTitle == tripTitle)&&(identical(other.requesterUpiId, requesterUpiId) || other.requesterUpiId == requesterUpiId)&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._events, _events)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SplitRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.requesterId, requesterId) || other.requesterId == requesterId)&&(identical(other.payerId, payerId) || other.payerId == payerId)&&(identical(other.requesterName, requesterName) || other.requesterName == requesterName)&&(identical(other.payerName, payerName) || other.payerName == payerName)&&(identical(other.amountMinor, amountMinor) || other.amountMinor == amountMinor)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.note, note) || other.note == note)&&(identical(other.tripTitle, tripTitle) || other.tripTitle == tripTitle)&&(identical(other.requesterUpiId, requesterUpiId) || other.requesterUpiId == requesterUpiId)&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.events, _events)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,requesterId,payerId,requesterName,payerName,amountMinor,currency,note,tripTitle,requesterUpiId,status,const DeepCollectionEquality().hash(_events),createdAt,updatedAt,expiresAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,requesterId,payerId,requesterName,payerName,amountMinor,currency,note,tripTitle,requesterUpiId,status,const DeepCollectionEquality().hash(_events),createdAt,updatedAt,expiresAt);
+}
 
 @override
 String toString() {
-  return 'SplitRequest(id: $id, requesterId: $requesterId, payerId: $payerId, requesterName: $requesterName, payerName: $payerName, amountMinor: $amountMinor, currency: $currency, note: $note, tripTitle: $tripTitle, requesterUpiId: $requesterUpiId, status: $status, events: $events, createdAt: $createdAt, updatedAt: $updatedAt, expiresAt: $expiresAt)';
+    return 'SplitRequest(id: $id, requesterId: $requesterId, payerId: $payerId, requesterName: $requesterName, payerName: $payerName, amountMinor: $amountMinor, currency: $currency, note: $note, tripTitle: $tripTitle, requesterUpiId: $requesterUpiId, status: $status, events: $events, createdAt: $createdAt, updatedAt: $updatedAt, expiresAt: $expiresAt)';
 }
 
 

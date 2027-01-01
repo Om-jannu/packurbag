@@ -3,8 +3,10 @@ import {
   CloudSun,
   Coins,
   Languages,
+  LayoutGrid,
   ListChecks,
   MapPinned,
+  Sparkles,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -12,12 +14,14 @@ import PhoneFrame from "./PhoneFrame";
 import TripsMock from "./mocks/TripsMock";
 
 const items: { icon: LucideIcon; name: string; text: string }[] = [
-  { icon: MapPinned, name: "Itinerary", text: "Day-by-day activities, each with a priority and a location." },
-  { icon: ListChecks, name: "Packing lists", text: "Checklists with Beach, Hiking, Business and General templates." },
-  { icon: Wallet, name: "Budget", text: "Log expenses in any currency. They are converted and counted against the trip budget." },
+  { icon: MapPinned, name: "Itinerary", text: "Day-by-day activities, each with a priority and a location. Share it as text, a calendar file, a PDF or a chat card." },
+  { icon: Sparkles, name: "AI trip planner and booking import", text: "Drafts an itinerary, or turns pasted booking text into items. You review the draft and choose what to add. The text you enter is sent to our server and the AI provider." },
+  { icon: ListChecks, name: "Packing lists", text: "Checklists with Beach, Hiking, Business and General templates, plus suggestions from the forecast that are added only when you tap them." },
+  { icon: Wallet, name: "Budget", text: "Log expenses in any currency. They are converted and counted against the trip budget, with alerts at 80% and 100%. Scan a receipt, or share a UPI payment screenshot, and the app reads it on your phone and fills in the expense for you to check." },
   { icon: CloudSun, name: "Weather", text: "Forecast for your destination, plus a home-currency snapshot, on the dashboard." },
   { icon: Coins, name: "Currency converter", text: "Convert between any two currencies." },
-  { icon: Languages, name: "Translation", text: "Voice and text translation for the moment you need a phrase." },
+  { icon: Languages, name: "Translation", text: "Voice and text translation, plus an offline phrasebook in eight languages. The phrases were written by an AI model and have not been checked by native speakers." },
+  { icon: LayoutGrid, name: "Home-screen widgets", text: "A trip countdown with an Add expense button, and an SOS shortcut. You add them yourself from Android's widget list." },
   { icon: Bot, name: "AI travel assistant", text: "Advice that knows the destination: local tips, food, safety, itinerary ideas." },
 ];
 

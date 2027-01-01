@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../data/app_exception.dart';
 import '../data/repositories/ai_repository.dart';
 import '../models/trip.dart';
@@ -165,7 +167,7 @@ class _BookingImportScreenState extends ConsumerState<BookingImportScreen> {
             (text: d.text.text.trim(), date: d.date, priority: 0, location: d.location.text.trim()),
         ],
       );
-      ref.read(tripsProvider(userId).notifier).refresh(afterWrite: true);
+      unawaited(ref.read(tripsProvider(userId).notifier).refresh(afterWrite: true));
       if (!mounted) return;
       final count = chosen.length;
       ScaffoldMessenger.of(context).showSnackBar(

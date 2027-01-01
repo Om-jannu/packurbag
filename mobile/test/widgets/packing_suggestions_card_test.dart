@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packurbag/data/api_client.dart';
 import 'package:packurbag/models/packing_item.dart';
 import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/providers/repository_providers.dart';
 import 'package:packurbag/theme/app_theme.dart';
 import 'package:packurbag/widgets/packing_suggestions_card.dart';
+
 import '../helpers/fake_api.dart';
 
-final today = DateTime(2026, 6, 1);
+final today = DateTime(2026, 6);
 
 Trip trip({int start = 2, int end = 3, List<PackingItem> items = const []}) => Trip(
       id: 't1',

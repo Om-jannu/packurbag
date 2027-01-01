@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/sheet_messenger.dart';
 import '../data/split_models.dart';
-import '../utils/share_name.dart';
 import '../models/trip.dart';
 import '../providers/currency_providers.dart';
 import '../providers/repository_providers.dart';
@@ -15,6 +14,7 @@ import '../utils/expense_pdf.dart';
 import '../utils/expense_story.dart';
 import '../utils/itinerary_pdf.dart';
 import '../utils/settlement_image.dart';
+import '../utils/share_name.dart';
 import '../utils/split_settlement.dart';
 import 'story_share_sheet.dart';
 import 'unsupported_characters_dialog.dart';

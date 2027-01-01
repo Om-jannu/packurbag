@@ -42,15 +42,15 @@ void main() {
         id: 't1',
         title: title,
         destination: 'Secret destination',
-        startDate: start ?? DateTime.utc(2026, 7, 1),
+        startDate: start ?? DateTime.utc(2026, 7),
         endDate: end ?? DateTime.utc(2026, 7, 5),
         budgetAmount: 50000,
       );
 
   test('epochDayOf counts calendar days since 1970', () {
-    expect(epochDayOf(DateTime.utc(1970, 1, 1)), 0);
+    expect(epochDayOf(DateTime.utc(1970)), 0);
     expect(epochDayOf(DateTime.utc(1970, 1, 2, 23, 59)), 1);
-    expect(epochDayOf(DateTime.utc(2026, 7, 1)), 20635);
+    expect(epochDayOf(DateTime.utc(2026, 7)), 20635);
   });
 
   test('the update payload has only the title and the two day numbers', () async {

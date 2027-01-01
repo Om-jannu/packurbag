@@ -5,7 +5,7 @@ import 'package:packurbag/models/trip.dart';
 import 'package:packurbag/utils/trip_recap.dart';
 
 void main() {
-  final start = DateTime.utc(2026, 3, 1);
+  final start = DateTime.utc(2026, 3);
   Expense expense(String id, double amount, String currency, String category) =>
       Expense(id: id, title: id, amount: amount, currency: currency, category: category, date: start);
   ItineraryItem item(String id, DateTime date, {bool done = false}) =>
@@ -23,7 +23,6 @@ void main() {
         destination: 'Goa, India',
         startDate: start,
         endDate: end ?? DateTime.utc(2026, 3, 5),
-        budgetCurrency: 'INR',
         budgetAmount: budget,
         expenses: expenses,
         itinerary: itinerary,
@@ -31,8 +30,8 @@ void main() {
 
   test('counts days, items, completed items and days with something planned', () {
     final recap = computeRecap(trip(itinerary: [
-      item('a', DateTime.utc(2026, 3, 1), done: true),
-      item('b', DateTime.utc(2026, 3, 1)),
+      item('a', DateTime.utc(2026, 3), done: true),
+      item('b', DateTime.utc(2026, 3)),
       item('c', DateTime.utc(2026, 3, 3), done: true),
     ]));
     expect(recap.destination, 'Goa, India');

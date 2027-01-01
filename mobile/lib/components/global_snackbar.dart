@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GlobalSnackbar {
   static void show(BuildContext context, String message, {bool success = false}) {

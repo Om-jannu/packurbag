@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/app_exception.dart';
 import '../providers/repository_providers.dart';
@@ -43,7 +43,7 @@ class _ConversionCardState extends State<ConversionCard> {
 
   void swapCurrencies() {
     setState(() {
-      String temp = dropdownValue1;
+      final String temp = dropdownValue1;
       dropdownValue1 = dropdownValue2;
       dropdownValue2 = temp;
     });
@@ -418,7 +418,7 @@ class Utils {
       // amount labeled with the wrong currency rather than crashing.
       return amount;
     }
-    double usdAmount = double.parse(amount) / (fromRate as num);
+    final double usdAmount = double.parse(amount) / (fromRate as num);
     return (usdAmount * (toRate as num)).toStringAsFixed(4);
   }
 }
@@ -584,21 +584,21 @@ class _ConverterFormShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    return const Padding(
+      padding: EdgeInsets.all(16),
       child: Column(
         children: [
-          const LoadingShimmerCard(height: 64),
-          const SizedBox(height: 16),
+          LoadingShimmerCard(height: 64),
+          SizedBox(height: 16),
           Row(
-            children: const [
+            children: [
               Expanded(child: LoadingShimmerCard(height: 56)),
               SizedBox(width: 12),
               Expanded(child: LoadingShimmerCard(height: 56)),
             ],
           ),
-          const SizedBox(height: 16),
-          const LoadingShimmerCard(height: 48, borderRadius: 999),
+          SizedBox(height: 16),
+          LoadingShimmerCard(height: 48, borderRadius: 999),
         ],
       ),
     );

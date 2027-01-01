@@ -17,7 +17,7 @@ void main() {
   test('parses a valid payload', () {
     final shared = SharedItinerary.tryParse(valid())!;
     expect(shared.title, 'Goa');
-    expect(shared.startDate, DateTime.utc(2026, 12, 1));
+    expect(shared.startDate, DateTime.utc(2026, 12));
     expect(shared.endDate, DateTime.utc(2026, 12, 5));
     expect(shared.items, hasLength(2));
     expect(shared.items.first.location, 'Aguada');
@@ -28,7 +28,7 @@ void main() {
 
   test('accepts ISO timestamps for dates', () {
     final payload = valid()..['startDate'] = '2026-12-01T00:00:00.000Z';
-    expect(SharedItinerary.tryParse(payload)!.startDate, DateTime.utc(2026, 12, 1));
+    expect(SharedItinerary.tryParse(payload)!.startDate, DateTime.utc(2026, 12));
   });
 
   test('returns null for anything invalid', () {

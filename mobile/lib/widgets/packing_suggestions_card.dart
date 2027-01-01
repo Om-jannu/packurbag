@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../data/app_exception.dart';
 import '../data/packing_suggestions.dart';
 import '../data/repositories/weather_repository.dart';
@@ -79,7 +81,7 @@ class _PackingSuggestionsCardState
             items: [for (final i in items) (i.text, i.category)],
           );
       if (!mounted) return;
-      ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true);
+      unawaited(ref.read(tripsProvider(widget.userId).notifier).refresh(afterWrite: true));
     } on AppException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(

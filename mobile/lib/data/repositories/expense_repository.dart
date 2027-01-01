@@ -1,7 +1,7 @@
 import '../../models/expense.dart';
-import '../app_exception.dart';
-import '../api_client.dart';
 import '../../utils.dart';
+import '../api_client.dart';
+import '../app_exception.dart';
 
 class ExpenseRepository {
   ExpenseRepository(this._client);
