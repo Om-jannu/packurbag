@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sos_widget_description">Opens the Packurbag SOS countdown. It does not call anyone until the countdown ends.</string>
+    <string name="trip_widget_description">Days until your next trip and a shortcut to add an expense. Shows only the trip name and days.</string>
+    <string name="trip_widget_add_expense">Add expense</string>
+    <string name="trip_widget_lost_phone">Lost-phone card</string>
 </resources>
