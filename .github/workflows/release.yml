@@ -20,11 +20,20 @@ env:
   # app's default of localhost:5000 (meant for local dev against a
   # backend running on the same machine).
   PRODUCTION_API_URL: "https://packurbag-server.onrender.com"
+  # Only runs .github/scripts/release-notes.mjs in the release job.
+  NODE_VERSION: "22"
 
 jobs:
   android:
     name: Build Android
     runs-on: ubuntu-latest
+    # id-token and attestations are only used by the attest step, which runs
+    # on tag pushes. Dry runs (workflow_dispatch) skip it, so they leave no
+    # attestation for files that are never published.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     defaults:
       run:
         working-directory: mobile
@@ -139,6 +148,25 @@ jobs:
           name: android-release
           path: mobile/release-artifacts
           if-no-files-found: error
+      # A small second artifact with just the 64-bit APK, so a dry run can be
+      # downloaded and installed without pulling all four files (~140 MB).
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-arm64
+          path: mobile/release-artifacts/packurbag.apk
+          if-no-files-found: error
+      # Signed build provenance for the four files that get published. Anyone
+      # can check a download with `gh attestation verify <file> --repo
+      # Om-jannu/packurbag`.
+      - name: Attest build provenance
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            mobile/release-artifacts/packurbag.apk
+            mobile/release-artifacts/packurbag-armeabi-v7a.apk
+            mobile/release-artifacts/packurbag-x86_64.apk
+            mobile/release-artifacts/packurbag.aab
 
   release:
     name: Create GitHub Release
@@ -148,12 +176,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The repository is needed to read the changelog for the release notes.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Download only android-release: the smaller android-arm64 artifact
+      # holds a second copy of packurbag.apk that must not be uploaded twice.
+      # With a name given, the files extract flat into the workspace root.
       - uses: actions/download-artifact@v8
-
-      # download-artifact's layout depends on how many artifacts exist —
-      # with just one it extracts flat into the workspace root; with two or
-      # more it nests each under a directory named after the artifact.
-      # `**/` matches either case.
+        with:
+          name: android-release
+      # Writes release-notes.md from the changelog entry for this tag. It
+      # falls back to a generic body with a warning and never fails the job.
+      - name: Write release notes
+        run: node .github/scripts/release-notes.mjs "$GITHUB_REF_NAME"
+      # `**/` keeps the globs working wherever the files were extracted.
       - uses: softprops/action-gh-release@v3
         with:
           files: |
@@ -162,12 +200,7 @@ jobs:
             **/packurbag-x86_64.apk
             **/packurbag.aab
           fail_on_unmatched_files: false
-          generate_release_notes: true
-          # Shown above the generated notes.
-          body: |
-            ### Which file do I download?
-
-            - **packurbag.apk**: almost every Android phone from the last ~8 years (64-bit ARM). Start with this one.
-            - **packurbag-armeabi-v7a.apk**: older 32-bit phones where packurbag.apk won't install.
-            - **packurbag-x86_64.apk**: Chromebooks and x86_64 emulators.
-            - **packurbag.aab**: for app stores; phones can't install it directly.
+          # The auto-generated PR list and diff link are not useful, and the
+          # in-app update sheet shows this body as plain text.
+          generate_release_notes: false
+          body_path: release-notes.md
