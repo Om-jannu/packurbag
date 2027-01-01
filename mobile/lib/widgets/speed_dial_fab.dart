@@ -22,7 +22,8 @@ class SpeedDialAction {
 
 /// A floating button that opens a menu of labelled round buttons above it,
 /// over a dimmed backdrop. Tapping the backdrop or the button closes it, and
-/// tapping an action closes it and then runs the action.
+/// tapping an action closes it and then runs the action. System Back closes
+/// the open menu first.
 class SpeedDialFab extends StatefulWidget {
   const SpeedDialFab({super.key, required this.actions});
 
@@ -193,14 +194,25 @@ class _SpeedDialFabState extends State<SpeedDialFab> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    return CompositedTransformTarget(
-      link: _link,
-      child: Visibility(
-        visible: !_isOpen,
-        maintainSize: true,
-        maintainAnimation: true,
-        maintainState: true,
-        child: _mainButton(context, open: false),
+    // The menu lives in an OverlayEntry, which is not a route, so the system
+    // Back would otherwise skip it and leave the screen. While the menu is
+    // open this PopScope blocks the pop of the enclosing route and closes the
+    // menu instead; the next Back pops normally. PopScope (not WillPopScope)
+    // is what Android predictive back needs.
+    return PopScope(
+      canPop: !_isOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: CompositedTransformTarget(
+        link: _link,
+        child: Visibility(
+          visible: !_isOpen,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: _mainButton(context, open: false),
+        ),
       ),
     );
   }

@@ -138,4 +138,90 @@ void main() {
     expect(find.text('AI Chat'), findsNothing);
     expect(find.text('next'), findsOneWidget);
   });
+
+  Future<GlobalKey<NavigatorState>> pumpTwoRoutes(WidgetTester tester) async {
+    final key = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: key,
+      theme: AppTheme.light(),
+      home: const Scaffold(body: Text('root')),
+    ));
+    key.currentState!.push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        body: const Text('screen'),
+        floatingActionButton: SpeedDialFab(
+          actions: [SpeedDialAction(icon: LucideIcons.bot, label: 'AI Chat', onTap: () => taps.add('chat'))],
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    return key;
+  }
+
+  testWidgets('Back closes the open menu and stays on the screen, a second Back pops', (tester) async {
+    await pumpTwoRoutes(tester);
+    await tester.tap(find.byTooltip('Open menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('AI Chat'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('AI Chat'), findsNothing);
+    expect(find.text('screen'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.plus).hitTestable(), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('screen'), findsNothing);
+    expect(find.text('root'), findsOneWidget);
+    expect(taps, isEmpty);
+  });
+
+  testWidgets('outside tap closes the menu and Back then pops', (tester) async {
+    await pumpTwoRoutes(tester);
+    await tester.tap(find.byTooltip('Open menu'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('AI Chat'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('root'), findsOneWidget);
+  });
+
+  testWidgets('selecting an action closes the menu, fires once, and Back then pops', (tester) async {
+    await pumpTwoRoutes(tester);
+    await tester.tap(find.byTooltip('Open menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AI Chat'));
+    await tester.pumpAndSettle();
+    expect(taps, ['chat']);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('root'), findsOneWidget);
+    expect(taps, ['chat']);
+  });
+
+  testWidgets('a tab change (new key) closes the open menu', (tester) async {
+    final tab = ValueNotifier<int>(0);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: ValueListenableBuilder<int>(
+        valueListenable: tab,
+        builder: (_, index, _) => Scaffold(
+          floatingActionButton: SpeedDialFab(
+            key: ValueKey(index),
+            actions: [SpeedDialAction(icon: LucideIcons.bot, label: 'AI Chat', onTap: () {})],
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.byTooltip('Open menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('AI Chat'), findsOneWidget);
+    tab.value = 1;
+    await tester.pumpAndSettle();
+    expect(find.text('AI Chat'), findsNothing);
+    expect(find.byTooltip('Open menu'), findsOneWidget);
+  });
 }

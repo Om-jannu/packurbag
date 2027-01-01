@@ -80,11 +80,15 @@
          allowBackup only covers Android 11 and lower. On Android 12+ the
          dataExtractionRules file does the same for cloud backup and also
          blocks device-to-device transfer, which allowBackup doesn't stop. -->
+    <!-- Opts in to Android 13+ predictive back. Safe because every place that
+         intercepts Back uses PopScope (recovery codes, update required, the
+         speed dial), which Flutter routes through the new callback. -->
     <application
         android:label="Packurbag"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"

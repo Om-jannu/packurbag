@@ -318,6 +318,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
 
   Widget _buildSpeedDial() {
     return SpeedDialFab(
+      // A new key per tab closes an open menu when the tab changes.
+      key: ValueKey(widget.navigationShell.currentIndex),
       actions: [
         SpeedDialAction(
           icon: LucideIcons.briefcase,
