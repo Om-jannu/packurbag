@@ -21,14 +21,14 @@ void main() {
     expect({for (final p in loaded.people) p.id}, hasLength(3));
   });
 
-  test('blank and duplicate names are ignored, the 13th person is refused', () async {
+  test('blank and duplicate names are ignored, the 51st person is refused', () async {
     await add('  ');
     await add('Asha');
     await add('asha');
     expect((await repo.load(userId: 'u', tripId: 't')).addedCount, 1);
     await add('you');
     expect((await repo.load(userId: 'u', tripId: 't')).addedCount, 1);
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 55; i++) {
       await add('P$i');
     }
     expect((await repo.load(userId: 'u', tripId: 't')).addedCount, maxSplitPeople);
@@ -47,7 +47,7 @@ void main() {
     expect(next.people.first.name, 'You');
   });
 
-  test('removing a person drops them from splits and deletes splits they paid', () async {
+  test('removing a person keeps past expenses intact and hides them as former', () async {
     await add('Asha');
     await add('Ravi');
     final s = await add('Mina');
@@ -57,9 +57,42 @@ void main() {
     await repo.setSplit(userId: 'u', tripId: 't', expenseId: 'e3', paidById: a, shares: {r: 1});
     final next = await repo.removePerson(userId: 'u', tripId: 't', personId: r);
     expect(next.people.map((p) => p.id), [youPersonId, a, m]);
-    expect(next.splits['e1']!.shares.keys, [a, m]);
-    expect(next.splits.containsKey('e2'), isFalse); // Ravi paid
-    expect(next.splits.containsKey('e3'), isFalse); // nobody left
+    expect(next.former.map((p) => p.name), ['Ravi']);
+    expect(next.splits['e1']!.shares.keys, [a, r, m]);
+    expect(next.splits['e2']!.paidById, r);
+    expect(next.splits['e3']!.shares.keys, [r]);
+    expect(next.addedCount, 2);
+    // Survives a reload.
+    final loaded = await repo.load(userId: 'u', tripId: 't');
+    expect(loaded.former.single.id, r);
+    expect(loaded.splits, hasLength(3));
+    expect(loaded.person(r)!.name, 'Ravi');
+  });
+
+  test('an expense with a removed payer and sharer can be saved again unchanged', () async {
+    await add('Asha');
+    final s = await add('Ravi');
+    final [_, a, r] = s.people.map((p) => p.id).toList();
+    await repo.setSplit(userId: 'u', tripId: 't', expenseId: 'e1', paidById: r, shares: {a: 1, r: 2});
+    await repo.removePerson(userId: 'u', tripId: 't', personId: r);
+    final next = await repo.setSplit(userId: 'u', tripId: 't', expenseId: 'e1', paidById: r, shares: {a: 1, r: 2});
+    expect(next.splits['e1']!.paidById, r);
+    expect(next.splits['e1']!.shares, {a: 1.0, r: 2.0});
+  });
+
+  test('removing a person in no expense leaves no trace; re-adding a former person restores them', () async {
+    await add('Asha');
+    final s = await add('Ravi');
+    final [_, a, r] = s.people.map((p) => p.id).toList();
+    var next = await repo.removePerson(userId: 'u', tripId: 't', personId: a);
+    expect(next.former, isEmpty);
+    await repo.setSplit(userId: 'u', tripId: 't', expenseId: 'e1', paidById: r, shares: {r: 1});
+    next = await repo.removePerson(userId: 'u', tripId: 't', personId: r);
+    expect(next.former.single.id, r);
+    final again = await repo.addPeople(userId: 'u', tripId: 't', names: ['ravi']);
+    expect(again.split.former, isEmpty);
+    expect(again.split.people.last.id, r);
+    expect(again.split.splits['e1']!.paidById, r);
   });
 
   test('setSplit validates payer, people and shares', () async {
@@ -157,5 +190,56 @@ void main() {
       expect(next.splits['e']!.paidById, youPersonId);
       expect(next.splits['e']!.shares.keys, [youPersonId, a]);
     });
+  });
+
+  group('addPeople', () {
+    test('adds several at once, skipping blanks and repeats in any letter case', () async {
+      final r = await repo.addPeople(
+        userId: 'u',
+        tripId: 't',
+        names: ['Asha', ' ', 'asha', 'Ravi', 'Meena'],
+      );
+      expect(r.added, 3);
+      expect(r.people.map((p) => p.name), ['Asha', 'Ravi', 'Meena']);
+      expect((await repo.load(userId: 'u', tripId: 't')).people.map((p) => p.name), ['You', 'Asha', 'Ravi', 'Meena']);
+    });
+
+    test('a name already in the group is returned, not added again', () async {
+      await add('Asha');
+      final r = await repo.addPeople(userId: 'u', tripId: 't', names: ['ASHA', 'Ravi', 'you']);
+      expect(r.added, 1);
+      expect(r.skippedExisting, 2);
+      expect(r.people.map((p) => p.name), ['Asha', 'Ravi', 'You']);
+      expect((await repo.load(userId: 'u', tripId: 't')).addedCount, 2);
+    });
+
+    test('stops at the cap and counts what did not fit', () async {
+      await repo.addPeople(userId: 'u', tripId: 't', names: [for (var i = 0; i < 48; i++) 'P$i']);
+      final r = await repo.addPeople(userId: 'u', tripId: 't', names: ['A', 'B', 'C', 'P1']);
+      expect(r.added, 2);
+      expect(r.skippedForLimit, 1);
+      expect(r.skippedExisting, 1);
+      expect(r.split.addedCount, maxSplitPeople);
+      // Nothing more can be added, and nothing is written again.
+      final again = await repo.addPeople(userId: 'u', tripId: 't', names: ['Z']);
+      expect(again.added, 0);
+      expect(again.split.addedCount, maxSplitPeople);
+    });
+
+    test('ids are unique across a big bulk add', () async {
+      final r = await repo.addPeople(userId: 'u', tripId: 't', names: [for (var i = 0; i < 50; i++) 'P$i']);
+      expect({for (final p in r.split.people) p.id}, hasLength(51));
+    });
+  });
+
+  test('people of an old saved split (12 people) keep their expenses after adding more', () async {
+    final people = [for (var i = 0; i < 12; i++) '{"id":"p$i","name":"N$i"}'].join(',');
+    SharedPreferences.setMockInitialValues({
+      tripSplitKey('u', 't'):
+          '{"people":[$people],"splits":{"e":{"paidBy":"p0","shares":{"p0":1,"p1":1}}}}',
+    });
+    final r = await repo.addPeople(userId: 'u', tripId: 't', names: ['New1', 'New2']);
+    expect(r.split.addedCount, 14);
+    expect(r.split.splits['e']!.shares, {'p0': 1.0, 'p1': 1.0});
   });
 }

@@ -217,6 +217,9 @@ void main() {
 
     expect(find.widgetWithText(TextFormField, '12.5'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextFormField, 'Taxi'), 'Cab');
+    // The split section loads from the phone and pushes the button further down.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pumpAndSettle();
     // The form scrolls; the scan receipt row pushed the button below the fold.
     await tester.ensureVisible(find.text('Save changes'));
     await tester.pumpAndSettle();

@@ -9,6 +9,24 @@ String tripSplitKey(String userId, String tripId) => 'tripSplit_${userId}_$tripI
 
 String splitUpiKey(String userId) => 'splitUpiId_$userId';
 
+/// The outcome of [SplitRepository.addPeople].
+class AddPeopleResult {
+  const AddPeopleResult({
+    required this.split,
+    required this.people,
+    this.added = 0,
+    this.skippedExisting = 0,
+    this.skippedForLimit = 0,
+  });
+  final TripSplit split;
+
+  /// Everyone the names refer to, new and already in the group, in input order.
+  final List<SplitPerson> people;
+  final int added;
+  final int skippedExisting;
+  final int skippedForLimit;
+}
+
 /// Expense splits live on the phone only, one per account and trip (names and
 /// ratios, no contact data). Deleted with the trip and with the account.
 class SplitRepository {
@@ -48,23 +66,73 @@ class SplitRepository {
   }
 
   /// Adds a person. A blank name, a name already used (any letter case) and a
-  /// 13th person are ignored; the unchanged split is returned.
+  /// person over [maxSplitPeople] are ignored; the unchanged split is returned.
   Future<TripSplit> addPerson({
     required String userId,
     required String tripId,
     required String name,
   }) async {
+    return (await addPeople(userId: userId, tripId: tripId, names: [name])).split;
+  }
+
+  /// Adds several people with one save. [names] are cleaned and repeats
+  /// (any letter case) are dropped; a name already in the group is not added
+  /// again but is returned in [AddPeopleResult.people], so a caller can select
+  /// them. Names past [maxSplitPeople] are counted in
+  /// [AddPeopleResult.skippedForLimit].
+  Future<AddPeopleResult> addPeople({
+    required String userId,
+    required String tripId,
+    required List<String> names,
+  }) async {
     final current = await load(userId: userId, tripId: tripId);
-    final clean = cleanSplitName(name);
-    if (clean == null || current.addedCount >= maxSplitPeople) return current;
-    if (current.people.any((p) => p.name.toLowerCase() == clean.toLowerCase())) return current;
-    final id = 'p${DateTime.now().microsecondsSinceEpoch}_${_counter++}';
-    final next = TripSplit(
-      people: [...current.people, SplitPerson(id: id, name: clean)],
-      splits: current.splits,
+    final byName = {for (final p in current.people) p.name.toLowerCase(): p};
+    // A removed person added again by name comes back with their old id, so
+    // old expenses and new ones stay under one person.
+    final formerByName = {for (final p in current.former) p.name.toLowerCase(): p};
+    final added = <SplitPerson>[];
+    final matched = <SplitPerson>[];
+    var existing = 0;
+    var overLimit = 0;
+    var addedCount = current.addedCount;
+    for (final raw in names) {
+      final clean = cleanSplitName(raw);
+      if (clean == null) continue;
+      final found = byName[clean.toLowerCase()];
+      if (found != null) {
+        if (!matched.contains(found)) {
+          matched.add(found);
+          existing++;
+        }
+        continue;
+      }
+      if (addedCount >= maxSplitPeople) {
+        overLimit++;
+        continue;
+      }
+      final person = formerByName.remove(clean.toLowerCase()) ??
+          SplitPerson(id: 'p${DateTime.now().microsecondsSinceEpoch}_${_counter++}', name: clean);
+      byName[clean.toLowerCase()] = person;
+      added.add(person);
+      matched.add(person);
+      addedCount++;
+    }
+    if (added.isEmpty) {
+      return AddPeopleResult(split: current, people: matched, skippedExisting: existing, skippedForLimit: overLimit);
+    }
+    final addedIds = {for (final p in added) p.id};
+    final next = current.copyWith(
+      people: [...current.people, ...added],
+      former: [for (final p in current.former) if (!addedIds.contains(p.id)) p],
     );
     await _save(userId, tripId, next);
-    return next;
+    return AddPeopleResult(
+      split: next,
+      people: matched,
+      added: added.length,
+      skippedExisting: existing,
+      skippedForLimit: overLimit,
+    );
   }
 
   Future<TripSplit> renamePerson({
@@ -79,41 +147,31 @@ class SplitRepository {
     if (current.people.any((p) => p.id != personId && p.name.toLowerCase() == clean.toLowerCase())) {
       return current;
     }
-    final next = TripSplit(
+    final next = current.copyWith(
       people: [for (final p in current.people) p.id == personId ? p.copyWith(name: clean) : p],
-      splits: current.splits,
     );
     await _save(userId, tripId, next);
     return next;
   }
 
-  /// Removes a person and takes them out of every split. A split they paid
-  /// for, or one nobody is left in, is deleted. 'You' cannot be removed.
+  /// Removes a person from the group. Past expenses stay as they are: the
+  /// person moves to [TripSplit.former], keeping their name and id, so shares,
+  /// payers and settle-up of old expenses do not change. They no longer show
+  /// in pickers or the people list. 'You' cannot be removed.
   Future<TripSplit> removePerson({
     required String userId,
     required String tripId,
     required String personId,
   }) async {
-    if (personId == youPersonId) return load(userId: userId, tripId: tripId);
     final current = await load(userId: userId, tripId: tripId);
-    final splits = <String, ExpenseSplit>{};
-    for (final entry in current.splits.entries) {
-      final split = entry.value;
-      if (split.paidById == personId) continue;
-      final shares = {
-        for (final s in split.shares.entries)
-          if (s.key != personId) s.key: s.value,
-      };
-      if (shares.isEmpty) continue;
-      splits[entry.key] = ExpenseSplit(
-        expenseId: split.expenseId,
-        paidById: split.paidById,
-        shares: shares,
-      );
-    }
-    final next = TripSplit(
+    if (personId == youPersonId) return current;
+    final leaving = current.people.where((p) => p.id == personId).toList();
+    if (leaving.isEmpty) return current;
+    final used = current.splits.values.any((s) => s.paidById == personId || s.shares.containsKey(personId));
+    final keep = used ? [...current.former, ...leaving] : current.former;
+    final next = current.copyWith(
       people: [for (final p in current.people) if (p.id != personId) p],
-      splits: splits,
+      former: keep.length > maxFormerSplitPeople ? keep.sublist(keep.length - maxFormerSplitPeople) : keep,
     );
     await _save(userId, tripId, next);
     return next;
@@ -130,14 +188,13 @@ class SplitRepository {
     required Map<String, double> shares,
   }) async {
     final current = await load(userId: userId, tripId: tripId);
-    final ids = {for (final p in current.people) p.id};
+    final ids = {for (final p in current.everyone) p.id};
     final clean = {
       for (final e in shares.entries)
         if (ids.contains(e.key) && e.value.isFinite && e.value > 0) e.key: clampSplitShare(e.value),
     };
     if (!ids.contains(paidById) || clean.isEmpty || expenseId.isEmpty) return current;
-    final next = TripSplit(
-      people: current.people,
+    final next = current.copyWith(
       splits: {
         ...current.splits,
         expenseId: ExpenseSplit(expenseId: expenseId, paidById: paidById, shares: clean),
@@ -154,10 +211,7 @@ class SplitRepository {
   }) async {
     final current = await load(userId: userId, tripId: tripId);
     if (!current.splits.containsKey(expenseId)) return current;
-    final next = TripSplit(
-      people: current.people,
-      splits: {...current.splits}..remove(expenseId),
-    );
+    final next = current.copyWith(splits: {...current.splits}..remove(expenseId));
     await _save(userId, tripId, next);
     return next;
   }
@@ -174,7 +228,7 @@ class SplitRepository {
         if (existingExpenseIds.contains(e.key)) e.key: e.value,
     };
     if (kept.length == current.splits.length) return current;
-    final next = TripSplit(people: current.people, splits: kept);
+    final next = current.copyWith(splits: kept);
     await _save(userId, tripId, next);
     return next;
   }

@@ -135,7 +135,7 @@ void main() {
 
   testWidgets('adds and removes people and says names stay on the phone', (tester) async {
     await open(tester);
-    expect(find.text('You are always in the split. Add the people you travel with. Names stay on this phone.'), findsOneWidget);
+    expect(find.text('You are always in the split. People are added when you split an expense, or here. Names stay on this phone.'), findsOneWidget);
     expect(find.text('You'), findsOneWidget);
     expect(find.byTooltip('Remove You'), findsNothing); // You cannot be removed
     await addPerson(tester, 'Asha');
@@ -153,7 +153,32 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
-    expect(find.text('Add someone to split expenses with you.'), findsOneWidget);
+    expect(find.text('Add people when you split an expense, or on this screen.'), findsOneWidget);
+  });
+
+  testWidgets('adds several people at once from one field; repeats are skipped and said', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byKey(const Key('addPersonField')), 'Asha, Ravi; Meena, asha');
+    await tester.tap(find.byKey(const Key('addPersonButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Asha'), findsOneWidget);
+    expect(find.text('Ravi'), findsOneWidget);
+    expect(find.text('Meena'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('addPersonField')), 'Asha, Kim');
+    await tester.tap(find.byKey(const Key('addPersonButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Added 1. 1 already in the group.'), findsOneWidget);
+    expect(find.text('Kim'), findsOneWidget);
+  });
+
+  testWidgets('removing someone in past expenses says what happens first', (tester) async {
+    await open(tester, expenses: [_e('e1', 90)], splitIds: {'e1'});
+    await tester.tap(find.byTooltip('Remove Asha'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('They are in a split expense. Those expenses stay as they are'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove Asha'), findsOneWidget);
   });
 
   testWidgets('You paid: others owe You, from your point of view', (tester) async {

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/app_exception.dart';
+import '../data/split_repository.dart';
 import '../data/trip_edits.dart';
 import '../models/expense.dart';
 import '../models/trip.dart';
@@ -87,8 +88,8 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   DateTime? _receiptDate;
   late final String _initialCurrency;
 
-  /// People for splitting ('You' plus those added); the section shows only when
-  /// someone besides You was added.
+  /// Who paid and who shares this expense. People are added from the chooser
+  /// sheet, so it is there even when only You are in the group.
   ExpenseSplitDraft? _splitDraft;
 
   bool get _isEditing => widget.expenseToEdit != null;
@@ -123,15 +124,32 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       final split = await ref
           .read(splitRepositoryProvider)
           .load(userId: widget.userId, tripId: widget.tripId);
-      if (!mounted || split.people.length < 2) return;
+      if (!mounted) return;
       final existing = widget.expenseToEdit == null ? null : split.splits[widget.expenseToEdit!.id];
       setState(() => _splitDraft = ExpenseSplitDraft(
           split.people,
+          former: split.former,
           existing: existing,
           defaultToYou: widget.expenseToEdit == null,
+          recentIds: split.recentIds,
+          onAddPeople: _addPeople,
         ));
     } on Object {
       // Splitting is optional; the form works without it.
+    }
+  }
+
+  /// Creates people in the trip's group on the spot (saved at once on this
+  /// phone, so they stay even if the expense is cancelled).
+  Future<AddPeopleResult?> _addPeople(List<String> names) async {
+    try {
+      final result = await ref
+          .read(splitRepositoryProvider)
+          .addPeople(userId: widget.userId, tripId: widget.tripId, names: names);
+      ref.invalidate(tripSplitProvider((userId: widget.userId, tripId: widget.tripId)));
+      return result;
+    } on Object {
+      return null;
     }
   }
 

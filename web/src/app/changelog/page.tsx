@@ -28,7 +28,7 @@ const ENTRIES: ChangelogEntry[] = [
     highlights: [
       "Share a UPI payment screenshot to Packurbag and it fills in an expense for you: amount, who you paid and the date. The screenshot is read on your phone, and nothing is saved until you check it and tap save.",
       "Budget alerts: the app notifies you when a trip reaches 80% and 100% of its budget.",
-      "Split expenses with friends: add the people on a trip, and you are included as \"You\" by default. Say who paid and how to share each expense, and get a simple list of who owes whom. Share the summary as text, and if you save your own UPI ID (it stays on your phone) add a UPI link to each line that pays you. Splitting is on your phone only; it does not contact the other people.",
+      "Split expenses with friends: add people right when you add an expense, with no setup first. Each expense starts as \"Everyone\", you are included as \"You\", and you can search for people, pick everyone except a few, or paste a list of names to add up to 50 people. Say who paid and how to share each expense, and get a simple list of who owes whom. Share the summary as text, and if you save your own UPI ID (it stays on your phone) add a UPI link to each line that pays you. Splitting is on your phone only; it does not contact the other people.",
       "An offline phrasebook in the Translate tab with common travel phrases in eight languages, spoken aloud with your phone's voice. The phrases have not been checked by a native speaker yet, so double-check anything important.",
       "A Before you leave checklist for each trip, to tick off before you go.",
       "A time zone helper that compares your home time with your destination and gives general jet-lag tips.",

@@ -34,6 +34,35 @@ double _sum(SplitSummary s) => s.balances.fold(0.0, (a, b) => a + b.balance);
 double _balance(SplitSummary s, String id) => s.balances.firstWhere((b) => b.person.id == id).balance;
 
 void main() {
+  test('a removed person still counts in old expenses and is listed while they owe', () {
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 90)]),
+      split: TripSplit(
+        people: const [SplitPerson.you, _asha],
+        former: const [_ravi],
+        splits: {'e1': _s('e1', 'a', {'a': 1, 'r': 1, 'you': 1})},
+      ),
+      usdRates: const {},
+    );
+    expect(_sum(summary).abs(), lessThan(1e-9));
+    expect(_balance(summary, 'r'), -30);
+    expect(_balance(summary, 'a'), 60);
+    expect(summary.transfers.any((t) => t.from.id == 'r'), isTrue);
+  });
+
+  test('a removed person with nothing owed is left out of the balances', () {
+    final summary = computeSettlement(
+      trip: _trip([_e('e1', 90)]),
+      split: TripSplit(
+        people: const [SplitPerson.you, _asha],
+        former: const [_ravi],
+        splits: {'e1': _s('e1', 'a', {'a': 1, 'you': 1})},
+      ),
+      usdRates: const {},
+    );
+    expect(summary.balances.map((b) => b.person.id), ['you', 'a']);
+  });
+
   test('equal 3-way split of 100.00 sums to zero and nobody loses a cent', () {
     final summary = computeSettlement(
       trip: _trip([_e('e1', 100)]),
@@ -307,6 +336,62 @@ void main() {
       );
       expect(summary.currency, 'INR');
       expect(summary.transfers.single.amount, 400);
+    });
+  });
+
+  group('with 30 people', () {
+    final people = [
+      SplitPerson.you,
+      for (var i = 1; i <= 30; i++) SplitPerson(id: 'p$i', name: 'P$i'),
+    ];
+
+    test('1,000.00 in 31 ways: every part is within one cent and the balances sum to zero', () {
+      final shares = {for (final p in people) p.id: 1.0};
+      final summary = computeSettlement(
+        trip: _trip([_e('e1', 1000)]),
+        split: TripSplit(people: people, splits: {'e1': _s('e1', 'you', shares)}),
+        usdRates: const {},
+      );
+      // 1000.00 / 31 = 32.258...: 100000 cents, 31 people, 3226 or 3225 cents.
+      final parts = [for (final p in people.skip(1)) -_balance(summary, p.id)];
+      expect(parts.every((v) => v == 32.26 || v == 32.25), isTrue);
+      expect(_sum(summary), closeTo(0, 1e-9));
+      expect(summary.transfers, hasLength(30));
+      expect(summary.totalSplit, 1000);
+    });
+
+    test('everyone except two: the two are untouched', () {
+      final shares = {for (final p in people) if (p.id != 'p5' && p.id != 'p6') p.id: 1.0};
+      final summary = computeSettlement(
+        trip: _trip([_e('e1', 290)]),
+        split: TripSplit(people: people, splits: {'e1': _s('e1', 'you', shares)}),
+        usdRates: const {},
+      );
+      expect(_balance(summary, 'p5'), 0);
+      expect(_balance(summary, 'p6'), 0);
+      expect(_balance(summary, 'p1'), -10);
+      expect(_balance(summary, 'you'), 290 - 10);
+    });
+
+    test('many expenses with many payers settle quickly and exactly', () {
+      final expenses = [for (var i = 0; i < 300; i++) _e('e$i', 100.0 + i * 7.13)];
+      final splits = {
+        for (var i = 0; i < 300; i++)
+          'e$i': _s('e$i', people[i % people.length].id, {
+            for (final p in people)
+              if ((p.id.hashCode + i) % 5 != 0) p.id: 1.0 + (i % 3),
+          }),
+      };
+      final watch = Stopwatch()..start();
+      final summary = computeSettlement(
+        trip: _trip(expenses),
+        split: TripSplit(people: people, splits: splits),
+        usdRates: const {},
+      );
+      watch.stop();
+      expect(watch.elapsedMilliseconds, lessThan(500));
+      expect(_sum(summary), closeTo(0, 1e-6));
+      expect(summary.transfers.length, lessThanOrEqualTo(30));
     });
   });
 }
