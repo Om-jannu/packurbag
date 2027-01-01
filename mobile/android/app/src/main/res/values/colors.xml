@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#075E72</color>
-    <color name="trip_widget_bg">#FF075E72</color>
-    <color name="trip_widget_button">#FFFFFFFF</color>
-    <color name="trip_widget_text">#FFFFFFFF</color>
-    <color name="trip_widget_text_soft">#CCFFFFFF</color>
+    <!-- Home-screen widgets (brand: teal #075e72, amber #f9a624, ink #0b2530). -->
+    <color name="widget_bg">#FF075E72</color>
+    <color name="widget_text">#FFFFFFFF</color>
+    <color name="widget_text_soft">#FFD5EAEF</color>
+    <color name="widget_button">#FFF9A624</color>
+    <color name="widget_button_text">#FF0B2530</color>
+    <color name="widget_sos_bg">#FFC83A24</color>
+    <color name="widget_sos_badge">#FF9E2B19</color>
 </resources>

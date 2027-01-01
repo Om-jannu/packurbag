@@ -141,7 +141,8 @@
         </service>
         <receiver
             android:name=".SosWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/sos_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -155,7 +156,8 @@
              TIMEZONE_CHANGED keep the day count right at midnight. -->
         <receiver
             android:name=".TripWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/trip_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.DATE_CHANGED" />

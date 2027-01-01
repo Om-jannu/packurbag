@@ -63,10 +63,24 @@ const _people = [SplitPerson(id: 'a', name: 'Asha'), SplitPerson(id: 'r', name: 
 
 void main() {
   group('ExpenseSplitDraft', () {
-    test('not split by default', () {
+    test('not split by default for an existing expense', () {
       final draft = ExpenseSplitDraft(_people);
       expect(draft.result(), isNull);
       expect(draft.validate(), isNull);
+    });
+
+    test('a new expense defaults to paid by You, equal between everyone including You', () {
+      final draft = ExpenseSplitDraft([SplitPerson.you, ..._people], defaultToYou: true);
+      expect(draft.paidById, youPersonId);
+      expect(draft.result(), {youPersonId: 1.0, 'a': 1.0, 'r': 1.0, 'm': 1.0});
+    });
+
+    test('You can be unticked and someone else can pay', () {
+      final draft = ExpenseSplitDraft([SplitPerson.you, ..._people], defaultToYou: true)
+        ..setChosen(youPersonId, false)
+        ..setPaidBy('a');
+      expect(draft.result(), {'a': 1.0, 'r': 1.0, 'm': 1.0});
+      expect(draft.paidById, 'a');
     });
 
     test('choosing a payer selects everyone equally', () {
@@ -189,27 +203,24 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('hidden with fewer than two people', (tester) async {
-      await open(tester, people: const [SplitPerson(id: 'x', name: 'Asha')]);
+    testWidgets('hidden when nobody but You is in the group', (tester) async {
+      await open(tester);
       expect(find.byKey(const Key('paidBy')), findsNothing);
     });
 
     testWidgets('shown with two people, equal split saved through the repository', (tester) async {
       await open(tester, people: _people.take(2).toList());
       expect(find.byKey(const Key('paidBy')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('paidBy')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Asha').last);
-      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).at(1), '300');
       await tester.pump();
-      // 300 shared equally by two people.
-      expect(find.text('150.00 INR'), findsNWidgets(2));
+      // Paid by You by default; 300 shared equally by You, Asha and Ravi.
+      expect(find.text('100.00 INR'), findsNWidgets(3));
       await submit(tester);
       final split = await SplitRepository().load(userId: 'u1', tripId: 't1');
       final entry = split.splits['e9']!;
-      expect(split.person(entry.paidById)!.name, 'Asha');
-      expect(entry.shares.values, [1.0, 1.0]);
+      expect(entry.paidById, youPersonId);
+      expect(entry.shares.keys, [youPersonId, ...split.people.skip(1).map((p) => p.id)]);
+      expect(entry.shares.values, [1.0, 1.0, 1.0]);
     });
 
     testWidgets('custom shares are saved as ratios', (tester) async {
@@ -226,13 +237,31 @@ void main() {
       await tester.pump();
       await submit(tester);
       final entry = (await SplitRepository().load(userId: 'u1', tripId: 't1')).splits['e9']!;
-      expect(entry.shares[people[0].id], 2);
+      expect(entry.shares[youPersonId], 2);
       expect(entry.shares[people[1].id], 1);
-      expect(entry.paidById, people[1].id);
+      expect(entry.shares[people[2].id], 1);
+      expect(entry.paidById, people[2].id);
     });
 
-    testWidgets('an expense that is not split saves no split', (tester) async {
+    testWidgets('You can be left out of the split', (tester) async {
       await open(tester, people: _people.take(2).toList());
+      await tester.ensureVisible(find.byKey(const Key('splitWith_$youPersonId')));
+      await tester.tap(find.byKey(const Key('splitWith_$youPersonId')));
+      await tester.pump();
+      await submit(tester);
+      final split = await SplitRepository().load(userId: 'u1', tripId: 't1');
+      final entry = split.splits['e9']!;
+      expect(entry.paidById, youPersonId);
+      expect(entry.shares.containsKey(youPersonId), isFalse);
+      expect(entry.shares, hasLength(2));
+    });
+
+    testWidgets('an expense chosen as Not split saves no split', (tester) async {
+      await open(tester, people: _people.take(2).toList());
+      await tester.tap(find.byKey(const Key('paidBy')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not split').last);
+      await tester.pumpAndSettle();
       await submit(tester);
       expect(adapter.to('/trips/t1/expenses'), hasLength(1));
       expect((await SplitRepository().load(userId: 'u1', tripId: 't1')).splits, isEmpty);

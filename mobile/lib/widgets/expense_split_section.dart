@@ -8,7 +8,10 @@ import '../utils.dart';
 /// [paidById] null means the expense is not split. Shares are ratios: all 1 is
 /// an equal split; in custom mode each chosen person has their own number.
 class ExpenseSplitDraft extends ChangeNotifier {
-  ExpenseSplitDraft(this.people, {ExpenseSplit? existing}) {
+  /// With [defaultToYou] (a new expense) the draft starts as "paid by You,
+  /// split equally between everyone including You". An existing expense
+  /// without a split stays "Not split".
+  ExpenseSplitDraft(this.people, {ExpenseSplit? existing, bool defaultToYou = false}) {
     final known = {for (final p in people) p.id};
     if (existing != null && known.contains(existing.paidById)) {
       paidById = existing.paidById;
@@ -16,6 +19,8 @@ class ExpenseSplitDraft extends ChangeNotifier {
         if (known.contains(e.key)) _shares[e.key] = e.value;
       }
       custom = !existing.isEqual;
+    } else if (existing == null && defaultToYou && known.contains(youPersonId)) {
+      setPaidBy(youPersonId);
     }
   }
 

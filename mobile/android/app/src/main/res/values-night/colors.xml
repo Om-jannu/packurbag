@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode: the teal-dark case colour (#043a47); amber stays. -->
+    <color name="widget_bg">#FF043A47</color>
+    <color name="widget_sos_bg">#FF9E2B19</color>
+    <color name="widget_sos_badge">#FF6F1C10</color>
+</resources>

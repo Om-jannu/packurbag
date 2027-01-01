@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Trip countdown. Default 2x1 on Android 11 and older; Android 12+ starts at
+     4x2 (targetCell*). Layouts switch at 250x110dp, see TripWidgetProvider. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/trip_widget_description"
-    android:initialLayout="@layout/trip_widget"
-    android:minWidth="180dp"
-    android:minHeight="110dp"
-    android:resizeMode="none"
+    android:initialLayout="@layout/trip_widget_compact"
+    android:maxResizeHeight="250dp"
+    android:maxResizeWidth="400dp"
+    android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="110dp"
+    android:previewImage="@drawable/trip_widget_preview"
+    android:previewLayout="@layout/trip_widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

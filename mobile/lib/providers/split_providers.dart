@@ -9,3 +9,8 @@ final tripSplitProvider =
     FutureProvider.family<TripSplit, ({String userId, String tripId})>((ref, ids) {
   return ref.watch(splitRepositoryProvider).load(userId: ids.userId, tripId: ids.tripId);
 });
+
+/// The user's own UPI id for pay links in shared summaries, saved on this phone.
+final splitUpiIdProvider = FutureProvider.family<String?, String>((ref, userId) {
+  return ref.watch(splitRepositoryProvider).loadUpiId(userId: userId);
+});

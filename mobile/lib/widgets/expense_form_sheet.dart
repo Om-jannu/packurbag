@@ -87,7 +87,8 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   DateTime? _receiptDate;
   late final String _initialCurrency;
 
-  /// Named people for splitting; the section shows only with two or more.
+  /// People for splitting ('You' plus those added); the section shows only when
+  /// someone besides You was added.
   ExpenseSplitDraft? _splitDraft;
 
   bool get _isEditing => widget.expenseToEdit != null;
@@ -124,7 +125,11 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           .load(userId: widget.userId, tripId: widget.tripId);
       if (!mounted || split.people.length < 2) return;
       final existing = widget.expenseToEdit == null ? null : split.splits[widget.expenseToEdit!.id];
-      setState(() => _splitDraft = ExpenseSplitDraft(split.people, existing: existing));
+      setState(() => _splitDraft = ExpenseSplitDraft(
+          split.people,
+          existing: existing,
+          defaultToYou: widget.expenseToEdit == null,
+        ));
     } on Object {
       // Splitting is optional; the form works without it.
     }
