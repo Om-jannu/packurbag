@@ -199,6 +199,15 @@ The site is deployed on Vercel's free plan at [packurbag.vercel.app](https://pac
 - Run release.yml once from the Actions tab (Run workflow) before pushing a new tag, to check the signed split-APK build without publishing.
 - Releases are Android only. iOS would need a paid Apple Developer account to distribute.
 
+## Project
+
+- [Security policy](SECURITY.md): how to report a vulnerability privately.
+- [Contributing](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- [Discussions](https://github.com/Om-jannu/packurbag/discussions) for questions and ideas.
+- [Changelog](https://packurbag.vercel.app/changelog): what is new in each release.
+
+Releases are built and attested by GitHub Actions. You can check a downloaded file with `gh attestation verify packurbag.apk --repo Om-jannu/packurbag`.
+
 ## Contributing
 
 1. Fork the repository.
