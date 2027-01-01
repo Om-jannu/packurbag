@@ -558,17 +558,20 @@ void main() {
       await tester.pumpAndSettle();
       final people = (await SplitRepository().load(userId: 'u1', tripId: 't1')).people;
       expect(find.text('Several people'), findsOneWidget);
-      expect(find.text('All 300.00 INR accounted for'), findsOneWidget);
+      expect(find.text('All 300.00 INR accounted for (0.00 INR left to assign)'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('payer_$youPersonId')), '100');
       await tester.pump();
       expect(find.text('200.00 INR left to assign'), findsOneWidget);
-      await tapAdd(tester);
+      // Add stays disabled, with the reason shown, until the amounts balance.
       expect(
-        find.text('The amounts paid add up to 100.00 but this expense is 300.00 (200.00 left to assign).'),
-        findsOneWidget,
+        tester.widget<Text>(find.byKey(const Key('splitProblem'))).data,
+        'The amounts paid add up to 100.00 but this expense is 300.00 (200.00 left to assign).',
       );
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add expense')).onPressed, isNull);
       await tester.enterText(find.byKey(Key('payer_${people[1].id}')), '200');
       await tester.pump();
+      expect(find.byKey(const Key('splitProblem')), findsNothing);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add expense')).onPressed, isNotNull);
       await tapAdd(tester);
       final entry = (await SplitRepository().load(userId: 'u1', tripId: 't1')).splits['e9']!;
       expect(entry.paidById, people[1].id);

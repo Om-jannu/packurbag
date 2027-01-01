@@ -169,7 +169,7 @@ void main() {
         totalSplit: 10,
       );
       final text = splitSummaryText(trip: _trip(currency: 'USD'), split: split, summary: usd, upiId: 'om@okbank');
-      expect(text, contains('Ravi pays You USD 10'));
+      expect(text, contains('Ravi pays Me USD 10'));
       expect(text, isNot(contains('upi://')));
     });
 
@@ -216,7 +216,7 @@ void main() {
     });
 
     test('no link without a saved id, and never for lines not paying You', () {
-      expect(requestLine(owed, 'INR', trip: trip, upiId: null), 'Ravi pays You INR 1,250');
+      expect(requestLine(owed, 'INR', trip: trip, upiId: null), 'Ravi pays Me INR 1,250');
       const other = Transfer(from: _asha, to: _ravi, amount: 5);
       expect(requestLine(other, 'INR', trip: trip, upiId: 'om@okbank'), 'Asha pays Ravi INR 5');
       expect(upiLinkForTransfer(other, 'INR', trip: trip, upiId: 'om@okbank'), isNull);

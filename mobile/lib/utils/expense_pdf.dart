@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../data/split_models.dart';
+import 'share_name.dart';
 import '../models/trip.dart';
 import '../utils.dart';
 import 'csv_encoder.dart';
@@ -35,7 +36,7 @@ Future<Uint8List> buildExpensePdf({
   required Trip trip,
   required TripSplit split,
   required SplitSummary summary,
-  String youName = youPersonName,
+  String youName = shareFallbackName,
   AssetBundle? bundle,
 }) async {
   final theme = await loadPdfTheme(bundle: bundle);

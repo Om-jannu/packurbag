@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/action_snack_bar.dart';
 import '../data/split_models.dart';
 import '../providers/repository_providers.dart';
 import '../providers/split_providers.dart';
@@ -38,31 +39,20 @@ Future<void> recordSettlement(
   final messenger = ScaffoldMessenger.of(context);
   final record = added.settlement;
   if (record == null) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          'Could not record the payment (up to $maxSettlements per trip).',
-        ),
-      ),
-    );
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text('Could not record the payment (up to $maxSettlements per trip).')),
+      );
     return;
   }
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: const Text('Payment recorded'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () async {
-            await repo.removeSettlement(
-              userId: userId,
-              tripId: tripId,
-              settlementId: record.id,
-            );
-            ref.invalidate(tripSplitProvider(ids));
-          },
-        ),
-      ),
-    );
+  showActionSnackBar(
+    messenger,
+    message: 'Payment recorded',
+    actionLabel: 'Undo',
+    onAction: () async {
+      await repo.removeSettlement(userId: userId, tripId: tripId, settlementId: record.id);
+      ref.invalidate(tripSplitProvider(ids));
+    },
+  );
 }

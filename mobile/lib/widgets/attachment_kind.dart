@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../components/action_snack_bar.dart';
 import '../data/local_vault.dart';
 
 const _imageExtensions = {'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic', 'heif'};
@@ -41,16 +42,13 @@ Future<void> openAttachmentExternally(BuildContext context, String path) async {
     await LocalVault().withDecryptedCopies([path], (files) async {
       final result = await OpenFilex.open(files.first.path);
       if (result.type == ResultType.done) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: const Text('No app on this phone can open this file.'),
-          action: SnackBarAction(
-            label: 'Share',
-            onPressed: () => LocalVault().withDecryptedCopies(
-              [path],
-              (copies) => SharePlus.instance.share(ShareParams(files: copies)),
-            ),
-          ),
+      showActionSnackBar(
+        messenger,
+        message: 'No app on this phone can open this file.',
+        actionLabel: 'Share',
+        onAction: () => LocalVault().withDecryptedCopies(
+          [path],
+          (copies) => SharePlus.instance.share(ShareParams(files: copies)),
         ),
       );
     });

@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../data/split_models.dart';
+import 'share_name.dart';
 import '../models/expense.dart';
 import '../models/trip.dart';
 import 'csv_encoder.dart';
@@ -64,7 +65,7 @@ Map<String, String> _names(TripSplit split, String youName) => {
 
 /// The expenses and recorded payments of [trip] as CSV rows, oldest first.
 /// [youName] replaces "You" because other people read the file.
-ExpenseExport buildExpenseExport({required Trip trip, required TripSplit split, String youName = youPersonName}) {
+ExpenseExport buildExpenseExport({required Trip trip, required TripSplit split, String youName = shareFallbackName}) {
   final day = DateFormat('yyyy-MM-dd');
   final names = _names(split, youName);
   final expenses = [...trip.expenses]..sort((a, b) => a.date.compareTo(b.date));
@@ -116,7 +117,7 @@ String budgetCsv(Trip trip) {
 
 /// Every piece of user text the expense PDF prints, for the check that the
 /// PDF font has all the characters.
-String expenseReportText({required Trip trip, required TripSplit split, String youName = youPersonName}) {
+String expenseReportText({required Trip trip, required TripSplit split, String youName = shareFallbackName}) {
   return [
     trip.title,
     trip.destination,

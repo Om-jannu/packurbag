@@ -222,6 +222,39 @@ void main() {
       expect(n.id, documentNotificationId('a'));
     });
 
+    test('reminders use the phone zone even when Android reports the old name Asia/Calcutta', () async {
+      final real = NotificationService(
+        backend: backend,
+        localTimeZone: () async => 'Asia/Calcutta',
+        supported: true,
+      );
+      await real.rescheduleDocumentReminders([doc('a', 'Passport', DateTime.utc(2099, 3, 12), 30)]);
+      final when = backend.scheduled.single.when;
+      expect(when.location.name, 'Asia/Kolkata');
+      expect(when.hour, 9);
+      expect(when.timeZoneOffset, const Duration(hours: 5, minutes: 30));
+    });
+    test('a zone name the plugin gives as is, is used for the 09:00 reminder', () async {
+      final real = NotificationService(
+        backend: backend,
+        localTimeZone: () async => 'America/New_York',
+        supported: true,
+      );
+      await real.rescheduleDocumentReminders([doc('a', 'Passport', DateTime.utc(2099, 1, 12), 30)]);
+      final when = backend.scheduled.single.when;
+      expect(when.location.name, 'America/New_York');
+      expect(when.hour, 9);
+    });
+    test('a failing zone lookup never stops reminders from being scheduled', () async {
+      final real = NotificationService(
+        backend: backend,
+        localTimeZone: () async => throw StateError('no plugin'),
+        supported: true,
+      );
+      await real.rescheduleDocumentReminders([doc('a', 'Passport', DateTime.utc(2099, 3, 12), 30)]);
+      expect(backend.scheduled, hasLength(1));
+      expect(backend.scheduled.single.when.hour, 9);
+    });
     test('skips documents with no expiry, no reminder, or already expired', () async {
       await service.rescheduleDocumentReminders([
         doc('a', 'No expiry', null, null),

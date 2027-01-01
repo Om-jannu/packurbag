@@ -8,6 +8,7 @@ import 'package:packurbag/providers/auth_provider.dart';
 import 'package:packurbag/providers/time_zone_providers.dart';
 import 'package:packurbag/screens/time_zone_screen.dart';
 import 'package:packurbag/theme/app_theme.dart';
+import 'package:packurbag/utils/local_time_zone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_api.dart';
@@ -104,6 +105,40 @@ void main() {
     await tester.pumpAndSettle();
     // 08:30 UTC in March 2026 is CET (UTC+1) in Europe.
     expect(tester.widget<Text>(find.byKey(const Key('destinationClockTime'))).data, '09:30');
+    await close(tester);
+  });
+
+  testWidgets('the old name Asia/Calcutta shows Asia/Kolkata as home with no warning', (tester) async {
+    await open(tester, trip('Tokyo'), home: 'Asia/Calcutta');
+    expect(find.byKey(const Key('homeFallback')), findsNothing);
+    expect(find.byKey(const Key('homeGuessed')), findsNothing);
+    expect(tester.widget<Text>(find.byKey(const Key('homeClockTime'))).data, '14:00');
+    expect(find.text('Asia/Kolkata'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('when only the offset is known, the zone is guessed and the note says so', (tester) async {
+    setUpStorage();
+    tester.view.physicalSize = const Size(800, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(_FakeAuth.new),
+          clockProvider.overrideWithValue(() => fixedNow),
+          localTimeZoneProvider.overrideWithValue(
+            () async => const LocalTimeZone('Asia/Kolkata', LocalTimeZoneSource.offsetGuess),
+          ),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: TimeZoneScreen(trip: trip('Tokyo'))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('homeGuessed')), findsOneWidget);
+    expect(find.textContaining('Asia/Kolkata was picked'), findsOneWidget);
+    expect(find.byKey(const Key('homeFallback')), findsNothing);
+    expect(tester.widget<Text>(find.byKey(const Key('homeClockTime'))).data, '14:00');
     await close(tester);
   });
 

@@ -219,6 +219,16 @@ List<Transfer> _settle(List<SplitPerson> people, Map<String, int> cents) {
     balance[creditor] -= amount;
     transfers.add(Transfer(from: people[debtor], to: people[creditor], amount: amount / 100));
   }
+  // Greedy pairing finds lines in order of size, so a partial payment could
+  // move a line from second to fourth. Show them by person instead: the
+  // payer's place in [people] (You first, then the order people were added),
+  // then the receiver's. The order then depends only on who is in the lines,
+  // never on the amounts.
+  final rank = {for (var i = 0; i < people.length; i++) people[i].id: i};
+  transfers.sort((a, b) {
+    final c = rank[a.from.id]!.compareTo(rank[b.from.id]!);
+    return c != 0 ? c : rank[a.to.id]!.compareTo(rank[b.to.id]!);
+  });
   return transfers;
 }
 

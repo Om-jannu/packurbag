@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../components/sheet_messenger.dart';
 import '../data/split_models.dart';
+import '../utils/share_name.dart';
 import '../models/trip.dart';
 import '../providers/currency_providers.dart';
 import '../providers/repository_providers.dart';
@@ -50,7 +51,7 @@ class SplitExportSheet extends ConsumerStatefulWidget {
 class _SplitExportSheetState extends ConsumerState<SplitExportSheet> {
   bool _busy = false;
 
-  String get _you => widget.youName ?? youPersonName;
+  String get _you => widget.youName ?? shareFallbackName;
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;

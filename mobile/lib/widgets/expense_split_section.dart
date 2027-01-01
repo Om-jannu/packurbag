@@ -319,7 +319,7 @@ class ExpenseSplitDraft extends ChangeNotifier {
     if (!severalPayers || total == null || total <= 0) return null;
     final cur = currency.isEmpty ? '' : ' $currency';
     final left = checkPayers(_payersTyped, total).left;
-    if (left == 0) return 'All ${total.toStringAsFixed(2)}$cur accounted for';
+    if (left == 0) return 'All ${total.toStringAsFixed(2)}$cur accounted for (0.00$cur left to assign)';
     return left > 0
         ? '${left.toStringAsFixed(2)}$cur left to assign'
         : '${(-left).toStringAsFixed(2)}$cur too much';
@@ -328,7 +328,10 @@ class ExpenseSplitDraft extends ChangeNotifier {
   /// Null when the split can be saved, otherwise what to tell the user.
   /// [total] is the expense amount as typed (needed to check exact amounts and
   /// what several payers paid).
-  String? validate({double? total}) {
+  String? validate({double? total}) => sharesProblem(total: total) ?? payersProblem(total: total);
+
+  /// What is wrong with who takes part and their shares, or null.
+  String? sharesProblem({double? total}) {
     if (paidById == null) return null;
     if (_shares.isEmpty) return 'Choose who shares this expense.';
     switch (mode) {
@@ -346,6 +349,14 @@ class ExpenseSplitDraft extends ChangeNotifier {
         if (!check.ok) return check.error;
         if (_typedOfChosen.values.any((v) => v <= 0)) return 'Each amount must be above 0.';
     }
+    return null;
+  }
+
+  /// What is wrong with the amounts several payers paid, or null. The amounts
+  /// must add up to the expense amount; until they do the expense cannot be
+  /// saved.
+  String? payersProblem({double? total}) {
+    if (paidById == null) return null;
     if (severalPayers) {
       if (total == null || total <= 0) return 'Enter the expense amount first.';
       final payers = _payersTyped;
