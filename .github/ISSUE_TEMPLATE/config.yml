@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/Om-jannu/packurbag/discussions
+    about: Ask a question or discuss an idea in GitHub Discussions.
+  - name: What's new (changelog)
+    url: https://packurbag.vercel.app/changelog
+    about: Check whether your problem or idea is already covered in a recent release.
+  - name: Report a security vulnerability
+    url: https://github.com/Om-jannu/packurbag/security/advisories/new
+    about: Report security problems privately, not in a public issue.
