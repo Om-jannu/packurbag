@@ -4,7 +4,10 @@
 // plain JSON that could be damaged or edited.
 
 /// Most people a user can add besides themselves ("You" is always extra).
-const maxSplitPeople = 12;
+const maxSplitPeople = 50;
+
+/// Most removed (former) people kept for old expenses.
+const maxFormerSplitPeople = 200;
 
 /// Reserved id of the signed-in user inside every trip's split group.
 const youPersonId = 'you';
@@ -52,6 +55,24 @@ String? cleanSplitName(Object? raw) {
   return collapsed.length > maxSplitNameLength ? collapsed.substring(0, maxSplitNameLength).trimRight() : collapsed;
 }
 
+/// Most names read from one typed or pasted input.
+const maxSplitNamesPerInput = 200;
+
+/// Names typed or pasted in one go ("Asha, Ravi; Meena" or one per line):
+/// split at commas, semicolons and line breaks, each one cleaned with
+/// [cleanSplitName], blanks dropped and repeats (any letter case) removed.
+List<String> parseSplitNames(String raw) {
+  final seen = <String>{};
+  final names = <String>[];
+  for (final part in raw.split(RegExp(r'[,;\n\r]'))) {
+    final name = cleanSplitName(part);
+    if (name == null || !seen.add(name.toLowerCase())) continue;
+    names.add(name);
+    if (names.length >= maxSplitNamesPerInput) break;
+  }
+  return names;
+}
+
 /// Who paid for one expense and how it is shared. [shares] maps each person
 /// who takes part to a relative share: every share 1 is an equal split, 2:1:1
 /// gives the first person half.
@@ -90,7 +111,22 @@ double clampSplitShare(double value) => value.clamp(minSplitShare, maxSplitShare
 /// [people] always starts with 'You' (see [withYou]). Only the people added by
 /// the user count toward [maxSplitPeople].
 class TripSplit {
-  const TripSplit({this.people = const [SplitPerson.you], this.splits = const {}});
+  const TripSplit({
+    this.people = const [SplitPerson.you],
+    this.splits = const {},
+    this.former = const [],
+  });
+
+  /// People removed from the group. They stay here so the expenses they took
+  /// part in or paid keep their shares and names; pickers and the people list
+  /// do not show them, and they do not count toward [maxSplitPeople].
+  final List<SplitPerson> former;
+
+  /// Current and former people: everyone an expense can refer to.
+  List<SplitPerson> get everyone => former.isEmpty ? people : [...people, ...former];
+
+  TripSplit copyWith({List<SplitPerson>? people, Map<String, ExpenseSplit>? splits, List<SplitPerson>? former}) =>
+      TripSplit(people: people ?? this.people, splits: splits ?? this.splits, former: former ?? this.former);
 
   /// Number of people added besides 'You'.
   int get addedCount => people.where((p) => !p.isYou).length;
@@ -110,8 +146,19 @@ class TripSplit {
   /// Keyed by expense id.
   final Map<String, ExpenseSplit> splits;
 
+  /// Person ids ordered by how recently they were used in a saved split (the
+  /// latest saved expense first, payer before the people sharing it).
+  List<String> get recentIds {
+    final seen = <String>{};
+    for (final split in splits.values.toList().reversed) {
+      seen.add(split.paidById);
+      seen.addAll(split.shares.keys);
+    }
+    return seen.toList();
+  }
+
   SplitPerson? person(String id) {
-    for (final p in people) {
+    for (final p in everyone) {
       if (p.id == id) return p;
     }
     return null;
@@ -119,6 +166,7 @@ class TripSplit {
 
   Map<String, dynamic> toJson() => {
         'people': [for (final p in people) p.toJson()],
+        if (former.isNotEmpty) 'former': [for (final p in former) p.toJson()],
         'splits': {for (final e in splits.entries) e.key: e.value.toJson()},
       };
 
@@ -138,6 +186,16 @@ class TripSplit {
       }
     }
     ids.add(youPersonId);
+    final former = <SplitPerson>[];
+    final rawFormer = json['former'];
+    if (rawFormer is List) {
+      for (final raw in rawFormer) {
+        final person = SplitPerson.fromJson(raw);
+        if (person == null || person.isYou || !ids.add(person.id)) continue;
+        if (former.length >= maxFormerSplitPeople) break;
+        former.add(person);
+      }
+    }
     final splits = <String, ExpenseSplit>{};
     final rawSplits = json['splits'];
     if (rawSplits is Map) {
@@ -148,6 +206,6 @@ class TripSplit {
         if (split != null) splits[key] = split;
       }
     }
-    return TripSplit(people: withYou(people), splits: splits);
+    return TripSplit(people: withYou(people), splits: splits, former: former);
   }
 }

@@ -105,7 +105,7 @@ String splitSummaryText({
     ..writeln('Amounts in $currency');
 
   final payers = [
-    for (final p in split.people)
+    for (final p in split.everyone)
       if ((summary.paid[p.id] ?? 0) > 0) p,
   ];
   if (payers.isNotEmpty) {

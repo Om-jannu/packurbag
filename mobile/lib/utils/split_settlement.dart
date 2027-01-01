@@ -66,7 +66,7 @@ SplitSummary computeSettlement({
   required Map<String, double> usdRates,
 }) {
   final currency = trip.budgetCurrency;
-  final cents = <String, int>{for (final p in split.people) p.id: 0};
+  final cents = <String, int>{for (final p in split.everyone) p.id: 0};
   final missing = <String, int>{};
   var unsplit = 0;
   var totalCents = 0;
@@ -86,7 +86,7 @@ SplitSummary computeSettlement({
     final total = (converted * 100).round();
     if (total <= 0) continue;
     final participants = [
-      for (final p in split.people)
+      for (final p in split.everyone)
         if ((entry.shares[p.id] ?? 0) > 0) p.id,
     ];
     if (participants.isEmpty || !cents.containsKey(entry.paidById)) continue;
@@ -105,9 +105,10 @@ SplitSummary computeSettlement({
       fractions[id] = exact - whole;
       assigned += whole;
     }
+    final order = {for (var i = 0; i < participants.length; i++) participants[i]: i};
     final byFraction = [...participants]..sort((a, b) {
         final c = fractions[b]!.compareTo(fractions[a]!);
-        return c != 0 ? c : participants.indexOf(a).compareTo(participants.indexOf(b));
+        return c != 0 ? c : order[a]!.compareTo(order[b]!);
       });
     for (var i = 0; i < total - assigned; i++) {
       final id = byFraction[i % byFraction.length];
@@ -121,9 +122,11 @@ SplitSummary computeSettlement({
   return SplitSummary(
     currency: currency,
     balances: [
-      for (final p in split.people) PersonBalance(person: p, balance: cents[p.id]! / 100),
+      for (final p in split.everyone)
+        // A removed person is listed only while they still owe or are owed.
+        if (cents[p.id] != 0 || !split.former.contains(p)) PersonBalance(person: p, balance: cents[p.id]! / 100),
     ],
-    transfers: _settle(split.people, cents),
+    transfers: _settle(split.everyone, cents),
     unsplitCount: unsplit,
     missingRates: missing,
     totalSplit: totalCents / 100,
