@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/index.js",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "start": "node dist/index.js",
@@ -29,19 +29,19 @@
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "bcrypt": "^6.0.0",
-    "dotenv": "^17.4.2",
-    "hono": "^4.13.23",
+    "dotenv": "^18.0.10",
+    "hono": "^5.0.8",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.13.1",
-    "openai": "^6.49.0"
+    "mongoose": "^9.14.2",
+    "openai": "^7.83.0"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^26.6.11",
-    "mongodb-memory-server": "^11.4.0",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.12",
+    "mongodb-memory-server": "^12.1.0",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "mongodb-memory-server-core": {
