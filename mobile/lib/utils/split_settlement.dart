@@ -26,6 +26,7 @@ class SplitSummary {
     required this.unsplitCount,
     required this.missingRates,
     required this.totalSplit,
+    this.paid = const {},
   });
 
   /// The trip's budget currency; every amount here is in it.
@@ -42,6 +43,10 @@ class SplitSummary {
 
   /// Total of the expenses that are part of the settlement.
   final double totalSplit;
+
+  /// What each person paid for the split expenses, by person id, in
+  /// [currency]. Only people who paid something are listed.
+  final Map<String, double> paid;
 
   bool get isSettled => transfers.isEmpty;
 }
@@ -65,6 +70,7 @@ SplitSummary computeSettlement({
   final missing = <String, int>{};
   var unsplit = 0;
   var totalCents = 0;
+  final paidCents = <String, int>{};
 
   for (final expense in trip.expenses) {
     final entry = split.splits[expense.id];
@@ -87,6 +93,7 @@ SplitSummary computeSettlement({
 
     totalCents += total;
     cents[entry.paidById] = cents[entry.paidById]! + total;
+    paidCents[entry.paidById] = (paidCents[entry.paidById] ?? 0) + total;
     final shareSum = participants.fold<double>(0, (sum, id) => sum + entry.shares[id]!);
     final owed = <String, int>{};
     final fractions = <String, double>{};
@@ -120,6 +127,7 @@ SplitSummary computeSettlement({
     unsplitCount: unsplit,
     missingRates: missing,
     totalSplit: totalCents / 100,
+    paid: {for (final e in paidCents.entries) e.key: e.value / 100},
   );
 }
 

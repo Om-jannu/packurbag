@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packurbag/data/repositories/trips_cache_repository.dart';
+import 'package:packurbag/data/split_models.dart';
 import 'package:packurbag/data/split_repository.dart';
 import 'package:packurbag/models/expense.dart';
 import 'package:packurbag/models/trip.dart';
@@ -68,6 +69,8 @@ void main() {
     WidgetTester tester, {
     List<Expense> expenses = const [],
     Set<String> splitIds = const {},
+    Set<String> youPaidIds = const {},
+    Set<String> paidByAshaWithYouIds = const {},
   }) async {
     setUpStorage(secure: storedTokens());
     tester.view.physicalSize = const Size(800, 3000);
@@ -75,14 +78,32 @@ void main() {
     addTearDown(tester.view.reset);
     share = _Share();
     ratesCalls = 0;
-    if (splitIds.isNotEmpty) {
+    if (splitIds.isNotEmpty || youPaidIds.isNotEmpty || paidByAshaWithYouIds.isNotEmpty) {
       final repo = SplitRepository();
       await repo.addPerson(userId: 'u1', tripId: 't1', name: 'Asha');
       final s = await repo.addPerson(userId: 'u1', tripId: 't1', name: 'Ravi');
-      final a = s.people[0].id;
-      final r = s.people[1].id;
+      final a = s.people[1].id;
+      final r = s.people[2].id;
       for (final id in splitIds) {
         await repo.setSplit(userId: 'u1', tripId: 't1', expenseId: id, paidById: a, shares: {a: 1, r: 1});
+      }
+      for (final id in youPaidIds) {
+        await repo.setSplit(
+          userId: 'u1',
+          tripId: 't1',
+          expenseId: id,
+          paidById: youPersonId,
+          shares: {youPersonId: 1, a: 1, r: 1},
+        );
+      }
+      for (final id in paidByAshaWithYouIds) {
+        await repo.setSplit(
+          userId: 'u1',
+          tripId: 't1',
+          expenseId: id,
+          paidById: a,
+          shares: {youPersonId: 1, a: 1},
+        );
       }
     }
     final trip = _trip(expenses);
@@ -114,7 +135,9 @@ void main() {
 
   testWidgets('adds and removes people and says names stay on the phone', (tester) async {
     await open(tester);
-    expect(find.text('Add the people you travel with. Names stay on this phone.'), findsOneWidget);
+    expect(find.text('You are always in the split. Add the people you travel with. Names stay on this phone.'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget);
+    expect(find.byTooltip('Remove You'), findsNothing); // You cannot be removed
     await addPerson(tester, 'Asha');
     await addPerson(tester, 'Ravi');
     expect(find.text('Asha'), findsOneWidget);
@@ -125,7 +148,29 @@ void main() {
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(find.text('Ravi'), findsNothing);
-    expect(find.text('Add at least two people to split expenses.'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove Asha'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add someone to split expenses with you.'), findsOneWidget);
+  });
+
+  testWidgets('You paid: others owe You, from your point of view', (tester) async {
+    await open(tester, expenses: [_e('e1', 90)], youPaidIds: {'e1'});
+    expect(find.text('get back 60.00 INR'), findsOneWidget);
+    expect(find.text('Asha owes You 30.00 INR'), findsOneWidget);
+    expect(find.text('Ravi owes You 30.00 INR'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shareSettlement')));
+    await tester.pump();
+    // Shared text uses the signed-in name, because others read it.
+    expect(share.texts.single, contains('Asha pays asha INR 30'));
+  });
+
+  testWidgets('someone else paid and You were in the split: You owe them', (tester) async {
+    await open(tester, expenses: [_e('e1', 100)], paidByAshaWithYouIds: {'e1'});
+    expect(find.text('You owe Asha 50.00 INR'), findsOneWidget);
+    expect(find.text('owe 50.00 INR'), findsOneWidget);
   });
 
   testWidgets('shows balances, the transfer and the budget currency', (tester) async {
@@ -133,10 +178,10 @@ void main() {
     expect(find.text('Amounts are in INR, the trip budget currency.'), findsOneWidget);
     expect(find.text('gets back 80.00 INR'), findsOneWidget);
     expect(find.text('owes 80.00 INR'), findsOneWidget);
-    expect(find.text('Ravi pays Asha 80.00 INR'), findsOneWidget);
+    expect(find.text('Ravi owes Asha 80.00 INR'), findsOneWidget);
     await tester.tap(find.byKey(const Key('shareSettlement')));
     await tester.pump();
-    expect(share.texts.single, contains('Ravi pays Asha 80.00 INR'));
+    expect(share.texts.single, contains('Ravi pays Asha INR 80'));
   });
 
   testWidgets('a missing rate is named with its count and retry asks for rates again', (tester) async {
@@ -160,6 +205,34 @@ void main() {
   testWidgets('expenses without a split are counted', (tester) async {
     await open(tester, expenses: [_e('e1', 100), _e('e2', 40), _e('e3', 5)], splitIds: {'e1'});
     expect(find.text('2 expenses are not split'), findsOneWidget);
+  });
+
+  testWidgets('shares a summary; Request via UPI only once a UPI id is saved', (tester) async {
+    await open(tester, expenses: [_e('e1', 90)], youPaidIds: {'e1'});
+    expect(find.text('Share summary'), findsOneWidget);
+    expect(find.text('Request via UPI'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('upiIdField')), 'not an id');
+    await tester.tap(find.byKey(const Key('upiIdSave')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter an ID like name@bank'), findsOneWidget);
+    expect(find.text('Request via UPI'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('upiIdField')), 'asha@okbank');
+    await tester.tap(find.byKey(const Key('upiIdSave')));
+    await tester.pumpAndSettle();
+    expect(find.text('Request via UPI'), findsNWidgets(2));
+
+    await tester.tap(find.text('Request via UPI').first);
+    await tester.pump();
+    expect(share.texts.last, startsWith('Asha pays asha INR 30\nupi://pay?pa=asha@okbank&'));
+    expect(share.texts.last, contains('am=30.00&cu=INR'));
+
+    await tester.tap(find.byKey(const Key('shareSettlement')));
+    await tester.pump();
+    expect(share.texts.last, startsWith('Goa trip: who paid what and who owes whom'));
+    expect(share.texts.last, contains('asha paid INR 90'));
+    expect(share.texts.last, contains('Ravi pays asha INR 30'));
   });
 
   testWidgets('settled groups say so', (tester) async {

@@ -3,7 +3,12 @@
 // never come from the server. Reading is tolerant, because the saved copy is
 // plain JSON that could be damaged or edited.
 
+/// Most people a user can add besides themselves ("You" is always extra).
 const maxSplitPeople = 12;
+
+/// Reserved id of the signed-in user inside every trip's split group.
+const youPersonId = 'you';
+const youPersonName = 'You';
 const maxSplitNameLength = 40;
 const minSplitShare = 0.01;
 const maxSplitShare = 1000.0;
@@ -14,6 +19,11 @@ class SplitPerson {
 
   final String id;
   final String name;
+
+  bool get isYou => id == youPersonId;
+
+  /// The signed-in user, always first in a trip's group.
+  static const you = SplitPerson(id: youPersonId, name: youPersonName);
 
   SplitPerson copyWith({String? name}) => SplitPerson(id: id, name: name ?? this.name);
 
@@ -76,8 +86,24 @@ class ExpenseSplit {
 double clampSplitShare(double value) => value.clamp(minSplitShare, maxSplitShare).toDouble();
 
 /// Everyone and every split of one trip.
+///
+/// [people] always starts with 'You' (see [withYou]). Only the people added by
+/// the user count toward [maxSplitPeople].
 class TripSplit {
-  const TripSplit({this.people = const [], this.splits = const {}});
+  const TripSplit({this.people = const [SplitPerson.you], this.splits = const {}});
+
+  /// Number of people added besides 'You'.
+  int get addedCount => people.where((p) => !p.isYou).length;
+
+  /// [people] with 'You' first: added when missing (saved data from 1.5.0
+  /// builds), moved to the front otherwise. Nobody else is touched, and the
+  /// splits are never changed, so an old expense keeps its original
+  /// participants and 'You' is not silently added to it.
+  static List<SplitPerson> withYou(Iterable<SplitPerson> people) => [
+        SplitPerson.you,
+        for (final p in people)
+          if (!p.isYou) p,
+      ];
 
   final List<SplitPerson> people;
 
@@ -105,11 +131,13 @@ class TripSplit {
     if (rawPeople is List) {
       for (final raw in rawPeople) {
         final person = SplitPerson.fromJson(raw);
-        if (person == null || !ids.add(person.id)) continue;
+        // The reserved id is always rebuilt as 'You' (a saved rename is dropped).
+        if (person == null || person.isYou || !ids.add(person.id)) continue;
         if (people.length >= maxSplitPeople) break;
         people.add(person);
       }
     }
+    ids.add(youPersonId);
     final splits = <String, ExpenseSplit>{};
     final rawSplits = json['splits'];
     if (rawSplits is Map) {
@@ -120,6 +148,6 @@ class TripSplit {
         if (split != null) splits[key] = split;
       }
     }
-    return TripSplit(people: people, splits: splits);
+    return TripSplit(people: withYou(people), splits: splits);
   }
 }

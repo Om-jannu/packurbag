@@ -192,4 +192,121 @@ void main() {
     expect(summary.totalSplit, 0);
     expect(_balance(summary, 'a'), 0);
   });
+
+  group('with You in the group', () {
+    const you = SplitPerson.you;
+
+    test('default: You pay 90, equal three ways including You', () {
+      final summary = computeSettlement(
+        trip: _trip([_e('e1', 90)]),
+        split: TripSplit(
+          people: const [you, _asha, _ravi],
+          splits: {'e1': _s('e1', youPersonId, {youPersonId: 1, 'a': 1, 'r': 1})},
+        ),
+        usdRates: const {},
+      );
+      expect(_balance(summary, youPersonId), 60);
+      expect(_balance(summary, 'a'), -30);
+      expect(_balance(summary, 'r'), -30);
+      expect(summary.transfers.map((t) => (t.from.id, t.to.id, t.amount)),
+          [('a', youPersonId, 30.0), ('r', youPersonId, 30.0)]);
+      expect(_sum(summary).abs(), lessThan(1e-9));
+    });
+
+    test('custom shares 2:1:1 with You paying', () {
+      final summary = computeSettlement(
+        trip: _trip([_e('e1', 100)]),
+        split: TripSplit(
+          people: const [you, _asha, _ravi],
+          splits: {'e1': _s('e1', youPersonId, {youPersonId: 2, 'a': 1, 'r': 1})},
+        ),
+        usdRates: const {},
+      );
+      expect(_balance(summary, youPersonId), 50);
+      expect(_balance(summary, 'a'), -25);
+      expect(_balance(summary, 'r'), -25);
+    });
+
+    test('someone else pays and You owe them', () {
+      final summary = computeSettlement(
+        trip: _trip([_e('e1', 60)]),
+        split: TripSplit(
+          people: const [you, _asha, _ravi],
+          splits: {'e1': _s('e1', 'a', {youPersonId: 1, 'a': 1, 'r': 1})},
+        ),
+        usdRates: const {},
+      );
+      expect(_balance(summary, youPersonId), -20);
+      expect(summary.transfers.map((t) => (t.from.id, t.to.id, t.amount)),
+          [(youPersonId, 'a', 20.0), ('r', 'a', 20.0)]);
+    });
+
+    test('You excluded: You pay but only Asha and Ravi share', () {
+      final summary = computeSettlement(
+        trip: _trip([_e('e1', 100)]),
+        split: TripSplit(
+          people: const [you, _asha, _ravi],
+          splits: {'e1': _s('e1', youPersonId, {'a': 1, 'r': 1})},
+        ),
+        usdRates: const {},
+      );
+      expect(_balance(summary, youPersonId), 100);
+      expect(_balance(summary, 'a'), -50);
+      expect(summary.transfers.every((t) => t.to.isYou), isTrue);
+    });
+
+    test('You excluded and not the payer: You are not part of it', () {
+      final summary = computeSettlement(
+        trip: _trip([_e('e1', 100)]),
+        split: TripSplit(
+          people: const [you, _asha, _ravi],
+          splits: {'e1': _s('e1', 'a', {'a': 1, 'r': 1})},
+        ),
+        usdRates: const {},
+      );
+      expect(_balance(summary, youPersonId), 0);
+      expect(summary.transfers.single.from.id, 'r');
+    });
+
+    test('rounding: 100.00 three ways puts the odd cent on the first in the list, every time', () {
+      final split = TripSplit(
+        people: const [you, _asha, _ravi],
+        splits: {'e1': _s('e1', 'a', {youPersonId: 1, 'a': 1, 'r': 1})},
+      );
+      for (var i = 0; i < 3; i++) {
+        final summary = computeSettlement(trip: _trip([_e('e1', 100)]), split: split, usdRates: const {});
+        expect(_balance(summary, youPersonId), -33.34);
+        expect(_balance(summary, 'r'), -33.33);
+        expect(_balance(summary, 'a'), 66.67);
+        expect(_sum(summary).abs(), lessThan(1e-9));
+      }
+    });
+
+    test('an old expense that never included You does not charge You', () {
+      final summary = computeSettlement(
+        trip: _trip([_e('old', 90)]),
+        split: TripSplit(
+          people: const [you, _asha, _ravi],
+          splits: {'old': _s('old', 'a', {'a': 1, 'r': 2})},
+        ),
+        usdRates: const {},
+      );
+      expect(_balance(summary, youPersonId), 0);
+      expect(_balance(summary, 'a'), 60);
+      expect(_balance(summary, 'r'), -60);
+    });
+
+    test('amounts are in the trip currency', () {
+      final summary = computeSettlement(
+        trip: _trip([_e('e1', 10, currency: 'USD')], currency: 'INR'),
+        split: TripSplit(
+          people: const [you, _asha],
+          splits: {'e1': _s('e1', youPersonId, {youPersonId: 1, 'a': 1})},
+        ),
+        usdRates: const {'USD': 1.0, 'INR': 80.0},
+      );
+      expect(summary.currency, 'INR');
+      expect(summary.transfers.single.amount, 400);
+    });
+  });
 }

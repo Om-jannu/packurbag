@@ -11,6 +11,7 @@ import '../providers/split_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils/split_settlement.dart';
+import '../utils/split_share.dart';
 import '../widgets/sub_screen_header.dart';
 
 /// Named people on a trip and who owes whom. Everything stays on this phone:
@@ -26,10 +27,14 @@ class TripSplitScreen extends ConsumerStatefulWidget {
 
 class _TripSplitScreenState extends ConsumerState<TripSplitScreen> {
   final _name = TextEditingController();
+  final _upi = TextEditingController();
+  String? _upiError;
+  bool _upiLoaded = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _upi.dispose();
     super.dispose();
   }
 
@@ -47,6 +52,67 @@ class _TripSplitScreenState extends ConsumerState<TripSplitScreen> {
         .read(splitRepositoryProvider)
         .addPerson(userId: ids.userId, tripId: ids.tripId, name: name);
     ref.invalidate(tripSplitProvider(ids));
+  }
+
+  Future<void> _saveUpi() async {
+    final userId = ref.read(authProvider).value?.id;
+    if (userId == null) return;
+    final saved = await ref
+        .read(splitRepositoryProvider)
+        .saveUpiId(userId: userId, upiId: _upi.text);
+    final blank = _upi.text.trim().isEmpty;
+    if (!mounted) return;
+    setState(() => _upiError = saved == null && !blank ? 'Enter an ID like name@bank' : null);
+    if (saved != null || blank) {
+      _upi.text = saved ?? '';
+      ref.invalidate(splitUpiIdProvider(userId));
+    }
+  }
+
+  Widget _upiCard(BuildContext context) {
+    final muted = AppTheme.textMuted(context, opacity: 0.6);
+    return Container(
+      decoration: AppTheme.flatCard(context),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('My UPI ID', style: AppTextStyles.sectionTitle(color: AppTheme.textPrimary(context))),
+          const SizedBox(height: 4),
+          Text(
+            'Optional. Adds a pay link to the lines where someone pays you, for INR trips. Stays on this phone.',
+            style: AppTextStyles.caption(color: muted),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('upiIdField'),
+                  controller: _upi,
+                  maxLength: 128,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _saveUpi(),
+                  decoration: InputDecoration(
+                    hintText: 'name@bank',
+                    counterText: '',
+                    errorText: _upiError,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                key: const Key('upiIdSave'),
+                onPressed: _saveUpi,
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _renamePerson(SplitPerson person) async {
@@ -105,6 +171,13 @@ class _TripSplitScreenState extends ConsumerState<TripSplitScreen> {
     final userId = ref.watch(authProvider).value?.id;
     final live = userId == null ? null : ref.watch(tripsProvider(userId)).value;
     final trip = live?.where((t) => t.id == widget.trip.id).firstOrNull ?? widget.trip;
+    if (userId != null && !_upiLoaded) {
+      final saved = ref.watch(splitUpiIdProvider(userId));
+      if (saved.hasValue) {
+        _upiLoaded = true;
+        _upi.text = saved.value ?? '';
+      }
+    }
     final split = userId == null
         ? null
         : ref.watch(tripSplitProvider((userId: userId, tripId: trip.id)));
@@ -123,6 +196,8 @@ class _TripSplitScreenState extends ConsumerState<TripSplitScreen> {
                         _peopleCard(context, split.value ?? const TripSplit()),
                         const SizedBox(height: 16),
                         _SettleUpCard(trip: trip, split: split.value ?? const TripSplit()),
+                        const SizedBox(height: 16),
+                        _upiCard(context),
                       ],
                     ),
             ),
@@ -134,7 +209,7 @@ class _TripSplitScreenState extends ConsumerState<TripSplitScreen> {
 
   Widget _peopleCard(BuildContext context, TripSplit split) {
     final muted = AppTheme.textMuted(context, opacity: 0.6);
-    final full = split.people.length >= maxSplitPeople;
+    final full = split.addedCount >= maxSplitPeople;
     return Container(
       decoration: AppTheme.flatCard(context),
       padding: const EdgeInsets.all(16),
@@ -144,12 +219,11 @@ class _TripSplitScreenState extends ConsumerState<TripSplitScreen> {
           Text('People', style: AppTextStyles.sectionTitle(color: AppTheme.textPrimary(context))),
           const SizedBox(height: 4),
           Text(
-            'Add the people you travel with. Names stay on this phone.',
+            'You are always in the split. Add the people you travel with. Names stay on this phone.',
             style: AppTextStyles.caption(color: muted),
           ),
           const SizedBox(height: 12),
-          if (split.people.isNotEmpty)
-            Wrap(
+          Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
@@ -157,13 +231,13 @@ class _TripSplitScreenState extends ConsumerState<TripSplitScreen> {
                   InputChip(
                     key: Key('person_${person.id}'),
                     label: Text(person.name),
-                    onPressed: () => _renamePerson(person),
-                    onDeleted: () => _removePerson(person),
+                    onPressed: person.isYou ? null : () => _renamePerson(person),
+                    onDeleted: person.isYou ? null : () => _removePerson(person),
                     deleteButtonTooltipMessage: 'Remove ${person.name}',
                   ),
               ],
             ),
-          if (split.people.isNotEmpty) const SizedBox(height: 12),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -205,22 +279,14 @@ String missingRatesText(Map<String, int> missing) {
   return codes.map((c) => '${_plural(missing[c]!, 'expense', 'expenses')} in $c').join(', ');
 }
 
-String settleUpText(Trip trip, SplitSummary summary) {
-  final buffer = StringBuffer()..writeln('${trip.title}: settle up (${summary.currency})');
-  if (summary.transfers.isEmpty) {
-    buffer.writeln('Everyone is settled up.');
-  } else {
-    for (final t in summary.transfers) {
-      buffer.writeln('${t.from.name} pays ${t.to.name} ${_money(t.amount)} ${summary.currency}');
-    }
-  }
-  if (summary.missingRates.isNotEmpty) {
-    buffer.writeln('Not included: ${missingRatesText(summary.missingRates)} (no exchange rate).');
-  }
-  if (summary.unsplitCount > 0) {
-    buffer.writeln('${_plural(summary.unsplitCount, 'expense is', 'expenses are')} not split.');
-  }
-  return buffer.toString().trimRight();
+/// "You owe Asha 10.00 INR", "Asha owes You 10.00 INR" or "Asha owes Ben ...".
+/// [youName] is the signed-in user's name, used in place of "You" in text that
+/// other people read.
+String transferText(Transfer t, String currency, {String? youName}) {
+  final amount = '${_money(t.amount)} $currency';
+  String who(SplitPerson p) => p.isYou ? (youName ?? 'You') : p.name;
+  final verb = t.from.isYou && youName == null ? 'owe' : 'owes';
+  return '${who(t.from)} $verb ${who(t.to)} $amount';
 }
 
 class _SettleUpCard extends ConsumerWidget {
@@ -234,13 +300,16 @@ class _SettleUpCard extends ConsumerWidget {
     final muted = AppTheme.textMuted(context, opacity: 0.6);
     final primary = AppTheme.textPrimary(context);
     final rates = ref.watch(usdRatesProvider);
+    final user = ref.watch(authProvider).value;
+    final youName = user?.username;
+    final upiId = user == null ? null : ref.watch(splitUpiIdProvider(user.id)).value;
 
     Widget header(String text) => Text(text, style: AppTextStyles.sectionTitle(color: primary));
 
     Widget body() {
-      if (split.people.length < 2) {
+      if (split.addedCount < 1) {
         return Text(
-          'Add at least two people to split expenses.',
+          'Add someone to split expenses with you.',
           style: AppTextStyles.body(color: muted),
         );
       }
@@ -281,9 +350,9 @@ class _SettleUpCard extends ConsumerWidget {
                     Expanded(child: Text(b.person.name, style: AppTextStyles.body(color: primary))),
                     Text(
                       b.balance > 0
-                          ? 'gets back ${_money(b.balance)} ${summary.currency}'
+                          ? '${b.person.isYou ? 'get back' : 'gets back'} ${_money(b.balance)} ${summary.currency}'
                           : b.balance < 0
-                              ? 'owes ${_money(-b.balance)} ${summary.currency}'
+                              ? '${b.person.isYou ? 'owe' : 'owes'} ${_money(-b.balance)} ${summary.currency}'
                               : 'settled',
                       key: Key('balance_${b.person.id}'),
                       style: AppTextStyles.body(color: b.balance < 0 ? AppTheme.coral : primary),
@@ -298,9 +367,24 @@ class _SettleUpCard extends ConsumerWidget {
               Text('To settle up', style: AppTextStyles.label(color: muted)),
               const SizedBox(height: 4),
               for (final t in summary.transfers)
-                Text(
-                  '${t.from.name} pays ${t.to.name} ${_money(t.amount)} ${summary.currency}',
-                  style: AppTextStyles.bodyBold(color: primary),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        transferText(t, summary.currency),
+                        key: Key('transfer_${t.from.id}_${t.to.id}'),
+                        style: AppTextStyles.bodyBold(color: primary),
+                      ),
+                    ),
+                    if (upiLinkForTransfer(t, summary.currency, trip: trip, upiId: upiId, youName: youName) != null)
+                      TextButton(
+                        key: Key('requestUpi_${t.from.id}'),
+                        onPressed: () => ref.read(shareServiceProvider).shareText(
+                              requestLine(t, summary.currency, trip: trip, upiId: upiId, youName: youName),
+                            ),
+                        child: const Text('Request via UPI'),
+                      ),
+                  ],
                 ),
             ],
           ],
@@ -335,9 +419,17 @@ class _SettleUpCard extends ConsumerWidget {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               key: const Key('shareSettlement'),
-              onPressed: () => ref.read(shareServiceProvider).shareText(settleUpText(trip, summary)),
+              onPressed: () => ref.read(shareServiceProvider).shareText(
+                    splitSummaryText(
+                      trip: trip,
+                      split: split,
+                      summary: summary,
+                      upiId: upiId,
+                      youName: youName,
+                    ),
+                  ),
               icon: const Icon(LucideIcons.share2, size: 16),
-              label: const Text('Share'),
+              label: const Text('Share summary'),
             ),
           ],
         ],
