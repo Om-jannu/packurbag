@@ -41,7 +41,9 @@ export default function PrivacyPage() {
           This data, and the rest of your account data, is stored in a hosted database (MongoDB
           Atlas). The app does not encrypt it separately. Only your travel documents, your
           emergency card and your lost-phone card are encrypted by the app on your phone, and
-          they are never uploaded.
+          they are never uploaded. By default, MongoDB Atlas encrypts stored data at rest with
+          its cloud provider&apos;s disk encryption (AES-256) and protects connections to the
+          database with TLS in transit. The app adds no extra encryption on top for this data.
         </p>
         <p className="mt-2">
           The app also keeps a copy of your trips stored on your phone, in the app&apos;s private
