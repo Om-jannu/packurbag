@@ -43,15 +43,19 @@ Only claim what README.md supports:
 - AI Travel Assistant: destination-aware trip advice.
 - Currency Converter (offline cheat sheet from the last saved rates) and Language Translation.
 - Trip recap and entry checklist (prompts to check against official sources, not rules for any country).
-- Update notice: once a day the app asks GitHub (public API) whether a newer release exists and offers a banner with release notes and a Download button that opens the right APK in the browser. Profile has a manual "Check for updates" row. Nothing installs by itself, there is no forced update. GitHub sees the phone's IP address like any website visit; nothing else is sent.
+- Update notice: once a day the app asks GitHub (public API) whether a newer release exists and offers a banner with release notes and a Download button that opens the right APK in the browser. Profile has a manual "Check for updates" row. From 1.5.0 an Install button downloads the APK from GitHub on request, verifies it, and Android always asks the user to confirm (permission REQUEST_INSTALL_PACKAGES, used only for this). Nothing installs by itself. GitHub sees the phone's IP address like any website visit; nothing else is sent.
+- Minimum version: the app asks our server (`/app-config`) for the lowest supported version and shows an update-required screen below it. It never blocks SOS or the emergency screens and fails open if the server is unreachable.
+- UPI screenshot to expense (read on the phone, nothing saved until confirmed), budget alerts at 80% and 100%, expense splitting with settle-up, before-you-leave checklist, time zone and jet-lag helper, lost-phone card (encrypted, on the phone) and a countdown home-screen widget (off until the user adds it).
+- Offline phrasebook in eight languages, written by an AI model and not yet checked by native speakers. Do not claim native-verified phrases.
 - Safety: emergency card encrypted on the phone and never uploaded; emergency numbers for a few countries from public listings, to verify locally; safety check-in timer with an alarm that opens the SOS screen (can be delayed by Android battery and alarm limits, contacts no one).
 - SOS can also be opened from a Quick Settings tile or home-screen widget the user adds; it only opens the screen with its countdown.
 - Emergency SOS: countdown, slide-to-cancel, auto-dials the first emergency contact, then opens a pre-filled SMS with location; one tap texts the other contacts.
 
 Privacy facts (what leaves the phone):
 - Sent to our server and on to Groq (AI provider): AI assistant messages, translator text, trip planner inputs (destination, dates, budget, interests) and pasted booking text. Planner and booking text are not stored or logged by the server.
+- Sent to our server: the minimum-version check on launch (no account data, IP only). Sent to GitHub: the APK download when the user taps Install.
 - Sent to our server: itinerary cards sent in chat (stored like any message, deleted after a year).
-- On the phone only: documents and receipt photos, the vault backup file, receipt and expiry-date scanning, emergency card, check-in, entry checklist, trip recap, reminders.
+- On the phone only: UPI screenshot reading, split data, lost-phone card, phrasebook, documents and receipt photos, the vault backup file, receipt and expiry-date scanning, emergency card, check-in, entry checklist, trip recap, reminders.
 - Not sent anywhere: SOS tile, widget and check-in contact no one. Packurbag does not contact emergency services.
 
 Caveats that limit claims:

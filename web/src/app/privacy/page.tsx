@@ -124,6 +124,19 @@ export default function PrivacyPage() {
           nothing.
         </p>
         <p className="mt-2">
+          When you tap Install in the app, it downloads the update file from GitHub, which sees
+          your phone&apos;s IP address, and checks it before handing it to Android, which asks you
+          to confirm. The app asks for Android&apos;s &quot;install unknown apps&quot; permission
+          (REQUEST_INSTALL_PACKAGES) for this and nothing else. When it opens, the app also asks our
+          server which is the lowest version still supported. That request carries no account
+          data, and our server sees your IP address as it does for any request.
+        </p>
+        <p className="mt-2">
+          If you share a UPI payment screenshot to Packurbag, the amount and payee are read on
+          your phone and the screenshot is not uploaded. It is only kept, encrypted, if you save the
+          expense with it as a receipt.
+        </p>
+        <p className="mt-2">
           Our backend runs on Render and stores data in MongoDB Atlas. The Emergency SOS feature
           doesn&apos;t send anything to our servers: it uses your phone to call your saved
           contact and open a text message with your location.
