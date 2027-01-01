@@ -58,12 +58,14 @@ jobs:
           fi
           echo "Tag $GITHUB_REF_NAME matches pubspec.yaml version $version."
 
+      # JDK 21: the Android Gradle Plugin 9.3 lint calls JDK 21 APIs and
+      # crashes on JDK 17 (NoSuchMethodError List.removeLast).
       # `cache: gradle` keeps ~/.gradle (dependencies and the wrapper
       # distribution) between runs, keyed on these files.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
           cache: gradle
           cache-dependency-path: |
             mobile/android/**/*.gradle*
