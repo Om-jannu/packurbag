@@ -7,6 +7,7 @@ import User from "../../src/models/userSchema";
 import RefreshToken from "../../src/models/refreshTokenSchema";
 import Message from "../../src/models/messageSchema";
 import Trip from "../../src/models/tripSchema";
+import SplitRequest from "../../src/models/splitRequestSchema";
 import type { createApp as CreateApp } from "../../src/app";
 
 type App = ReturnType<typeof CreateApp>;
@@ -46,6 +47,7 @@ export interface TestApp {
     RefreshToken: typeof RefreshToken;
     Message: typeof Message;
     Trip: typeof Trip;
+    SplitRequest: typeof SplitRequest;
   };
   stop(): Promise<void>;
 }
@@ -152,5 +154,5 @@ export async function startTestApp(opts: { env?: Record<string, string> } = {}):
     if (memoryServer) await memoryServer.stop();
   }
 
-  return { app, request, registerUser, models: { User, RefreshToken, Message, Trip }, stop };
+  return { app, request, registerUser, models: { User, RefreshToken, Message, Trip, SplitRequest }, stop };
 }

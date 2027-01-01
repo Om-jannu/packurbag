@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { readJson } from "../lib/validation";
 import User from "../models/userSchema";
 import Message from "../models/messageSchema";
+import SplitRequest from "../models/splitRequestSchema";
 import RefreshToken from "../models/refreshTokenSchema";
 import Trip from "../models/tripSchema";
 import Report, { REPORT_RETENTION_MS } from "../models/reportSchema";
@@ -106,7 +107,7 @@ accountRoutes.post("/change-password", passwordCheckLimit, async (c) => {
 // Permanently deletes the account and everything stored with it: the user
 // document (profile, location, recovery codes, block list), every trip
 // document (with its itinerary, packing list and expenses), every refresh
-// token, every message the user sent or received, and the user's id in other
+// token, every message and split request the user sent or received, and the user's id in other
 // people's block lists. Reports the user filed or that were filed about them
 // are kept for 90 days with a copy of the username, then deleted
 // automatically, so deleting an account can't erase a report before anyone
@@ -132,6 +133,8 @@ accountRoutes.delete("/", passwordCheckLimit, async (c) => {
     // the conversation goes too. The only copies left are the messages saved
     // inside reports, which expire 90 days from now (below).
     await Message.deleteMany({ $or: [{ senderId: userId }, { receiverId: userId }] });
+    // Split requests are removed from both sides too, like messages.
+    await SplitRequest.deleteMany({ $or: [{ requesterId: userId }, { payerId: userId }] });
     await RefreshToken.deleteMany({ userId });
     await Trip.deleteMany({ userId });
     // $min keeps the earlier date when both people delete their accounts, so

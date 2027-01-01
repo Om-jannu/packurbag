@@ -4,7 +4,7 @@ import { parseItineraryPayload } from "../lib/itinerary-share";
 import { conversationIdFor } from "../lib/conversations";
 import mongoose from "mongoose";
 import Message from "../models/messageSchema";
-import User from "../models/userSchema";
+import { checkCanContact } from "../lib/contact-rules";
 import { requireAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rate-limit";
 import type { AppEnv } from "../types/hono";
@@ -17,15 +17,16 @@ const MAX_TEXT_LENGTH = 1000;
 const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGE_SIZE = 200;
 
-// Returns the latest messages, oldest first. The chat screen polls this
-// every few seconds, so it isn't rate limited; it is capped in size instead.
+// Returns the latest messages, oldest first. The chat screen polls this every
+// 4 to 60 seconds (at most about 15 a minute), so the limit is 30 per minute
+// per user; responses are also capped in size.
 // Older history is available with ?before=<ISO date of the oldest message>.
 // The 1.2 app polls with ?after=<ISO date of the newest message it has>, which
 // returns only newer messages and is usually an empty list, so a quiet chat
 // costs almost nothing. Without ?after the response is the same as before, so
 // older app versions keep working. The {conversationId, createdAt} index
 // serves both directions.
-messagesRoutes.get("/:otherUserId", async (c) => {
+messagesRoutes.get("/:otherUserId", rateLimit({ limit: 30, windowMs: 60 * 1000 }), async (c) => {
   const otherUserId = c.req.param("otherUserId");
   if (!mongoose.isValidObjectId(otherUserId)) {
     return c.json({ success: false, message: "Invalid user id" }, 400);
@@ -102,44 +103,11 @@ messagesRoutes.post("/", rateLimit({ limit: 60, windowMs: 10 * 60 * 1000 }), asy
     throw new ValidationError("Unknown message type");
   }
   try {
+    const contact = await checkCanContact(senderId, receiverId);
+    if (!contact.ok) {
+      return c.json({ success: false, message: contact.message }, contact.status);
+    }
     const conversationId = conversationIdFor(senderId, receiverId);
-    const [receiver, sender] = await Promise.all([
-      User.findById(receiverId).select("isDiscoverable blockedUserIds"),
-      User.findById(senderId).select("blockedUserIds"),
-    ]);
-    // The access token outlives a deleted account by up to 15 minutes; a
-    // message sent then would never be removed with the account.
-    if (!sender) {
-      return c.json({ success: false, message: "User not found" }, 404);
-    }
-    if (!receiver) {
-      return c.json({ success: false, message: "That traveler no longer exists" }, 404);
-    }
-    if (sender.blockedUserIds.some((id) => id.equals(receiverId))) {
-      return c.json(
-        { success: false, message: "You've blocked this traveler. Unblock them to send a message." },
-        403
-      );
-    }
-    // Same text as for a traveler who has opted out below, so a blocked
-    // sender can't tell that they've been blocked.
-    if (receiver.blockedUserIds.some((id) => id.equals(senderId))) {
-      return c.json({ success: false, message: "This traveler isn't accepting new messages" }, 403);
-    }
-    // New conversations can only be started with someone who has opted in
-    // to being discovered. Once they've replied, the conversation can carry
-    // on even if they later turn discoverability off.
-    if (!receiver.isDiscoverable) {
-      // Messages expire after a year, so a reply older than that no longer
-      // counts and the conversation can't be reopened from it.
-      const theyReplied = await Message.exists({ conversationId, senderId: receiverId });
-      if (!theyReplied) {
-        return c.json(
-          { success: false, message: "This traveler isn't accepting new messages" },
-          403
-        );
-      }
-    }
     const message = await Message.create({
       conversationId,
       senderId,
