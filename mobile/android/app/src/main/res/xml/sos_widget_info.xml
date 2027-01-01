@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SOS shortcut. Default 2x2 on Android 12+, 2x1 on older versions. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/sos_widget_description"
-    android:initialLayout="@layout/sos_widget"
+    android:initialLayout="@layout/sos_widget_compact"
+    android:maxResizeHeight="250dp"
+    android:maxResizeWidth="400dp"
+    android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
     android:minWidth="110dp"
-    android:minHeight="110dp"
-    android:resizeMode="none"
+    android:previewImage="@drawable/sos_widget_preview"
+    android:previewLayout="@layout/sos_widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="2"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />
