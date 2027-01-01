@@ -21,10 +21,12 @@ import '../data/repositories/lost_phone_card_repository.dart';
 import '../data/repositories/message_repository.dart';
 import '../data/repositories/packing_repository.dart';
 import '../data/repositories/safety_repository.dart';
+import '../data/repositories/split_request_repository.dart';
 import '../data/repositories/trip_repository.dart';
 import '../data/repositories/trips_cache_repository.dart';
 import '../data/repositories/weather_repository.dart';
 import '../services/notification_service.dart';
+import '../services/split_request_notifier.dart';
 import '../services/text_recognizer_service.dart';
 import '../utils/share_service.dart';
 
@@ -69,6 +71,13 @@ final discoveryRepositoryProvider = Provider<DiscoveryRepository>(
 final messageRepositoryProvider = Provider<MessageRepository>(
   (ref) => MessageRepository(ref.watch(apiClientProvider)),
 );
+
+final splitRequestRepositoryProvider = Provider<SplitRequestRepository>(
+  (ref) => SplitRequestRepository(ref.watch(apiClientProvider)),
+);
+
+/// Which payment request statuses already got a notice, kept on the phone.
+final splitRequestSeenStoreProvider = Provider<SplitRequestSeenStore>((ref) => SplitRequestSeenStore());
 
 final localVaultProvider = Provider<LocalVault>((ref) => LocalVault());
 

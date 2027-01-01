@@ -33,6 +33,7 @@ void main() {
       '/translate',
       '/expenses/from-screenshot',
       '/account/delete',
+      '/split-requests',
     ]) {
       expect(forcedUpdateRedirect(blocked: true, location: path), '/update-required', reason: path);
     }

@@ -45,6 +45,18 @@ Future<_Fonts> _loadFonts(AssetBundle bundle) async {
   return _fonts = _Fonts(data['regular']!, data['bold']!, data['italic']!, data['boldItalic']!);
 }
 
+/// The bundled Plus Jakarta Sans as a PDF theme, shared by every PDF the app
+/// builds.
+Future<pw.ThemeData> loadPdfTheme({AssetBundle? bundle}) async {
+  final fonts = await _loadFonts(bundle ?? rootBundle);
+  return pw.ThemeData.withFont(
+    base: pw.Font.ttf(fonts.regular),
+    bold: pw.Font.ttf(fonts.bold),
+    italic: pw.Font.ttf(fonts.italic),
+    boldItalic: pw.Font.ttf(fonts.boldItalic),
+  );
+}
+
 /// Characters in [text] that the PDF font has no glyph for. Whitespace and
 /// control characters never count.
 Future<Set<String>> unsupportedCharacters(String text, {AssetBundle? bundle}) async {
@@ -84,13 +96,7 @@ String _dateRange(Trip trip) {
 
 /// The PDF bytes for the whole trip, or for [day] (a stored calendar day) only.
 Future<Uint8List> buildItineraryPdf(Trip trip, {DateTime? day, AssetBundle? bundle}) async {
-  final fonts = await _loadFonts(bundle ?? rootBundle);
-  final theme = pw.ThemeData.withFont(
-    base: pw.Font.ttf(fonts.regular),
-    bold: pw.Font.ttf(fonts.bold),
-    italic: pw.Font.ttf(fonts.italic),
-    boldItalic: pw.Font.ttf(fonts.boldItalic),
-  );
+  final theme = await loadPdfTheme(bundle: bundle);
   final items = selectItems(trip, day);
   final byDay = <DateTime, List<ItineraryItem>>{};
   for (final item in items) {

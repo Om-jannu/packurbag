@@ -35,7 +35,16 @@ class TravelerPickerSheet extends ConsumerStatefulWidget {
     super.key,
     required this.messages,
     this.omittedItems = 0,
-  });
+  }) : pickOnly = false;
+
+  /// Only lets the user choose a traveler and pops with it. Nothing is sent
+  /// and nothing is asked; the caller decides what to do with the choice.
+  const TravelerPickerSheet.pick({super.key})
+      : messages = const [],
+        omittedItems = 0,
+        pickOnly = true;
+
+  final bool pickOnly;
 
   final List<OutgoingMessage> messages;
 
@@ -52,6 +61,10 @@ class _TravelerPickerSheetState extends ConsumerState<TravelerPickerSheet> {
   bool get _isCard => widget.messages.length == 1 && widget.messages.first.type != null;
 
   Future<void> _choose(NearbyTraveler traveler) async {
+    if (widget.pickOnly) {
+      Navigator.pop(context, traveler);
+      return;
+    }
     final userId = ref.read(authProvider).value?.id;
     if (userId == null || _sending) return;
     final confirmed = await showDialog<bool>(
@@ -125,7 +138,7 @@ class _TravelerPickerSheetState extends ConsumerState<TravelerPickerSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Send to a nearby traveler',
+          Text(widget.pickOnly ? 'Choose a nearby traveler' : 'Send to a nearby traveler',
               style: AppTextStyles.appBarTitle(color: AppTheme.textPrimary(context))),
           const SizedBox(height: 12),
           Flexible(
@@ -170,4 +183,13 @@ class _TravelerPickerSheetState extends ConsumerState<TravelerPickerSheet> {
       ),
     );
   }
+}
+
+/// Lets the user choose a nearby traveler and returns them, or null when the
+/// sheet is dismissed. Nothing is sent.
+Future<NearbyTraveler?> showTravelerPicker(BuildContext context) {
+  return showFormSheet<NearbyTraveler>(
+    context,
+    builder: (_) => const TravelerPickerSheet.pick(),
+  );
 }

@@ -3,14 +3,9 @@ import 'package:intl/intl.dart';
 import '../data/split_models.dart';
 import '../models/trip.dart';
 import 'split_settlement.dart';
+import 'upi_id.dart';
 
-final _upiIdPattern = RegExp(r'^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.]{1,63}$');
-
-/// The UPI id trimmed, or null when it is not shaped like `name@bank`.
-String? normalizeUpiId(String raw) {
-  final id = raw.trim();
-  return _upiIdPattern.hasMatch(id) ? id : null;
-}
+export 'upi_id.dart';
 
 /// Amount for people to read: "1,250" or "1,250.50".
 String formatShareAmount(double amount) {
@@ -44,6 +39,10 @@ String _cap(String s, int max) {
   final runes = s.runes.toList();
   return runes.length <= max ? s : String.fromCharCodes(runes.take(max));
 }
+
+/// The payment note for a trip: "Goa trip" (a title already ending in
+/// "trip" is kept as it is).
+String tripPaymentNote(Trip trip) => _tripLabel(trip);
 
 String _tripLabel(Trip trip) {
   final title = trip.title.trim();
@@ -126,6 +125,11 @@ String splitSummaryText({
     for (final t in summary.transfers) {
       buffer.writeln(requestLine(t, currency, trip: trip, upiId: upiId, youName: youName));
     }
+  }
+  if (summary.settlements.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln('Payments recorded by the sender are already subtracted.');
   }
   if (summary.missingRates.isNotEmpty) {
     final codes = summary.missingRates.keys.toList()..sort();

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/split_models.dart';
+import '../services/upi_pay_service.dart';
 import 'repository_providers.dart';
 
 /// The named people and splits of one trip, read from the phone. Call
@@ -14,3 +15,6 @@ final tripSplitProvider =
 final splitUpiIdProvider = FutureProvider.family<String?, String>((ref, userId) {
   return ref.watch(splitRepositoryProvider).loadUpiId(userId: userId);
 });
+
+/// Opens the user's own UPI app with a pay link. Overridden in tests.
+final upiPayServiceProvider = Provider<UpiPayService>((ref) => const UpiPayService());

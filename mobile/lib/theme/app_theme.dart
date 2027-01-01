@@ -94,6 +94,28 @@ class AppTheme {
     return Theme.of(context).brightness == Brightness.dark ? tealDark : Colors.white;
   }
 
+  /// Text colour for money someone gets back. Brand teal on light surfaces,
+  /// brand amber on dark ones. At least 4.5:1 on white, paper `#edf4f5` and
+  /// the dark card surface (checked in test/theme/split_colors_test.dart).
+  static Color owedText(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark ? amber : teal;
+  }
+
+  /// Text colour for money someone owes: brand coral `#ef533a` darkened
+  /// (light) or lightened (dark) until it reaches 4.5:1 on its surface.
+  static Color owesText(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark ? owesTextDark : owesTextLight;
+  }
+
+  static const owesTextLight = Color(0xFFD12B11);
+  static const owesTextDark = Color(0xFFF2705B);
+
+  /// Soft fills (about 12% of the same hues) for chips behind [owedText].
+  static Color owedFill(BuildContext context) => owedText(context).withValues(alpha: 0.12);
+
+  /// Soft fill behind [owesText].
+  static Color owesFill(BuildContext context) => owesText(context).withValues(alpha: 0.12);
+
   /// A flat, borderless tinted container decoration — the reusable
   /// `rounded-2xl bg-black/[0.03]` card look used throughout every mock.
   static BoxDecoration flatCard(BuildContext context, {double radius = radiusLg, Color? color}) {

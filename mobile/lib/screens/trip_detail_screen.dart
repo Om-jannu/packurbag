@@ -1,12 +1,9 @@
-import 'dart:io';
 
-import 'package:csv/csv.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/app_exception.dart';
@@ -28,6 +25,7 @@ import '../providers/split_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
+import '../utils/expense_export.dart';
 import '../utils/maps_link.dart';
 import '../widgets/category_color.dart';
 import '../widgets/attachment_kind.dart';
@@ -845,7 +843,7 @@ class _BudgetTab extends ConsumerWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _exportCsv(context),
+                  onPressed: () => _exportCsv(context, ref),
                   icon: const Icon(LucideIcons.download, size: 16),
                   label: const Text('Export CSV'),
                 ),
@@ -899,31 +897,14 @@ class _BudgetTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _exportCsv(BuildContext context) async {
+  Future<void> _exportCsv(BuildContext context, WidgetRef ref) async {
     try {
-      final rows = <List<dynamic>>[
-        ['Date', 'Title', 'Category', 'Amount', 'Currency'],
-        for (final expense in [
-          ...trip.expenses,
-        ]..sort((a, b) => a.date.compareTo(b.date)))
-          [
-            DateFormat('yyyy-MM-dd').format(expense.date),
-            expense.title,
-            expense.category,
-            expense.amount,
-            expense.currency,
-          ],
-      ];
-      final tempDir = await getTemporaryDirectory();
-      final safeTitle = trip.title.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '_');
-      final file = File('${tempDir.path}/${safeTitle}_budget.csv');
-      await file.writeAsString(csv.encode(rows));
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          text: 'Budget export for ${trip.title}',
-        ),
-      );
+      await ref.read(shareServiceProvider).shareFile(
+            fileName: exportFileName(trip.title, 'budget', 'csv'),
+            content: budgetCsv(trip),
+            mimeType: 'text/csv',
+            text: 'Budget export for ${trip.title}',
+          );
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1114,7 +1095,7 @@ class _ExpenseTile extends ConsumerWidget {
     );
     final photos = receiptsAsync.value ?? const <String>[];
     final split = ref.watch(tripSplitProvider((userId: userId, tripId: tripId))).value;
-    final splitLine = split == null ? null : _splitCaption(split, expense.id);
+    final splitLine = split == null ? null : splitCaption(split, expense.id);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: AppTheme.flatCard(context, radius: AppTheme.radiusMd),
@@ -1505,13 +1486,24 @@ class _DocumentCard extends StatelessWidget {
   }
 }
 
-/// "Paid by Asha · split 3 ways", or null when the expense has no split.
-String? _splitCaption(TripSplit split, String expenseId) {
+/// "Paid by Asha · split 3 ways" ("Paid by Asha and You · ..." when several
+/// people paid), or null when the expense has no split.
+String? splitCaption(TripSplit split, String expenseId) {
   final entry = split.splits[expenseId];
   if (entry == null) return null;
-  final payer = split.person(entry.paidById)?.name;
-  if (payer == null) return null;
+  final payers = [
+    for (final id in entry.payerIds)
+      if (split.person(id) != null) split.person(id)!.name,
+  ];
+  if (payers.isEmpty) return null;
+  final payer = payers.length == 1
+      ? payers.first
+      : '${payers.sublist(0, payers.length - 1).join(', ')} and ${payers.last}';
   final ways = entry.shares.length;
-  return 'Paid by $payer · split $ways ${ways == 1 ? 'way' : 'ways'}'
-      '${entry.isEqual ? '' : ' (custom shares)'}';
+  final how = switch (entry.mode) {
+    SplitMode.percent => ' (by percent)',
+    SplitMode.exact => ' (exact amounts)',
+    _ => entry.isEqual ? '' : ' (custom shares)',
+  };
+  return 'Paid by $payer · split $ways ${ways == 1 ? 'way' : 'ways'}$how';
 }

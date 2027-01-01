@@ -4,7 +4,7 @@ import 'package:packurbag/utils/chat_poll_controller.dart';
 // testWidgets runs inside fake time, so tester.pump(duration) moves the
 // controller's timers forward without the test actually waiting.
 void main() {
-  testWidgets('quiet polls wait 4, 8, 15, 30 and then 30 seconds', (tester) async {
+  testWidgets('quiet polls wait 4, 8, 15, 60 and then 60 seconds', (tester) async {
     var now = 0;
     final calls = <int>[];
     final controller = ChatPollController(poll: () async {
@@ -12,11 +12,11 @@ void main() {
       return false;
     })
       ..start();
-    for (var s = 1; s <= 4 + 8 + 15 + 30 + 30; s++) {
+    for (var s = 1; s <= 4 + 8 + 15 + 60 + 60; s++) {
       now = s;
       await tester.pump(const Duration(seconds: 1));
     }
-    expect(calls, [4, 12, 27, 57, 87]);
+    expect(calls, [4, 12, 27, 87, 147]);
     controller.dispose();
   });
 
@@ -164,12 +164,12 @@ void main() {
     expect(polls, 0);
   });
 
-  test('the waits are 4, 8, 15 and 30 seconds', () {
+  test('the waits are 4, 8, 15 and 60 seconds', () {
     expect(chatPollDelays, const [
       Duration(seconds: 4),
       Duration(seconds: 8),
       Duration(seconds: 15),
-      Duration(seconds: 30),
+      Duration(seconds: 60),
     ]);
   });
 }

@@ -32,6 +32,33 @@ class ShareService {
     }
   }
 
+  /// Writes several text files to temporary storage, shares them in one go
+  /// and deletes them afterwards.
+  Future<void> shareFiles(
+    List<({String name, String content, String mimeType})> files, {
+    String? text,
+  }) async {
+    final dir = await getTemporaryDirectory();
+    final written = <File>[];
+    try {
+      for (final f in files) {
+        final file = File('${dir.path}/${f.name}');
+        await file.writeAsString(f.content);
+        written.add(file);
+      }
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [for (var i = 0; i < files.length; i++) XFile(written[i].path, mimeType: files[i].mimeType)],
+          text: text,
+        ),
+      );
+    } finally {
+      for (final file in written) {
+        if (await file.exists()) await file.delete();
+      }
+    }
+  }
+
   /// Like [shareFile], for binary content such as a PDF.
   Future<void> shareBytes({
     required String fileName,

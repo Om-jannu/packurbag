@@ -20,7 +20,9 @@ import 'package:packurbag/providers/repository_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_api.dart';
+import '../helpers/fake_notifications.dart';
 import '../helpers/fake_path_provider.dart';
+import 'package:packurbag/services/split_request_notifier.dart';
 
 void main() {
   test("deleting the account removes its AI chats and keeps other accounts'", () async {
@@ -263,5 +265,33 @@ void main() {
       expect(container.read(authProvider).value, isNull);
       expect(cacheFile(paths, 'u1').existsSync(), isTrue);
     });
+  });
+  test("deleting the account clears its payment request notices and seen statuses, not other accounts'", () async {
+    final paths = installFakePathProvider();
+    addTearDown(paths.dispose);
+    setUpStorage(
+      secure: storedTokens(),
+      prefs: {
+        'session_user': jsonEncode({'_id': 'u1', 'username': 'asha', 'userEmail': 'asha@example.com'}),
+        SplitRequestSeenStore.key('u1'): '{"r1":"pending"}',
+        SplitRequestSeenStore.key('u2'): '{"r2":"pending"}',
+      },
+    );
+    final notifications = RecordingNotifications();
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(
+          ApiClient.forTesting(adapter: FakeAdapter((o) async => json(200, {'success': true}))),
+        ),
+        notificationServiceProvider.overrideWithValue(notifications),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(authProvider.future);
+    await container.read(authProvider.notifier).deleteAccount(password: 'x');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey(SplitRequestSeenStore.key('u1')), isFalse);
+    expect(prefs.getString(SplitRequestSeenStore.key('u2')), '{"r2":"pending"}');
+    expect(notifications.cancelAllCalls, 1);
   });
 }

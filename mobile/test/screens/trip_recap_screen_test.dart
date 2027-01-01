@@ -13,7 +13,15 @@ import 'package:packurbag/providers/repository_providers.dart';
 import 'package:packurbag/providers/trip_providers.dart';
 import 'package:packurbag/screens/trip_recap_screen.dart';
 import 'package:packurbag/theme/app_theme.dart';
+import 'package:packurbag/utils/share_service.dart';
 import '../helpers/fake_api.dart';
+
+class _FakeShare extends ShareService {
+  final texts = <String>[];
+
+  @override
+  Future<void> shareText(String text, {String? subject}) async => texts.add(text);
+}
 
 class _FakeAuth extends AuthNotifier {
   @override
@@ -114,5 +122,45 @@ void main() {
     expect(find.text('2,100 INR'), findsOneWidget);
     expect(find.text('100 INR + 25 USD'), findsOneWidget);
     expect(find.textContaining('Rates unavailable'), findsNothing);
+  });
+  testWidgets('Share spending story shares the recap as text', (tester) async {
+    setUpStorage(secure: storedTokens());
+    final share = _FakeShare();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(_FakeAuth.new),
+          tripsProvider('u1').overrideWith(() => _FakeTrips('u1')),
+          shareServiceProvider.overrideWithValue(share),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: TripRecapScreen(trip: trip)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('shareStory')));
+    await tester.tap(find.byKey(const Key('shareStory')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('storyText')));
+    await tester.pumpAndSettle();
+    final text = share.texts.single;
+    expect(text, contains('Goa trip · spending story'));
+    expect(text, contains('Spent 400.00 INR over 3 days'));
+    expect(text, contains('Biggest expense: Lunch'));
+    expect(text, contains('Not included: expenses in EUR'));
+  });
+
+  testWidgets('no story button when there are no expenses', (tester) async {
+    setUpStorage(secure: storedTokens());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(_FakeAuth.new),
+          tripsProvider('u1').overrideWith(() => _FakeTrips('u1')),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: TripRecapScreen(trip: trip.copyWith(expenses: []))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shareStory')), findsNothing);
   });
 }

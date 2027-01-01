@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:packurbag/components/sheet_messenger.dart';
 import 'package:packurbag/data/api_client.dart';
+import 'package:packurbag/models/nearby_traveler.dart';
 import 'package:packurbag/providers/repository_providers.dart';
 import 'package:packurbag/theme/app_theme.dart';
 import 'package:packurbag/widgets/traveler_picker_sheet.dart';
@@ -16,7 +17,8 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
-    required List<OutgoingMessage> messages,
+    List<OutgoingMessage> messages = const [],
+    bool pickOnly = false,
     int omitted = 0,
     List<Map<String, Object?>>? travelers,
     int? failOnMessage,
@@ -54,7 +56,9 @@ void main() {
           theme: AppTheme.light(),
           home: Scaffold(
             body: SheetMessenger(
-              child: TravelerPickerSheet(messages: messages, omittedItems: omitted),
+              child: pickOnly
+                  ? const TravelerPickerSheet.pick()
+                  : TravelerPickerSheet(messages: messages, omittedItems: omitted),
             ),
           ),
         ),
@@ -68,6 +72,55 @@ void main() {
 
   List<String> sentTexts() =>
       [for (final r in adapter.to('/messages')) (r.data as Map)['text'] as String];
+
+  testWidgets('pick-only mode returns the traveler and sends nothing, with no confirm dialog', (tester) async {
+    NearbyTraveler? picked;
+    setUpStorage(
+      secure: storedTokens(),
+      prefs: {
+        'session_user': jsonEncode({'_id': 'u1', 'username': 'asha', 'userEmail': 'asha@example.com'}),
+      },
+    );
+    final picker = FakeAdapter((o) async {
+      if (o.path == '/travelers/nearby') {
+        return json(200, {
+          'success': true,
+          'data': [
+            {'userId': 'u2', 'username': 'bob', 'distanceKm': 2.5},
+          ],
+        });
+      }
+      return json(200, {'success': true});
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(ApiClient.forTesting(adapter: picker))],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => picked = await showTravelerPicker(context),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    expect(find.text('Choose a nearby traveler'), findsOneWidget);
+    await tester.tap(find.text('bob'));
+    await tester.pumpAndSettle();
+    expect(picked?.userId, 'u2');
+    expect(picked?.username, 'bob');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(picker.to('/messages'), isEmpty);
+  });
 
   testWidgets('sends every part to the chosen traveler in order', (tester) async {
     await open(tester, messages: const [OutgoingMessage('one'), OutgoingMessage('two'), OutgoingMessage('three')]);

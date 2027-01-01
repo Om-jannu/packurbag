@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../data/repositories/currency_repository.dart';
+import '../data/split_models.dart';
 import '../models/trip.dart';
 import '../providers/auth_provider.dart';
 import '../providers/repository_providers.dart';
+import '../providers/split_providers.dart';
 import '../providers/trip_providers.dart';
 import '../theme/app_theme.dart';
+import '../utils/expense_story.dart';
+import '../utils/split_settlement.dart';
 import '../utils/trip_recap.dart';
+import '../widgets/story_share_sheet.dart';
 import '../widgets/sub_screen_header.dart';
 
 /// A summary of one trip, worked out on the phone from the trip data it
@@ -49,7 +55,21 @@ class _TripRecapScreenState extends ConsumerState<TripRecapScreen> {
                     return const Center(child: CircularProgressIndicator());
                   }
                   final recap = computeRecap(trip, usdRates: snapshot.data?.rates);
-                  return _RecapBody(trip: trip, recap: recap, ratesAt: snapshot.data?.timestamp);
+                  final split = userId == null
+                      ? null
+                      : ref.watch(tripSplitProvider((userId: userId, tripId: trip.id))).value;
+                  final rates = snapshot.data?.rates;
+                  final summary = split == null || split.splits.isEmpty
+                      ? null
+                      : computeSettlement(trip: trip, split: split, usdRates: rates ?? const {});
+                  final story = computeStory(
+                    trip,
+                    split: split,
+                    summary: summary,
+                    usdRates: rates,
+                    youName: ref.watch(authProvider).value?.username ?? youPersonName,
+                  );
+                  return _RecapBody(trip: trip, recap: recap, ratesAt: snapshot.data?.timestamp, story: story);
                 },
               ),
             ),
@@ -61,11 +81,12 @@ class _TripRecapScreenState extends ConsumerState<TripRecapScreen> {
 }
 
 class _RecapBody extends StatelessWidget {
-  const _RecapBody({required this.trip, required this.recap, required this.ratesAt});
+  const _RecapBody({required this.trip, required this.recap, required this.ratesAt, required this.story});
 
   final Trip trip;
   final TripRecap recap;
   final DateTime? ratesAt;
+  final ExpenseStory story;
 
   String _money(double value) =>
       '${NumberFormat('#,##0.##').format(value)} ${recap.budgetCurrency}';
@@ -156,6 +177,13 @@ class _RecapBody extends StatelessWidget {
               fraction: maxSpend <= 0 ? 0 : (category.converted ?? 0) / maxSpend,
               currency: recap.budgetCurrency,
             ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('shareStory'),
+            onPressed: () => showStoryShareSheet(context, story),
+            icon: const Icon(LucideIcons.share2, size: 16),
+            label: const Text('Share spending story'),
+          ),
         ],
       ],
     );

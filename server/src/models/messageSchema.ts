@@ -12,9 +12,12 @@ export interface MessageDocument extends Document {
   receiverId: Types.ObjectId;
   text: string;
   // Absent on messages sent before 1.4.0; those are plain text.
-  type?: "text" | "itinerary";
+  type?: "text" | "itinerary" | "split_request";
   payload?: unknown;
   createdAt: Date;
+  // Only set on split request cards: they are removed with their request,
+  // 90 days after it is settled, instead of after a year.
+  expiresAt?: Date;
 }
 
 const messageSchema = new Schema<MessageDocument>({
@@ -39,7 +42,7 @@ const messageSchema = new Schema<MessageDocument>({
   // they look exactly like they always did.
   type: {
     type: String,
-    enum: ["text", "itinerary"],
+    enum: ["text", "itinerary", "split_request"],
   },
   payload: {
     type: Schema.Types.Mixed,
@@ -48,6 +51,9 @@ const messageSchema = new Schema<MessageDocument>({
     type: Date,
     default: Date.now,
   },
+  expiresAt: {
+    type: Date,
+  },
 });
 
 // Serves "latest N messages in a conversation" without an in-memory sort.
@@ -55,6 +61,10 @@ messageSchema.index({ conversationId: 1, createdAt: -1 });
 
 // MongoDB removes each message once it is MESSAGE_RETENTION_SECONDS old.
 messageSchema.index({ createdAt: 1 }, { expireAfterSeconds: MESSAGE_RETENTION_SECONDS });
+
+// Split request cards also carry expiresAt. Messages without the field are
+// never removed by this index.
+messageSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const Message = mongoose.model<MessageDocument>("Message", messageSchema);
 export default Message;

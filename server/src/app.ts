@@ -19,6 +19,7 @@ import { aiRoutes } from "./routes/ai.routes";
 import { translateRoutes } from "./routes/translate.routes";
 import { accountRoutes } from "./routes/account.routes";
 import { reportsRoutes } from "./routes/reports.routes";
+import { splitRequestsRoutes } from "./routes/split-requests.routes";
 import { appConfigRoutes } from "./routes/app-config.routes";
 
 export function createApp() {
@@ -66,6 +67,7 @@ export function createApp() {
   app.route("/translate", translateRoutes);
   app.route("/account", accountRoutes);
   app.route("/reports", reportsRoutes);
+  app.route("/split-requests", splitRequestsRoutes);
   app.route("/app-config", appConfigRoutes);
 
   app.onError(errorHandler);

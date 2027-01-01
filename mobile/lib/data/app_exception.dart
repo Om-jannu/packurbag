@@ -22,7 +22,19 @@ class AppException implements Exception {
   final String message;
   final AppErrorKind kind;
 
-  const AppException(this.message, {this.kind = AppErrorKind.other});
+  const AppException(
+    this.message, {
+    this.kind = AppErrorKind.other,
+    this.statusCode,
+    this.fromBackend = false,
+  });
+
+  /// The HTTP status of the response, when there was one.
+  final int? statusCode;
+
+  /// True when [message] is the backend's own text. A 404 without it means
+  /// the route doesn't exist (an older server), not "that item is missing".
+  final bool fromBackend;
 
   bool get isOffline => kind == AppErrorKind.offline;
 
@@ -32,9 +44,12 @@ class AppException implements Exception {
   /// valid amount" instead of "Something went wrong" for every failure.
   factory AppException.fromDioError(DioException error) {
     final backendMessage = _backendMessage(error.response?.data);
-    if (backendMessage != null) return AppException(backendMessage);
+    final status = error.response?.statusCode;
+    if (backendMessage != null) {
+      return AppException(backendMessage, statusCode: status, fromBackend: true);
+    }
     final kind = _kindForType(error.type);
-    return AppException(_messageForType(error.type), kind: kind);
+    return AppException(_messageForType(error.type), kind: kind, statusCode: status);
   }
 
   static String? _backendMessage(Object? data) {

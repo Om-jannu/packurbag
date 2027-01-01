@@ -298,3 +298,51 @@ describe("rate limit", () => {
     assert.ok(Number(r.headers.get("retry-after")) > 0);
   });
 });
+describe("read rate limit", () => {
+  it("lets a user read a conversation 30 times a minute and refuses the 31st with Retry-After", async () => {
+    const reader = await t.registerUser("reader");
+    for (let i = 0; i < 30; i++) {
+      const r = await conversation(reader, alice.id);
+      assert.equal(r.status, 200, `read ${i} got ${r.status}`);
+    }
+    const r = await conversation(reader, alice.id);
+    assert.equal(r.status, 429);
+    assert.ok(Number(r.headers.get("retry-after")) > 0);
+    // The limit is per user.
+    assert.equal((await conversation(alice, bob.id)).status, 200);
+  });
+
+  it("does not limit a normal 4 second poll cadence (16 polls in a minute)", async () => {
+    const poller = await t.registerUser("poller");
+    for (let i = 0; i < 16; i++) {
+      assert.equal((await conversation(poller, bob.id, "?after=2030-01-01T00:00:00.000Z")).status, 200);
+    }
+  });
+});
+
+describe("split request cards", () => {
+  it("refuses to send a split_request message through POST /messages", async () => {
+    const r = await t.request("POST", "/messages", {
+      token: alice.accessToken,
+      body: {
+        receiverId: bob.id,
+        text: "fake",
+        type: "split_request",
+        payload: { v: 1, requestId: "0123456789abcdef01234567", amountMinor: 100, currency: "INR" },
+      },
+    });
+    assert.equal(r.status, 400);
+    assert.equal(r.json.message, "Unknown message type");
+  });
+
+  it("has both TTL indexes on the message schema", () => {
+    const ttl = Object.fromEntries(
+      t.models.Message.schema
+        .indexes()
+        .filter(([, options]) => options && "expireAfterSeconds" in options)
+        .map(([keys, options]) => [Object.keys(keys).join(","), options!.expireAfterSeconds])
+    );
+    assert.equal(ttl.createdAt, 31_536_000);
+    assert.equal(ttl.expiresAt, 0);
+  });
+});

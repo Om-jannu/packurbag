@@ -34,6 +34,18 @@ Future<void> showCustomShareSheet(
       (_) => _CustomShareSheet(draft: draft, amount: amount, currency: currency),
     );
 
+/// A scrollable editor of what each person paid, for many people.
+Future<void> showPayerAmountsSheet(
+  BuildContext context,
+  ExpenseSplitDraft draft, {
+  required double? Function() amount,
+  required String Function() currency,
+}) =>
+    _showSheet<void>(
+      context,
+      (_) => _CustomShareSheet(draft: draft, amount: amount, currency: currency, payers: true),
+    );
+
 /// Search, select and add people. One list (ListView.builder) serves any
 /// group size: the chosen people are chips at the top, and a name that does
 /// not exist yet can be added right here, one at a time or several at once.
@@ -469,11 +481,14 @@ class _PeopleChooserSheetState extends State<PeopleChooserSheet> {
 }
 
 class _CustomShareSheet extends StatelessWidget {
-  const _CustomShareSheet({required this.draft, required this.amount, required this.currency});
+  const _CustomShareSheet({required this.draft, required this.amount, required this.currency, this.payers = false});
 
   final ExpenseSplitDraft draft;
   final double? Function() amount;
   final String Function() currency;
+
+  /// Edit what each person paid instead of the shares.
+  final bool payers;
 
   @override
   Widget build(BuildContext context) {
@@ -486,7 +501,7 @@ class _CustomShareSheet extends StatelessWidget {
         child: ListenableBuilder(
           listenable: draft,
           builder: (context, _) {
-            final people = draft.people.where((p) => draft.chosen.contains(p.id)).toList();
+            final people = payers ? draft.people : draft.people.where((p) => draft.chosen.contains(p.id)).toList();
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -494,14 +509,20 @@ class _CustomShareSheet extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                   child: Text(
-                    'Customize amounts',
+                    payers ? 'Amounts paid' : 'Customize amounts',
                     style: AppTextStyles.sectionTitle(color: AppTheme.textPrimary(context)),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Text(
-                    'Enter each share as a number. 2 and 1 and 1 gives the first person half.',
+                    payers
+                        ? 'Enter how much each person paid. Together they must add up to the expense amount.'
+                        : switch (draft.mode) {
+                            SplitMode.percent => 'Enter each percentage. Together they must add up to 100.',
+                            SplitMode.exact => 'Enter each amount. Together they must add up to the expense amount.',
+                            _ => 'Enter each share as a number. 2 and 1 and 1 gives the first person half.',
+                          },
                     style: AppTextStyles.caption(color: AppTheme.textMuted(context, opacity: 0.6)),
                   ),
                 ),
@@ -510,13 +531,20 @@ class _CustomShareSheet extends StatelessWidget {
                     shrinkWrap: true,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     itemCount: people.length,
-                    itemBuilder: (context, i) => SplitShareRow(
-                      key: ValueKey('customRow_${people[i].id}'),
-                      draft: draft,
-                      person: people[i],
-                      total: amount(),
-                      currency: currency(),
-                    ),
+                    itemBuilder: (context, i) => payers
+                        ? PayerAmountRow(
+                            key: ValueKey('payerRow_${people[i].id}'),
+                            draft: draft,
+                            person: people[i],
+                            currency: currency(),
+                          )
+                        : SplitShareRow(
+                            key: ValueKey('customRow_${people[i].id}'),
+                            draft: draft,
+                            person: people[i],
+                            total: amount(),
+                            currency: currency(),
+                          ),
                   ),
                 ),
                 Padding(

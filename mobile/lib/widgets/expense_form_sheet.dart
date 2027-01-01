@@ -133,6 +133,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           defaultToYou: widget.expenseToEdit == null,
           recentIds: split.recentIds,
           onAddPeople: _addPeople,
+          total: widget.expenseToEdit?.amount,
         ));
     } on Object {
       // Splitting is optional; the form works without it.
@@ -158,17 +159,19 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     final draft = _splitDraft;
     if (draft == null) return;
     final repo = ref.read(splitRepositoryProvider);
-    final shares = draft.result();
+    final result = draft.build(total: parseAmount(_amountController.text));
     try {
-      if (shares == null) {
+      if (result == null) {
         await repo.clearSplit(userId: widget.userId, tripId: widget.tripId, expenseId: expenseId);
       } else {
         await repo.setSplit(
           userId: widget.userId,
           tripId: widget.tripId,
           expenseId: expenseId,
-          paidById: draft.paidById!,
-          shares: shares,
+          paidById: result.paidById,
+          shares: result.shares,
+          mode: result.mode,
+          payers: result.payers,
         );
       }
       ref.invalidate(tripSplitProvider((userId: widget.userId, tripId: widget.tripId)));
@@ -188,7 +191,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    final splitProblem = _splitDraft?.validate();
+    final splitProblem = _splitDraft?.validate(total: parseAmount(_amountController.text));
     if (splitProblem != null) {
       SheetMessenger.show(context, splitProblem);
       return;

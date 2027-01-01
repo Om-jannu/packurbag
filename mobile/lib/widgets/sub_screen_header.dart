@@ -6,9 +6,12 @@ import '../theme/app_theme.dart';
 /// Back button + title bar used by pushed screens (same look as the
 /// traveler chat screen's header).
 class SubScreenHeader extends StatelessWidget {
-  const SubScreenHeader({super.key, required this.title});
+  const SubScreenHeader({super.key, required this.title, this.actions = const []});
 
   final String title;
+
+  /// Buttons at the right end of the bar.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +36,7 @@ class SubScreenHeader extends StatelessWidget {
               style: AppTextStyles.appBarTitle(color: AppTheme.textPrimary(context)),
             ),
           ),
+          ...actions,
         ],
       ),
     );

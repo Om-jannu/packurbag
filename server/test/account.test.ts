@@ -222,3 +222,57 @@ describe("delete account when both people in a report delete", () => {
     assert.equal(report?.reportedUsername, "ben");
   });
 });
+describe("delete account with split requests", () => {
+  async function setup(prefix: string) {
+    const users: TestUser[] = [];
+    for (const name of ["a", "b", "c"]) {
+      const u = await t.registerUser(`${prefix}${name}`);
+      await t.request("PUT", "/users/location", {
+        token: u.accessToken,
+        body: { lat: 15.5, lng: 73.8, isDiscoverable: true },
+      });
+      users.push(u);
+    }
+    const ask = (from: TestUser, to: TestUser) =>
+      t.request("POST", "/split-requests", {
+        token: from.accessToken,
+        body: { payerId: to.id, amountMinor: 5000, currency: "INR", requesterUpiId: "xy@okbank" },
+      });
+    return { users, ask };
+  }
+
+  // a asked b and b asked a, so deleting a is the requester on one request and
+  // the payer on the other.
+  for (const side of ["requester and payer"] as const) {
+    it(`removes the requests and their cards of a user who is ${side}`, async () => {
+      const {
+        users: [a, b, c],
+        ask,
+      } = await setup("splitleaver");
+      for (const [from, to] of [[a!, b!], [b!, a!], [b!, c!]] as const) {
+        const made = await ask(from, to);
+        assert.equal(made.status, 201, JSON.stringify(made.json));
+      }
+      const leaver = a!;
+      const r = await t.request("DELETE", "/account", {
+        token: leaver.accessToken,
+        body: { password: leaver.password },
+      });
+      assert.equal(r.json.success, true);
+      assert.equal(
+        await t.models.SplitRequest.countDocuments({ $or: [{ requesterId: a!.id }, { payerId: a!.id }] }),
+        0
+      );
+      assert.equal(
+        await t.models.Message.countDocuments({
+          type: "split_request",
+          $or: [{ senderId: a!.id }, { receiverId: a!.id }],
+        }),
+        0
+      );
+      // The unrelated pair is untouched.
+      assert.equal(await t.models.SplitRequest.countDocuments({ requesterId: b!.id, payerId: c!.id }), 1);
+      assert.equal(await t.models.Message.countDocuments({ type: "split_request", senderId: b!.id }), 1);
+    });
+  }
+});

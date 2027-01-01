@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../utils/itinerary_pdf.dart';
 import '../utils/itinerary_share.dart';
 import 'traveler_picker_sheet.dart';
+import 'unsupported_characters_dialog.dart';
 
 /// Opens the "Share itinerary" sheet for [trip].
 Future<void> showShareItinerarySheet(BuildContext context, Trip trip) {
@@ -68,17 +69,17 @@ class _ShareItinerarySheetState extends ConsumerState<ShareItinerarySheet> {
         );
         if (missing.isNotEmpty) {
           if (!mounted) return;
-          final choice = await showDialog<_PdfChoice>(
+          final choice = await showDialog<PdfChoice>(
             context: context,
-            builder: (_) => _UnsupportedCharactersDialog(characters: missing),
+            builder: (_) => UnsupportedCharactersDialog(characters: missing),
           );
-          if (choice == _PdfChoice.text) {
+          if (choice == PdfChoice.text) {
             if (!mounted) return;
             final text = buildItineraryText(widget.trip, day: _selectedDay);
             await ref.read(shareServiceProvider).shareText(text, subject: widget.trip.title);
             return;
           }
-          if (choice != _PdfChoice.pdf) return;
+          if (choice != PdfChoice.pdf) return;
         }
         final bytes = await buildItineraryPdf(widget.trip, day: _selectedDay);
         if (!mounted) return;
@@ -184,36 +185,6 @@ class _ShareItinerarySheetState extends ConsumerState<ShareItinerarySheet> {
           ),
         ],
       ),
-    );
-  }
-}
-
-enum _PdfChoice { pdf, text }
-
-class _UnsupportedCharactersDialog extends StatelessWidget {
-  const _UnsupportedCharactersDialog({required this.characters});
-  final Set<String> characters;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = characters.take(8).join(' ');
-    final more = characters.length > 8 ? ' …' : '';
-    return AlertDialog(
-      title: const Text("Some characters may not print"),
-      content: Text(
-        'The PDF font has no letters for: $shown$more\n\n'
-        'They would show up blank. Share as text instead?',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, _PdfChoice.pdf),
-          child: const Text('Share anyway'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _PdfChoice.text),
-          child: const Text('Share as text'),
-        ),
-      ],
     );
   }
 }

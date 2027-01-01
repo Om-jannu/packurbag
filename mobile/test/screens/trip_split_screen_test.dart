@@ -183,7 +183,7 @@ void main() {
 
   testWidgets('You paid: others owe You, from your point of view', (tester) async {
     await open(tester, expenses: [_e('e1', 90)], youPaidIds: {'e1'});
-    expect(find.text('get back 60.00 INR'), findsOneWidget);
+    expect(_balance('get back 60.00 INR'), findsOneWidget);
     expect(find.text('Asha owes You 30.00 INR'), findsOneWidget);
     expect(find.text('Ravi owes You 30.00 INR'), findsOneWidget);
     await tester.tap(find.byKey(const Key('shareSettlement')));
@@ -192,17 +192,28 @@ void main() {
     expect(share.texts.single, contains('Asha pays asha INR 30'));
   });
 
+  testWidgets('Share and export opens the export sheet when expenses are split', (tester) async {
+    await open(tester, expenses: [_e('e1', 90)], youPaidIds: {'e1'});
+    await tester.ensureVisible(find.byKey(const Key('shareExport')));
+    await tester.tap(find.byKey(const Key('shareExport')));
+    await tester.pumpAndSettle();
+    expect(find.text('Share as image'), findsOneWidget);
+    expect(find.text('Export CSV'), findsOneWidget);
+    expect(find.text('Export PDF'), findsOneWidget);
+    expect(find.text('Share spending story'), findsOneWidget);
+  });
+
   testWidgets('someone else paid and You were in the split: You owe them', (tester) async {
     await open(tester, expenses: [_e('e1', 100)], paidByAshaWithYouIds: {'e1'});
     expect(find.text('You owe Asha 50.00 INR'), findsOneWidget);
-    expect(find.text('owe 50.00 INR'), findsOneWidget);
+    expect(_balance('owe 50.00 INR'), findsOneWidget);
   });
 
   testWidgets('shows balances, the transfer and the budget currency', (tester) async {
     await open(tester, expenses: [_e('e1', 100), _e('e2', 60)], splitIds: {'e1', 'e2'});
     expect(find.text('Amounts are in INR, the trip budget currency.'), findsOneWidget);
-    expect(find.text('gets back 80.00 INR'), findsOneWidget);
-    expect(find.text('owes 80.00 INR'), findsOneWidget);
+    expect(_balance('gets back 80.00 INR'), findsOneWidget);
+    expect(_balance('owes 80.00 INR'), findsOneWidget);
     expect(find.text('Ravi owes Asha 80.00 INR'), findsOneWidget);
     await tester.tap(find.byKey(const Key('shareSettlement')));
     await tester.pump();
@@ -266,4 +277,21 @@ void main() {
     await addPerson(tester, 'Ravi');
     expect(find.text('No expenses are split yet. Choose who paid when you add an expense.'), findsOneWidget);
   });
+  testWidgets('Send request appears only on lines that pay You, and Requests opens from the header', (tester) async {
+    await open(tester, expenses: [_e('e1', 90)], youPaidIds: {'e1'});
+    // Asha and Ravi owe You: one button per line.
+    expect(find.text('Send request'), findsNWidgets(2));
+    expect(find.byKey(const Key('openRequests')), findsOneWidget);
+    expect(find.text('Requests'), findsOneWidget);
+  });
+
+  testWidgets('no Send request when You owe the other person', (tester) async {
+    await open(tester, expenses: [_e('e1', 90)], paidByAshaWithYouIds: {'e1'});
+    expect(find.text('You owe Asha 45.00 INR'), findsOneWidget);
+    expect(find.text('Send request'), findsNothing);
+  });
 }
+
+/// A balance as spoken: the word, the amount and the currency.
+Finder _balance(String spoken) =>
+    find.byWidgetPredicate((w) => w is Semantics && w.properties.label == spoken);

@@ -57,6 +57,25 @@ int budgetNotificationId(String tripId) {
 
 bool isBudgetNotificationId(int id) => id >= budgetIdBase && id <= budgetIdBase + _budgetIdMask;
 
+/// Split request notices live in [splitRequestIdBase, + 2^28). They are
+/// fired only while the app is open (after a foreground refresh); nothing
+/// here runs in the background.
+const splitRequestIdBase = 0x30000000;
+const _splitRequestIdMask = 0x0FFFFFFF;
+const splitRequestChannelId = 'split_requests';
+
+int splitRequestNotificationId(String requestId) {
+  var hash = 0x811C9DC5;
+  for (final unit in requestId.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xFFFFFFFF;
+  }
+  return splitRequestIdBase + (hash & _splitRequestIdMask);
+}
+
+bool isSplitRequestNotificationId(int id) =>
+    id >= splitRequestIdBase && id <= splitRequestIdBase + _splitRequestIdMask;
+
 /// The text of a budget alert: trip title and the two amounts, nothing else.
 ({String title, String body}) budgetAlertText({
   required String tripTitle,
@@ -544,6 +563,45 @@ class NotificationService {
     } on Object catch (error) {
       if (kDebugMode) debugPrint('Could not show the budget alert: ${error.runtimeType}');
       return false;
+    }
+  }
+
+  /// Shows a notice about a split request. The text holds a name and an
+  /// amount only, and is marked private so it stays off a locked screen.
+  /// One id per request, so a newer notice replaces the older one.
+  Future<bool> showSplitRequestNotice({
+    required String requestId,
+    required String title,
+    required String body,
+  }) async {
+    if (!_supported) return false;
+    await init();
+    try {
+      await _backend.show(
+        id: splitRequestNotificationId(requestId),
+        channelId: splitRequestChannelId,
+        channelName: 'Payment requests',
+        title: title,
+        body: body,
+        private: true,
+      );
+      return true;
+    } on Object catch (error) {
+      if (kDebugMode) debugPrint('Could not show the payment request notice: ${error.runtimeType}');
+      return false;
+    }
+  }
+
+  /// Removes shown payment request notices (account deletion).
+  Future<void> cancelAllSplitRequestNotices() async {
+    if (!_supported) return;
+    await init();
+    try {
+      for (final id in await _backend.activeIds()) {
+        if (isSplitRequestNotificationId(id)) await _backend.cancel(id);
+      }
+    } on Object {
+      // Nothing to do if the plugin is unavailable.
     }
   }
 

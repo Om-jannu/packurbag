@@ -230,6 +230,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> with WidgetsBindingOb
                   _SectionLabel('Nearby Travelers'),
                   const SizedBox(height: 6),
                   _NavTile(
+                    icon: LucideIcons.handCoins,
+                    label: 'Payment requests',
+                    subtitle: 'Alerts only while the app is open',
+                    onTap: () => context.push('/split-requests'),
+                  ),
+                  const SizedBox(height: 8),
+                  _NavTile(
                     icon: LucideIcons.userX,
                     label: 'Blocked travelers',
                     onTap: () => context.push('/account/blocked'),

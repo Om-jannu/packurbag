@@ -37,6 +37,7 @@ import 'screens/vault_backup_screen.dart';
 import 'screens/time_zone_screen.dart';
 import 'screens/trip_detail_screen.dart';
 import 'screens/trip_recap_screen.dart';
+import 'screens/split_requests_screen.dart';
 import 'screens/trip_split_screen.dart';
 import 'screens/upi_screenshot_screen.dart';
 import 'screens/trips_screen.dart';
@@ -249,6 +250,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/account/delete',
         builder: (context, state) => const DeleteAccountScreen(),
+      ),
+      GoRoute(
+        path: '/split-requests',
+        builder: (context, state) => const SplitRequestsScreen(),
       ),
       GoRoute(
         path: '/account/blocked',
